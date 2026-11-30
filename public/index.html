@@ -342,7 +342,8 @@ const vehicleFaults = {
       {title:"Engine mounts", like:40, fix:"Engine mounts worn causing knock under load. Replace mounts.", cost:"£150–£400", diy:"£40–£100"},
       {title:"Driveshaft", like:30, fix:"Inner CV or driveshaft wear. Inspect for play.", cost:"£180–£450", diy:"£40–£120"},
       {title:"Dual mass flywheel", like:28, fix:"Common on TDI manuals (A3/A4). Rattle at idle that quietens with the clutch pressed, judder pulling away, knock on start/stop. Replace DMF and clutch together.", cost:"£600–£1300", diy:"£250–£550"},
-      {title:"Front upper control arms", like:40, fix:"Very common on B8 A4/A5 and Q5. Upper arm bushes and ball joints wear: knock or clunk over bumps and when turning, vague steering. Replace upper arms as a pair (ideally full arm kit), then 4-wheel alignment.", cost:"£300–£700", diy:"£100–£250"}
+      {title:"Front upper control arms", like:40, fix:"Very common on B8 A4/A5 and Q5. Upper arm bushes and ball joints wear: knock or clunk over bumps and when turning, vague steering. Replace upper arms as a pair (ideally full arm kit), then 4-wheel alignment.", cost:"£300–£700", diy:"£100–£250"},
+      {title:"Drop links", like:40, fix:"Very common on A3 (8P and 8V). Front anti-roll bar link ball joints wear: metallic knock or rattle over bumps, often from one corner and quieter when cornering. Check each link for play with the bar loaded; replace as a pair.", cost:"£60–£150", diy:"£20–£50"}
     ]
   },
   Volkswagen: {
@@ -359,7 +360,8 @@ const vehicleFaults = {
       {title:"Engine mounts", like:40, fix:"Mounts wear on Focus/Fiesta/Mondeo. Replace if torn.", cost:"£100–£300", diy:"£25–£70"},
       {title:"Dual mass flywheel", like:35, fix:"DMF rattle/knock on diesels. Common on TDCi.", cost:"£400–£900", diy:"£100–£250"},
       {title:"Front lower arm bushes", like:40, fix:"Common on Focus (esp. Mk2/Mk3). Dull knock or clunk over bumps and when braking, vague steering. Lever-check the arm; replace the bush or complete lower arm, then align.", cost:"£150–£350", diy:"£50–£120"},
-      {title:"Drop links", like:45, fix:"Very common on Fiesta, Focus and Kuga. Front anti-roll bar link ball joints wear: sharp knock or rattle over speed humps and rough roads at low speed. Check each link for play; replace as a pair.", cost:"£60–£150", diy:"£20–£50"}
+      {title:"Drop links", like:45, fix:"Very common on Fiesta, Focus and Kuga. Front anti-roll bar link ball joints wear: sharp knock or rattle over speed humps and rough roads at low speed. Check each link for play; replace as a pair.", cost:"£60–£150", diy:"£20–£50"},
+      {title:"Front strut top mounts", like:40, fix:"Common on Focus (Mk2/Mk3) and Fiesta. Top mount bearing wears or binds: clunk over bumps and creak, crunch or knock on low-speed turns and at full lock (Ford TSB 13-5-11 covers this on 2012–13 Focus). Check the strut top nut and mount bolts first, then replace both mounts and align.", cost:"£120–£300", diy:"£30–£80"}
     ]
   },
   Mercedes: {
@@ -367,7 +369,8 @@ const vehicleFaults = {
       {title:"Propshaft centre bearing", like:50, fix:"Centre bearing wears on RWD models. Knock under seat.", cost:"£200–£500", diy:"£50–£130"},
       {title:"Engine mounts", like:35, fix:"Hydraulic mounts fail. Replace mounts.", cost:"£150–£400", diy:"£40–£100"},
       {title:"Front lower arm bushes", like:40, fix:"Common on W204 C-Class and similar. Worn front lower wishbone and tension strut bushes: knock or clunk over bumps at low speed, vague steering, brake shudder. Replace both sides, check drop links, then align.", cost:"£250–£550", diy:"£80–£180"},
-      {title:"Front thrust arm bushes", like:45, fix:"Common on W211 and W212 E-Class. The fluid-filled front thrust arm (tension strut) bushes split and leak: thump or knock over bumps or under braking, vague steering, vibration. Check for leaking or torn bushes; replace the arms as a pair, then align.", cost:"£200–£450", diy:"£60–£150"}
+      {title:"Front thrust arm bushes", like:45, fix:"Common on W211 and W212 E-Class. The fluid-filled front thrust arm (tension strut) bushes split and leak: thump or knock over bumps or under braking, vague steering, vibration. Check for leaking or torn bushes; replace the arms as a pair, then align.", cost:"£200–£450", diy:"£60–£150"},
+      {title:"Drop links", like:40, fix:"Common on C-Class W204 (also W205). Front stabiliser bar links wear: knock, rattle or clunk over bumps at low speed. Check each link end for play and torn boots; replace as a pair. Rule out lower arm bushes and strut mounts.", cost:"£80–£180", diy:"£25–£60"}
     ]
   },
   Vauxhall: {
@@ -382,7 +385,8 @@ const vehicleFaults = {
     knock_accel: [
       {title:"Engine mounts", like:30, fix:"Generally reliable. Check mounts if knocking under load.", cost:"£100–£300", diy:"£25–£70"},
       {title:"CV joints", like:35, fix:"Outer CV click on turns. Replace if worn.", cost:"£150–£350", diy:"£40–£100"},
-      {title:"Drop links", like:40, fix:"Common on Auris, Yaris and RAV4. Split boots let water in and the anti-roll bar link ball joints wear: knock or rattle over bumps at low speed. Replace as a pair; if sound, check anti-roll bar D-bushes.", cost:"£60–£150", diy:"£20–£50"}
+      {title:"Drop links", like:40, fix:"Common on Auris, Yaris and RAV4. Split boots let water in and the anti-roll bar link ball joints wear: knock or rattle over bumps at low speed. Replace as a pair; if sound, check anti-roll bar D-bushes.", cost:"£60–£150", diy:"£20–£50"},
+      {title:"Front strut top mounts", like:35, fix:"Recognised on C-HR, usually from around 40–60k miles. Top mount bearing develops play: low-speed clunk or knock over bumps. Check for movement between strut rod and mount; check drop links and bushes too. Replace both mounts, then align.", cost:"£150–£350", diy:"£40–£100"}
     ]
   },
   "Land Rover": {
@@ -403,7 +407,8 @@ const vehicleFaults = {
     knock_accel: [
       {title:"Dual mass flywheel", like:30, fix:"Common on TDI manuals (Octavia/Superb). Rattle at idle that quietens with the clutch pressed, judder pulling away, knock on start/stop. Replace DMF and clutch together.", cost:"£600–£1200", diy:"£250–£500"},
       {title:"Front lower arm bushes", like:40, fix:"Common on Octavia Mk2/Mk3. Rear bush of the front lower wishbone wears: dull knock over bumps and speed humps, vague steering under braking. Replace the bushes or complete arms, then align.", cost:"£150–£350", diy:"£50–£120"},
-      {title:"Drop links", like:40, fix:"Very common on Octavia and Fabia. Front anti-roll bar link ball joints wear: sharp knock or rattle over bumps and speed humps. Lever each link on axle stands to check for play; replace as a pair.", cost:"£60–£150", diy:"£20–£50"}
+      {title:"Drop links", like:40, fix:"Very common on Octavia and Fabia. Front anti-roll bar link ball joints wear: sharp knock or rattle over bumps and speed humps. Lever each link on axle stands to check for play; replace as a pair.", cost:"£60–£150", diy:"£20–£50"},
+      {title:"Front strut top mounts", like:35, fix:"Well reported on Octavia Mk3 (also Karoq). Top mount bearing goes rough or seizes: knock, click or creak on slow turns and lock to lock, sometimes with notchy steering, even at low mileage. Replace the complete mount and bearing on both sides, then align.", cost:"£120–£300", diy:"£30–£80"}
     ]
   },
   Hyundai: {
@@ -428,31 +433,36 @@ const vehicleFaults = {
   SEAT: {
     knock_accel: [
       {title:"Dual mass flywheel", like:30, fix:"Common on 2.0 TDI manuals (Leon, esp. FR). Rattle at idle that quietens with the clutch pressed, judder pulling away, knock on start/stop. Replace DMF and clutch together.", cost:"£600–£1200", diy:"£250–£500"},
-      {title:"Front lower arm bushes", like:40, fix:"Common on Leon Mk2/Mk3. Rear bush of the front lower wishbone wears: dull knock over bumps and speed humps, vague steering under braking. Replace the bushes or complete arms, then align.", cost:"£150–£350", diy:"£50–£120"}
+      {title:"Front lower arm bushes", like:40, fix:"Common on Leon Mk2/Mk3. Rear bush of the front lower wishbone wears: dull knock over bumps and speed humps, vague steering under braking. Replace the bushes or complete arms, then align.", cost:"£150–£350", diy:"£50–£120"},
+      {title:"Drop links", like:40, fix:"Very common on Leon (Mk3, 2012–2020) and Ibiza. Front anti-roll bar link ball joints wear: metallic tap, rattle or knock over bumps that may quieten when cornering. Check for play with the bar loaded; replace as a pair.", cost:"£60–£150", diy:"£20–£50"}
     ]
   },
   Citroen: {
     knock_accel: [
       {title:"Drop links", like:45, fix:"Common on C4 and similar. Front knock or rattle over bumps at low speed from worn anti-roll bar drop links. Replace as a pair.", cost:"£60–£150", diy:"£20–£50"},
-      {title:"Front lower arm bushes", like:40, fix:"Common on C3 and C4/C4 Cactus, often from 30–50k miles. Front lower wishbone bushes wear: knock, clunk or creak over bumps and speed humps, vague steering, uneven tyre wear. Replace complete arms as a pair, then align.", cost:"£150–£350", diy:"£50–£120"}
+      {title:"Front lower arm bushes", like:40, fix:"Common on C3 and C4/C4 Cactus, often from 30–50k miles. Front lower wishbone bushes wear: knock, clunk or creak over bumps and speed humps, vague steering, uneven tyre wear. Replace complete arms as a pair, then align.", cost:"£150–£350", diy:"£50–£120"},
+      {title:"Front strut top mounts", like:40, fix:"Common on C4 and Berlingo. Top mounts and bearings wear: knock over rough ground and at steering lock. On C4 also check the strut rod for sideways play. Replace mounts as an axle pair, ideally with new struts, then align.", cost:"£120–£300", diy:"£30–£80"}
     ]
   },
   Renault: {
     knock_accel: [
       {title:"Drop links", like:45, fix:"Common on Megane and similar, sometimes early. Sharp front knock over bumps from worn anti-roll bar drop links. Replace as a pair.", cost:"£60–£150", diy:"£20–£50"},
-      {title:"Front lower arm ball joints", like:40, fix:"Common on Clio 3 and Megane 3. Front lower arm ball joints and bushes wear: knock over bumps at low speed, notchy or vague steering. Check for play with the wheel loaded; replace the arm or ball joint, then align. Tighten arm bolts with the car on its wheels.", cost:"£150–£350", diy:"£50–£120"}
+      {title:"Front lower arm ball joints", like:40, fix:"Common on Clio 3 and Megane 3. Front lower arm ball joints and bushes wear: knock over bumps at low speed, notchy or vague steering. Check for play with the wheel loaded; replace the arm or ball joint, then align. Tighten arm bolts with the car on its wheels.", cost:"£150–£350", diy:"£50–£120"},
+      {title:"Front strut top mounts", like:40, fix:"Common on Clio 4 and Captur Mk1. Top mounts wear: clunk over bumps and rough roads and when turning lock to lock at low speed (Renault revised the mount/spacer on Clio 4). Replace both mounts, then align.", cost:"£120–£300", diy:"£30–£80"}
     ]
   },
   MINI: {
     knock_accel: [
       {title:"Front lower arm bushes", like:45, fix:"Common on R56 Cooper. Rear hydraulic bush of the front lower arm splits or leaks: clunk over bumps and under braking, vague steering. Replace bushes or arms, then align.", cost:"£200–£450", diy:"£60–£150"},
-      {title:"Engine mounts", like:40, fix:"Very common on R56 Cooper/Cooper S. The right-hand (top) hydraulic engine mount splits or leaks fluid: knock or clunk when pulling away, on and off the throttle and on gear changes, extra vibration at idle. Replace the top mount and check the lower torque arm (dog bone) mount.", cost:"£150–£350", diy:"£50–£120"}
+      {title:"Engine mounts", like:40, fix:"Very common on R56 Cooper/Cooper S. The right-hand (top) hydraulic engine mount splits or leaks fluid: knock or clunk when pulling away, on and off the throttle and on gear changes, extra vibration at idle. Replace the top mount and check the lower torque arm (dog bone) mount.", cost:"£150–£350", diy:"£50–£120"},
+      {title:"Drop links", like:40, fix:"Very common on R56 Cooper, worse in cold weather. Front anti-roll bar links or their plastic bushes rattle and knock over bumps. Check for play; replace both links. On F56, also check the front lower arm bushes.", cost:"£60–£150", diy:"£20–£50"}
     ]
   },
   Volvo: {
     knock_accel: [
       {title:"Front lower arm bushes", like:45, fix:"Common on XC90, V70 and similar. Rear (hydraulic) bush of the front lower control arm cracks: single knock when braking and turning at low speed, clunk over bumps, pulling or tyre wear. Replace both sides with OE bushes or arms, then align.", cost:"£250–£550", diy:"£80–£180"},
-      {title:"Upper engine torque mount", like:40, fix:"Common on D5 S60/V70/XC70/S80/XC90. The upper torque mount bush splits and lets the engine rock: clunk or lurch when taking up drive and on and off the throttle. Replace the upper torque mount and check the lower gearbox torque rod bushes at the same time.", cost:"£80–£250", diy:"£25–£80"}
+      {title:"Upper engine torque mount", like:40, fix:"Common on D5 S60/V70/XC70/S80/XC90. The upper torque mount bush splits and lets the engine rock: clunk or lurch when taking up drive and on and off the throttle. Replace the upper torque mount and check the lower gearbox torque rod bushes at the same time.", cost:"£80–£250", diy:"£25–£80"},
+      {title:"Drop links", like:40, fix:"Common on XC60 and V40. Front anti-roll bar link ball joints wear: knock, rattle or clunk over bumps and speed humps. Check both links for play, torn boots and loose nuts; replace as a pair.", cost:"£80–£180", diy:"£25–£60"}
     ]
   },
   Honda: {
