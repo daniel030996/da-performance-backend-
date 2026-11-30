@@ -327,13 +327,15 @@ const vehicleFaults = {
     knock_accel: [
       {title:"DSG mechatronic", like:35, fix:"Knock or hesitation on DSG. Check mechatronic unit and fluid.", cost:"£400–£1500", diy:"£80–£200"},
       {title:"Engine mounts", like:40, fix:"Engine mounts worn causing knock under load. Replace mounts.", cost:"£150–£400", diy:"£40–£100"},
-      {title:"Driveshaft", like:30, fix:"Inner CV or driveshaft wear. Inspect for play.", cost:"£180–£450", diy:"£40–£120"}
+      {title:"Driveshaft", like:30, fix:"Inner CV or driveshaft wear. Inspect for play.", cost:"£180–£450", diy:"£40–£120"},
+      {title:"Dual mass flywheel", like:28, fix:"Common on TDI manuals (A3/A4). Rattle at idle that quietens with the clutch pressed, judder pulling away, knock on start/stop. Replace DMF and clutch together.", cost:"£600–£1300", diy:"£250–£550"}
     ]
   },
   Volkswagen: {
     knock_accel: [
       {title:"Engine mounts", like:45, fix:"Common on Golf/Passat. Mounts wear and knock under load.", cost:"£120–£350", diy:"£30–£80"},
-      {title:"DSG issues", like:30, fix:"DSG mechatronic or clutch pack. Scan for codes.", cost:"£300–£1200", diy:"£60–£150"}
+      {title:"DSG issues", like:30, fix:"DSG mechatronic or clutch pack. Scan for codes.", cost:"£300–£1200", diy:"£60–£150"},
+      {title:"Dual mass flywheel", like:30, fix:"Common on TDI manuals (Golf/Passat). Rattle at idle that quietens with the clutch pressed, judder pulling away, knock on start/stop. Replace DMF and clutch together.", cost:"£600–£1200", diy:"£250–£500"}
     ]
   },
   Ford: {
@@ -358,6 +360,12 @@ const vehicleFaults = {
     knock_accel: [
       {title:"Engine mounts", like:30, fix:"Generally reliable. Check mounts if knocking under load.", cost:"£100–£300", diy:"£25–£70"},
       {title:"CV joints", like:35, fix:"Outer CV click on turns. Replace if worn.", cost:"£150–£350", diy:"£40–£100"}
+    ]
+  },
+  "Land Rover": {
+    knock_accel: [
+      {title:"Front lower arm bushes", like:60, fix:"Very common on Discovery 3/4 and Range Rover Sport. Clonk from the front at low speed, especially when braking or rocking forward/back. Replace both lower arms as a pair, then 4-wheel alignment.", cost:"£300–£700", diy:"£120–£300"},
+      {title:"Drop links", like:30, fix:"Anti-roll bar drop links knock over bumps. Replace if worn.", cost:"£60–£180", diy:"£20–£60"}
     ]
   },
   default: {
