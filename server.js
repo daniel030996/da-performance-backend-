@@ -37,6 +37,31 @@ const allowed = (process.env.ALLOWED_ORIGINS || "")
 app.use(cors(allowed.length ? { origin: allowed } : {}));
 
 // ---------------------------------------------------------------------------
+// Fault data: public/data/ served at /data/ (JSON, compressed, short cache + ETag)
+// File names are not versioned, so clients revalidate after 5 minutes.
+// ---------------------------------------------------------------------------
+const compression = require("compression");
+const DATA_MAX_AGE = parseInt(process.env.DATA_MAX_AGE || "300", 10);
+app.use(
+  "/data",
+  compression({ threshold: 1024 }),
+  express.static(path.join(__dirname, "public", "data"), {
+    etag: true,
+    lastModified: true,
+    index: false,
+    dotfiles: "ignore",
+    fallthrough: true,
+    setHeaders(res, filePath) {
+      if (filePath.endsWith(".json")) {
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+      }
+      res.setHeader("Cache-Control", `public, max-age=${DATA_MAX_AGE}`);
+    },
+  }),
+  (_req, res) => res.status(404).json({ error: "Not found" })
+);
+
+// ---------------------------------------------------------------------------
 // Site
 // ---------------------------------------------------------------------------
 app.use(
