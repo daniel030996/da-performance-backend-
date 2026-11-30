@@ -349,28 +349,32 @@ const vehicleFaults = {
       {title:"Engine mounts", like:45, fix:"Common on Golf/Passat. Mounts wear and knock under load.", cost:"£120–£350", diy:"£30–£80"},
       {title:"DSG issues", like:30, fix:"DSG mechatronic or clutch pack. Scan for codes.", cost:"£300–£1200", diy:"£60–£150"},
       {title:"Dual mass flywheel", like:30, fix:"Common on TDI manuals (Golf/Passat). Rattle at idle that quietens with the clutch pressed, judder pulling away, knock on start/stop. Replace DMF and clutch together.", cost:"£600–£1200", diy:"£250–£500"},
-      {title:"Front lower arm bushes", like:40, fix:"Common on Golf Mk5/Mk6. Rear bush of the front lower wishbone tears: dull knock over bumps and under low-speed braking, vague steering, uneven tyre wear. Replace the bushes or complete arms, then align.", cost:"£150–£350", diy:"£50–£120"}
+      {title:"Front lower arm bushes", like:40, fix:"Common on Golf Mk5/Mk6. Rear bush of the front lower wishbone tears: dull knock over bumps and under low-speed braking, vague steering, uneven tyre wear. Replace the bushes or complete arms, then align.", cost:"£150–£350", diy:"£50–£120"},
+      {title:"Drop links", like:40, fix:"Common on Polo and Golf. Front anti-roll bar link ball joints wear, often around 50–70k miles: sharp knock or rattle over small bumps, often from one corner. Twist each link to check for play; replace as a pair.", cost:"£60–£150", diy:"£20–£50"}
     ]
   },
   Ford: {
     knock_accel: [
       {title:"Engine mounts", like:40, fix:"Mounts wear on Focus/Fiesta/Mondeo. Replace if torn.", cost:"£100–£300", diy:"£25–£70"},
       {title:"Dual mass flywheel", like:35, fix:"DMF rattle/knock on diesels. Common on TDCi.", cost:"£400–£900", diy:"£100–£250"},
-      {title:"Front lower arm bushes", like:40, fix:"Common on Focus (esp. Mk2/Mk3). Dull knock or clunk over bumps and when braking, vague steering. Lever-check the arm; replace the bush or complete lower arm, then align.", cost:"£150–£350", diy:"£50–£120"}
+      {title:"Front lower arm bushes", like:40, fix:"Common on Focus (esp. Mk2/Mk3). Dull knock or clunk over bumps and when braking, vague steering. Lever-check the arm; replace the bush or complete lower arm, then align.", cost:"£150–£350", diy:"£50–£120"},
+      {title:"Drop links", like:45, fix:"Very common on Fiesta, Focus and Kuga. Front anti-roll bar link ball joints wear: sharp knock or rattle over speed humps and rough roads at low speed. Check each link for play; replace as a pair.", cost:"£60–£150", diy:"£20–£50"}
     ]
   },
   Mercedes: {
     knock_accel: [
       {title:"Propshaft centre bearing", like:50, fix:"Centre bearing wears on RWD models. Knock under seat.", cost:"£200–£500", diy:"£50–£130"},
       {title:"Engine mounts", like:35, fix:"Hydraulic mounts fail. Replace mounts.", cost:"£150–£400", diy:"£40–£100"},
-      {title:"Front lower arm bushes", like:40, fix:"Common on W204 C-Class and similar. Worn front lower wishbone and tension strut bushes: knock or clunk over bumps at low speed, vague steering, brake shudder. Replace both sides, check drop links, then align.", cost:"£250–£550", diy:"£80–£180"}
+      {title:"Front lower arm bushes", like:40, fix:"Common on W204 C-Class and similar. Worn front lower wishbone and tension strut bushes: knock or clunk over bumps at low speed, vague steering, brake shudder. Replace both sides, check drop links, then align.", cost:"£250–£550", diy:"£80–£180"},
+      {title:"Front thrust arm bushes", like:45, fix:"Common on W211 and W212 E-Class. The fluid-filled front thrust arm (tension strut) bushes split and leak: thump or knock over bumps or under braking, vague steering, vibration. Check for leaking or torn bushes; replace the arms as a pair, then align.", cost:"£200–£450", diy:"£60–£150"}
     ]
   },
   Vauxhall: {
     knock_accel: [
       {title:"Engine mounts", like:45, fix:"Common on Astra/Insignia/Corsa. Mounts wear.", cost:"£80–£250", diy:"£20–£60"},
       {title:"Drop links", like:35, fix:"Drop links knock over bumps.", cost:"£40–£120", diy:"£15–£35"},
-      {title:"Dual mass flywheel", like:30, fix:"Common on 2.0 CDTi manuals (Insignia/Astra). Rattle at idle that quietens with the clutch pressed, judder pulling away, knock on start/stop. Replace DMF and clutch together.", cost:"£600–£1200", diy:"£250–£500"}
+      {title:"Dual mass flywheel", like:30, fix:"Common on 2.0 CDTi manuals (Insignia/Astra). Rattle at idle that quietens with the clutch pressed, judder pulling away, knock on start/stop. Replace DMF and clutch together.", cost:"£600–£1200", diy:"£250–£500"},
+      {title:"Front strut top mounts", like:40, fix:"Common on Corsa D, less so on Corsa E. Top mount bearings wear or dry out: knock over bumps and a click or creak when steering slowly, vague steering. Check drop links first; replace both top mounts with the springs safely compressed, then align.", cost:"£120–£300", diy:"£30–£80"}
     ]
   },
   Toyota: {
@@ -413,7 +417,8 @@ const vehicleFaults = {
   Peugeot: {
     knock_accel: [
       {title:"Drop links", like:45, fix:"Common on 308 and similar. Front knock over bumps from worn anti-roll bar drop links. Replace as a pair with new nuts.", cost:"£60–£150", diy:"£20–£50"},
-      {title:"Front lower arm bushes", like:40, fix:"Common on 208 and 308. Front lower wishbone bushes perish and crack: dull knock over bumps and speed humps, vague steering, uneven tyre wear. Replace complete arms as a pair (pressing bushes is labour-heavy), then align. Check drop links and top mounts too.", cost:"£150–£350", diy:"£50–£120"}
+      {title:"Front lower arm bushes", like:40, fix:"Common on 208 and 308. Front lower wishbone bushes perish and crack: dull knock over bumps and speed humps, vague steering, uneven tyre wear. Replace complete arms as a pair (pressing bushes is labour-heavy), then align. Check drop links and top mounts too.", cost:"£150–£350", diy:"£50–£120"},
+      {title:"Front strut top mounts", like:40, fix:"Common on 208 and 2008. Top mounts wear: knock, clunk or creak over bumps and when steering at low speed. Check for movement at the strut tower; replace both top mounts and inspect the struts while off, then align.", cost:"£120–£300", diy:"£30–£80"}
     ]
   },
   SEAT: {
