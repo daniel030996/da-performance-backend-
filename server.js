@@ -2,10 +2,14 @@
 // - POST /api/vehicle : DVLA Vehicle Enquiry proxy (key only from DVLA_API_KEY env var, never sent to the browser)
 // - POST /api/log     : anonymous search/diagnosis log (no reg plates stored)
 // - GET  /api/log     : read log entries (requires LOG_READ_TOKEN bearer token)
+// - POST /api/log-fault : append a fault entry to /tmp/fault-log.json (last 500)
+// - GET  /api/fault-log : return the fault log array
 // - GET  /            : the DA Performance site (public/index.html)
 
 const path = require("path");
 const crypto = require("crypto");
+const fs = require("fs");
+const fsp = fs.promises;
 const express = require("express");
 const cors = require("cors");
 
@@ -266,6 +270,94 @@ app.get("/api/log", async (req, res) => {
     console.error("Search log read failed", e.message);
     return res.status(503).json({ error: "Log store unavailable" });
   }
+});
+
+// ---------------------------------------------------------------------------
+// Fault log: append-only JSON file on local disk (last 500 entries)
+// ---------------------------------------------------------------------------
+const FAULT_LOG_PATH = "/tmp/fault-log.json";
+const FAULT_LOG_MAX = 500;
+const FAULT_FIELD_MAX = 500;
+
+function capField(value, max) {
+  return String(value).trim().slice(0, max);
+}
+
+async function readFaultLog() {
+  try {
+    const raw = await fsp.readFile(FAULT_LOG_PATH, "utf8");
+    const data = JSON.parse(raw);
+    return Array.isArray(data) ? data : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+let faultLogLock = Promise.resolve();
+function withFaultLogLock(fn) {
+  const run = faultLogLock.then(fn, fn);
+  faultLogLock = run.then(
+    () => {},
+    () => {}
+  );
+  return run;
+}
+
+async function writeFaultLog(entries) {
+  const tmp = `${FAULT_LOG_PATH}.${process.pid}.${crypto.randomBytes(8).toString("hex")}.tmp`;
+  try {
+    await fsp.writeFile(tmp, JSON.stringify(entries), { encoding: "utf8", mode: 0o600 });
+    await fsp.rename(tmp, FAULT_LOG_PATH);
+  } catch (e) {
+    await fsp.unlink(tmp).catch(() => {});
+    throw e;
+  }
+}
+
+app.post("/api/log-fault", express.json({ limit: "10kb" }), async (req, res) => {
+  if (rateLimited(req.ip)) return res.status(429).json({ error: "Too many requests" });
+  const body = req.body || {};
+  const vehicle = body.vehicle;
+  const problem = body.problem;
+  let time = body.time;
+
+  if (typeof vehicle !== "string" || typeof problem !== "string") {
+    return res.status(400).json({ error: "vehicle and problem must be strings" });
+  }
+  if (time === undefined || time === null || time === "") {
+    time = new Date().toISOString();
+  } else if (typeof time !== "string" && typeof time !== "number") {
+    return res.status(400).json({ error: "time must be a string or number" });
+  }
+
+  const entry = {
+    vehicle: capField(vehicle, FAULT_FIELD_MAX),
+    problem: capField(problem, FAULT_FIELD_MAX),
+    time: capField(time, FAULT_FIELD_MAX),
+  };
+  if (!entry.vehicle || !entry.problem) {
+    return res.status(400).json({ error: "vehicle and problem are required" });
+  }
+
+  try {
+    const count = await withFaultLogLock(async () => {
+      const entries = await readFaultLog();
+      entries.push(entry);
+      const trimmed = entries.length > FAULT_LOG_MAX ? entries.slice(-FAULT_LOG_MAX) : entries;
+      await writeFaultLog(trimmed);
+      return trimmed.length;
+    });
+    return res.status(201).json({ ok: true, count });
+  } catch (e) {
+    console.error("Fault log append failed", e.message);
+    return res.status(500).json({ error: "Failed to write fault log" });
+  }
+});
+
+app.get("/api/fault-log", async (_req, res) => {
+  const entries = await readFaultLog();
+  res.set("Cache-Control", "no-store");
+  return res.json(entries);
 });
 
 app.listen(PORT, () => console.log(`DA Performance backend listening on ${PORT}`));
