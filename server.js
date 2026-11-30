@@ -2,14 +2,12 @@
 // - POST /api/vehicle : DVLA Vehicle Enquiry proxy (key only from DVLA_API_KEY env var, never sent to the browser)
 // - POST /api/log     : anonymous search/diagnosis log (no reg plates stored)
 // - GET  /api/log     : read log entries (requires LOG_READ_TOKEN bearer token)
-// - POST /api/log-fault : append a fault entry to /tmp/fault-log.json (last 500)
+// - POST /api/log-fault : append a fault entry to Redis list da:fault-log (last 10,000)
 // - GET  /api/fault-log : return the fault log array
 // - GET  /            : the DA Performance site (public/index.html)
 
 const path = require("path");
 const crypto = require("crypto");
-const fs = require("fs");
-const fsp = fs.promises;
 const express = require("express");
 const cors = require("cors");
 
@@ -273,45 +271,44 @@ app.get("/api/log", async (req, res) => {
 });
 
 // ---------------------------------------------------------------------------
-// Fault log: append-only JSON file on local disk (last 500 entries)
+// Fault log: Redis list (last 10,000 entries). Survives restarts; 503 if Redis is down.
 // ---------------------------------------------------------------------------
-const FAULT_LOG_PATH = "/tmp/fault-log.json";
-const FAULT_LOG_MAX = 500;
+const FAULT_LOG_KEY = "da:fault-log";
+const FAULT_LOG_MAX = 10000;
 const FAULT_FIELD_MAX = 500;
 
 function capField(value, max) {
   return String(value).trim().slice(0, max);
 }
 
+function requireFaultStore() {
+  if (!redis || !redisReady) throw new Error("fault log store unavailable");
+}
+
+async function appendFault(entry) {
+  requireFaultStore();
+  const results = await redis
+    .multi()
+    .rPush(FAULT_LOG_KEY, JSON.stringify(entry))
+    .lTrim(FAULT_LOG_KEY, -FAULT_LOG_MAX, -1)
+    .lLen(FAULT_LOG_KEY)
+    .exec();
+  return Number(results[2]);
+}
+
 async function readFaultLog() {
-  try {
-    const raw = await fsp.readFile(FAULT_LOG_PATH, "utf8");
-    const data = JSON.parse(raw);
-    return Array.isArray(data) ? data : [];
-  } catch (_) {
-    return [];
-  }
-}
-
-let faultLogLock = Promise.resolve();
-function withFaultLogLock(fn) {
-  const run = faultLogLock.then(fn, fn);
-  faultLogLock = run.then(
-    () => {},
-    () => {}
-  );
-  return run;
-}
-
-async function writeFaultLog(entries) {
-  const tmp = `${FAULT_LOG_PATH}.${process.pid}.${crypto.randomBytes(8).toString("hex")}.tmp`;
-  try {
-    await fsp.writeFile(tmp, JSON.stringify(entries), { encoding: "utf8", mode: 0o600 });
-    await fsp.rename(tmp, FAULT_LOG_PATH);
-  } catch (e) {
-    await fsp.unlink(tmp).catch(() => {});
-    throw e;
-  }
+  requireFaultStore();
+  const rows = await redis.lRange(FAULT_LOG_KEY, 0, -1);
+  return rows
+    .map((row) => {
+      try {
+        const e = JSON.parse(row);
+        return e && typeof e === "object" && !Array.isArray(e) ? e : null;
+      } catch (_) {
+        return null;
+      }
+    })
+    .filter(Boolean);
 }
 
 app.post("/api/log-fault", express.json({ limit: "10kb" }), async (req, res) => {
@@ -340,24 +337,23 @@ app.post("/api/log-fault", express.json({ limit: "10kb" }), async (req, res) => 
   }
 
   try {
-    const count = await withFaultLogLock(async () => {
-      const entries = await readFaultLog();
-      entries.push(entry);
-      const trimmed = entries.length > FAULT_LOG_MAX ? entries.slice(-FAULT_LOG_MAX) : entries;
-      await writeFaultLog(trimmed);
-      return trimmed.length;
-    });
+    const count = await appendFault(entry);
     return res.status(201).json({ ok: true, count });
   } catch (e) {
     console.error("Fault log append failed", e.message);
-    return res.status(500).json({ error: "Failed to write fault log" });
+    return res.status(503).json({ error: "Fault log store unavailable" });
   }
 });
 
 app.get("/api/fault-log", async (_req, res) => {
-  const entries = await readFaultLog();
-  res.set("Cache-Control", "no-store");
-  return res.json(entries);
+  try {
+    const entries = await readFaultLog();
+    res.set("Cache-Control", "no-store");
+    return res.json(entries);
+  } catch (e) {
+    console.error("Fault log read failed", e.message);
+    return res.status(503).json({ error: "Fault log store unavailable" });
+  }
 });
 
 app.listen(PORT, () => console.log(`DA Performance backend listening on ${PORT}`));
