@@ -1,7 +1,7 @@
 {
   "name": "da-performance-backend",
-  "version": "1.0.0",
-  "description": "DA Performance backend - DVLA Vehicle Enquiry proxy",
+  "version": "1.1.0",
+  "description": "DA Performance backend - DVLA Vehicle Enquiry proxy, search log, and site hosting",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "cors": "^2.8.5",
-    "express": "^4.19.2"
+    "express": "^4.19.2",
+    "redis": "^4.7.0"
   }
 }
