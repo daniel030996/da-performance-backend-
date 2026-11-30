@@ -328,7 +328,8 @@ const vehicleFaults = {
       {title:"Propshaft centre bearing", like:72, fix:"Common on BMW RWD/xDrive. Centre support bearing wears and knocks under the seat under load. Inspect and replace centre bearing or propshaft.", cost:"£180–£450", diy:"£40–£120"},
       {title:"Guibo (flex disc)", like:55, fix:"Rubber flex disc between gearbox and propshaft cracks. Replace guibo.", cost:"£120–£280", diy:"£25–£60"},
       {title:"Rear diff mount", like:28, fix:"Diff bushes worn. Inspect rear differential mounts.", cost:"£150–£400", diy:"£30–£80"},
-      {title:"Front thrust arm bushes", like:45, fix:"Common on E90/F30 3 Series and similar. Fluid-filled front thrust arm (tension strut) bushes split or leak: clunk over bumps and under braking, shimmy at 50–60 mph, inner-edge tyre wear. Replace in pairs, then align.", cost:"£200–£450", diy:"£60–£150"}
+      {title:"Front thrust arm bushes", like:45, fix:"Common on E90/F30 3 Series and similar. Fluid-filled front thrust arm (tension strut) bushes split or leak: clunk over bumps and under braking, shimmy at 50–60 mph, inner-edge tyre wear. Replace in pairs, then align.", cost:"£200–£450", diy:"£60–£150"},
+      {title:"Drop links", like:40, fix:"Common on F20 1 Series and F30 3 Series. Front anti-roll bar link ball joints wear or boots tear (a loose link nut does the same): sharp clunk over bumps, rattle on rough roads. Check both links for play and nut torque; replace as a pair.", cost:"£80–£180", diy:"£25–£60"}
     ],
     diesel_common: [
       {title:"Swirl flaps", like:40, fix:"Intake swirl flaps can fail on M57/N47. Inspect and blank or replace.", cost:"£200–£600", diy:"£50–£150"},
@@ -387,19 +388,22 @@ const vehicleFaults = {
   "Land Rover": {
     knock_accel: [
       {title:"Front lower arm bushes", like:60, fix:"Very common on Discovery 3/4 and Range Rover Sport. Clonk from the front at low speed, especially when braking or rocking forward/back. Replace both lower arms as a pair, then 4-wheel alignment.", cost:"£300–£700", diy:"£120–£300"},
-      {title:"Drop links", like:30, fix:"Anti-roll bar drop links knock over bumps. Replace if worn.", cost:"£60–£180", diy:"£20–£60"}
+      {title:"Drop links", like:30, fix:"Anti-roll bar drop links knock over bumps. Replace if worn.", cost:"£60–£180", diy:"£20–£60"},
+      {title:"Front lower arm rear hydrabush", like:40, fix:"Common on Evoque and Discovery Sport. Knock over bumps at low speed (under about 25 mph) or clunk under braking; JLR bulletin JLRTB02060 covers fluid moving in the rear hydrabush. Dealer check first; replace the lower arm if the bush is split or perished, then align.", cost:"£200–£450", diy:"£70–£160"}
     ]
   },
   Nissan: {
     knock_accel: [
       {title:"Front lower arm bushes", like:50, fix:"Common on Qashqai (J10/J11). Knock over potholes, vague steering, uneven tyre wear. Lever-check the arm and ball joint; replace the complete lower arm if worn, then align.", cost:"£150–£350", diy:"£50–£120"},
-      {title:"Drop links", like:35, fix:"Anti-roll bar drop links knock over bumps. Replace if worn.", cost:"£40–£130", diy:"£15–£40"}
+      {title:"Drop links", like:35, fix:"Anti-roll bar drop links knock over bumps. Replace if worn.", cost:"£40–£130", diy:"£15–£40"},
+      {title:"Front strut top mounts", like:40, fix:"Common on the Juke. Front strut top bearing knocks, pops or creaks, mainly when turning at low speed. Nissan bulletin fit is a spacer between spring and top bearing (2013 cars); otherwise replace both top mounts/bearings, then align.", cost:"£120–£300", diy:"£30–£80"}
     ]
   },
   Skoda: {
     knock_accel: [
       {title:"Dual mass flywheel", like:30, fix:"Common on TDI manuals (Octavia/Superb). Rattle at idle that quietens with the clutch pressed, judder pulling away, knock on start/stop. Replace DMF and clutch together.", cost:"£600–£1200", diy:"£250–£500"},
-      {title:"Front lower arm bushes", like:40, fix:"Common on Octavia Mk2/Mk3. Rear bush of the front lower wishbone wears: dull knock over bumps and speed humps, vague steering under braking. Replace the bushes or complete arms, then align.", cost:"£150–£350", diy:"£50–£120"}
+      {title:"Front lower arm bushes", like:40, fix:"Common on Octavia Mk2/Mk3. Rear bush of the front lower wishbone wears: dull knock over bumps and speed humps, vague steering under braking. Replace the bushes or complete arms, then align.", cost:"£150–£350", diy:"£50–£120"},
+      {title:"Drop links", like:40, fix:"Very common on Octavia and Fabia. Front anti-roll bar link ball joints wear: sharp knock or rattle over bumps and speed humps. Lever each link on axle stands to check for play; replace as a pair.", cost:"£60–£150", diy:"£20–£50"}
     ]
   },
   Hyundai: {
@@ -514,6 +518,11 @@ const vehicleFaults = {
   Jeep: {
     knock_accel: [
       {title:"Drop links", like:50, fix:"Common on Renegade and Compass, often failing repeatedly. Front anti-roll bar link ball joints wear: knock or rattle over small bumps. Check both links for play and split boots; replace as a pair. A knock on full lock points to strut top mounts instead.", cost:"£60–£160", diy:"£20–£55"}
+    ]
+  },
+  Cupra: {
+    knock_accel: [
+      {title:"Front adaptive dampers (DCC)", like:45, fix:"Common on Formentor and Leon with DCC. The adaptive damper valves clunk over speed bumps and rough roads; the noise stops if the DCC is unplugged. Dealer replaces both front dampers (often under warranty); check drop links and top mounts if it persists.", cost:"£500–£1,000", diy:"£250–£500"}
     ]
   },
   default: {
