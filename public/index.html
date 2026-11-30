@@ -378,7 +378,8 @@ const vehicleFaults = {
       {title:"Engine mounts", like:45, fix:"Common on Astra/Insignia/Corsa. Mounts wear.", cost:"£80–£250", diy:"£20–£60"},
       {title:"Drop links", like:35, fix:"Drop links knock over bumps.", cost:"£40–£120", diy:"£15–£35"},
       {title:"Dual mass flywheel", like:30, fix:"Common on 2.0 CDTi manuals (Insignia/Astra). Rattle at idle that quietens with the clutch pressed, judder pulling away, knock on start/stop. Replace DMF and clutch together.", cost:"£600–£1200", diy:"£250–£500"},
-      {title:"Front strut top mounts", like:40, fix:"Common on Corsa D, less so on Corsa E. Top mount bearings wear or dry out: knock over bumps and a click or creak when steering slowly, vague steering. Check drop links first; replace both top mounts with the springs safely compressed, then align.", cost:"£120–£300", diy:"£30–£80"}
+      {title:"Front strut top mounts", like:40, fix:"Common on Corsa D, less so on Corsa E. Top mount bearings wear or dry out: knock over bumps and a click or creak when steering slowly, vague steering. Check drop links first; replace both top mounts with the springs safely compressed, then align.", cost:"£120–£300", diy:"£30–£80"},
+      {title:"Front lower arm bushes", like:35, fix:"Recognised on Astra J, often from 30–60k miles. The rear bush of the front lower arm splits or separates: clunk over bumps, vague steering and uneven tyre wear. Check for cracks and play; replace the arm or press in new bushes (tighten at ride height), then align.", cost:"£150–£350", diy:"£50–£120"}
     ]
   },
   Toyota: {
@@ -393,7 +394,8 @@ const vehicleFaults = {
     knock_accel: [
       {title:"Front lower arm bushes", like:60, fix:"Very common on Discovery 3/4 and Range Rover Sport. Clonk from the front at low speed, especially when braking or rocking forward/back. Replace both lower arms as a pair, then 4-wheel alignment.", cost:"£300–£700", diy:"£120–£300"},
       {title:"Drop links", like:30, fix:"Anti-roll bar drop links knock over bumps. Replace if worn.", cost:"£60–£180", diy:"£20–£60"},
-      {title:"Front lower arm rear hydrabush", like:40, fix:"Common on Evoque and Discovery Sport. Knock over bumps at low speed (under about 25 mph) or clunk under braking; JLR bulletin JLRTB02060 covers fluid moving in the rear hydrabush. Dealer check first; replace the lower arm if the bush is split or perished, then align.", cost:"£200–£450", diy:"£70–£160"}
+      {title:"Front lower arm rear hydrabush", like:40, fix:"Common on Evoque and Discovery Sport. Knock over bumps at low speed (under about 25 mph) or clunk under braking; JLR bulletin JLRTB02060 covers fluid moving in the rear hydrabush. Dealer check first; replace the lower arm if the bush is split or perished, then align.", cost:"£200–£450", diy:"£70–£160"},
+      {title:"Front strut top mounts", like:30, fix:"Recognised on Freelander 2 and Evoque. The top mount bearing wears: knock, clunk or creak from the top of the wheel arch over bumps and on slow turns. Lower arm bushes are a more common cause on Evoque, so check those and the drop links first. Replace the mounts as a pair, then align.", cost:"£150–£350", diy:"£40–£100"}
     ]
   },
   Nissan: {
@@ -470,13 +472,15 @@ const vehicleFaults = {
   Honda: {
     knock_accel: [
       {title:"Front lower arm bushes", like:45, fix:"Common on CR-V and Civic. Front lower arm compliance bushes crack (Honda TSB on 2003–07 CR-V): clunk or knock over bumps. Replace both bushes, then align.", cost:"£150–£350", diy:"£40–£100"},
-      {title:"Drop links", like:40, fix:"Common on Civic (2006 on) and Jazz. Front anti-roll bar link ball joints wear: metallic knock or clunk over bumps at low speed and when turning. Check each link for play and split boots; replace as a pair.", cost:"£80–£190", diy:"£25–£60"}
+      {title:"Drop links", like:40, fix:"Common on Civic (2006 on) and Jazz. Front anti-roll bar link ball joints wear: metallic knock or clunk over bumps at low speed and when turning. Check each link for play and split boots; replace as a pair.", cost:"£80–£190", diy:"£25–£60"},
+      {title:"Front strut top mounts", like:35, fix:"Common on Jazz (2001–2008 GD) as it ages. Top mounts collapse or wear: knock or clunk over bumps and rough roads and when steering at low speed. Check for vertical play at the strut top; replace both mounts, then align.", cost:"£120–£280", diy:"£30–£80"}
     ]
   },
   Fiat: {
     knock_accel: [
       {title:"Drop links", like:45, fix:"Common on 500 and Panda. Front knock over bumps from worn anti-roll bar drop links; if the spring jumps when steering, check the strut top mounts too. Replace as a pair.", cost:"£60–£150", diy:"£20–£50"},
-      {title:"Front strut top mounts", like:40, fix:"Common on the 500. Top mount bearings seize or wear: knock over bumps and when steering at low speed, spring may jump or creak, steering can feel stiff. Check drop links first; replace both top mounts with the springs safely compressed, then align.", cost:"£120–£300", diy:"£30–£80"}
+      {title:"Front strut top mounts", like:40, fix:"Common on the 500. Top mount bearings seize or wear: knock over bumps and when steering at low speed, spring may jump or creak, steering can feel stiff. Check drop links first; replace both top mounts with the springs safely compressed, then align.", cost:"£120–£300", diy:"£30–£80"},
+      {title:"Front lower arm bushes", like:40, fix:"Well known on 500 (2007+) and Panda. The rear bush of the front lower wishbone wears: knock, clunk or creak over bumps and speed humps, sometimes inner tyre wear. Check both sides for cracks and movement; usually the whole arm is replaced, then align.", cost:"£120–£300", diy:"£40–£100"}
     ]
   },
   Mazda: {
@@ -507,7 +511,8 @@ const vehicleFaults = {
   },
   Suzuki: {
     knock_accel: [
-      {title:"Drop links", like:45, fix:"Common on Swift (2005 on) and Vitara. Front anti-roll bar link ball joints wear: knock or clunk over bumps at low speed. Check for play; replace as a pair. If the knock remains, check strut top mounts and lower arm bushes.", cost:"£60–£150", diy:"£20–£50"}
+      {title:"Drop links", like:45, fix:"Common on Swift (2005 on) and Vitara. Front anti-roll bar link ball joints wear: knock or clunk over bumps at low speed. Check for play; replace as a pair. If the knock remains, check strut top mounts and lower arm bushes.", cost:"£60–£150", diy:"£20–£50"},
+      {title:"Front lower arm bushes", like:35, fix:"Common on Swift. The front lower arm bushes (especially the rear/inner bush) crack or separate: dull clunk over bumps or when pulling away. Lever-check the arm for movement; replace bushes or arms on both sides, then align.", cost:"£120–£280", diy:"£40–£100"}
     ]
   },
   Lexus: {
