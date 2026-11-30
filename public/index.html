@@ -341,7 +341,8 @@ const vehicleFaults = {
   Ford: {
     knock_accel: [
       {title:"Engine mounts", like:40, fix:"Mounts wear on Focus/Fiesta/Mondeo. Replace if torn.", cost:"£100–£300", diy:"£25–£70"},
-      {title:"Dual mass flywheel", like:35, fix:"DMF rattle/knock on diesels. Common on TDCi.", cost:"£400–£900", diy:"£100–£250"}
+      {title:"Dual mass flywheel", like:35, fix:"DMF rattle/knock on diesels. Common on TDCi.", cost:"£400–£900", diy:"£100–£250"},
+      {title:"Front lower arm bushes", like:40, fix:"Common on Focus (esp. Mk2/Mk3). Dull knock or clunk over bumps and when braking, vague steering. Lever-check the arm; replace the bush or complete lower arm, then align.", cost:"£150–£350", diy:"£50–£120"}
     ]
   },
   Mercedes: {
@@ -353,7 +354,8 @@ const vehicleFaults = {
   Vauxhall: {
     knock_accel: [
       {title:"Engine mounts", like:45, fix:"Common on Astra/Insignia/Corsa. Mounts wear.", cost:"£80–£250", diy:"£20–£60"},
-      {title:"Drop links", like:35, fix:"Drop links knock over bumps.", cost:"£40–£120", diy:"£15–£35"}
+      {title:"Drop links", like:35, fix:"Drop links knock over bumps.", cost:"£40–£120", diy:"£15–£35"},
+      {title:"Dual mass flywheel", like:30, fix:"Common on 2.0 CDTi manuals (Insignia/Astra). Rattle at idle that quietens with the clutch pressed, judder pulling away, knock on start/stop. Replace DMF and clutch together.", cost:"£600–£1200", diy:"£250–£500"}
     ]
   },
   Toyota: {
@@ -366,6 +368,52 @@ const vehicleFaults = {
     knock_accel: [
       {title:"Front lower arm bushes", like:60, fix:"Very common on Discovery 3/4 and Range Rover Sport. Clonk from the front at low speed, especially when braking or rocking forward/back. Replace both lower arms as a pair, then 4-wheel alignment.", cost:"£300–£700", diy:"£120–£300"},
       {title:"Drop links", like:30, fix:"Anti-roll bar drop links knock over bumps. Replace if worn.", cost:"£60–£180", diy:"£20–£60"}
+    ]
+  },
+  Nissan: {
+    knock_accel: [
+      {title:"Front lower arm bushes", like:50, fix:"Common on Qashqai (J10/J11). Knock over potholes, vague steering, uneven tyre wear. Lever-check the arm and ball joint; replace the complete lower arm if worn, then align.", cost:"£150–£350", diy:"£50–£120"},
+      {title:"Drop links", like:35, fix:"Anti-roll bar drop links knock over bumps. Replace if worn.", cost:"£40–£130", diy:"£15–£40"}
+    ]
+  },
+  Skoda: {
+    knock_accel: [
+      {title:"Dual mass flywheel", like:30, fix:"Common on TDI manuals (Octavia/Superb). Rattle at idle that quietens with the clutch pressed, judder pulling away, knock on start/stop. Replace DMF and clutch together.", cost:"£600–£1200", diy:"£250–£500"}
+    ]
+  },
+  Hyundai: {
+    knock_accel: [
+      {title:"Steering column coupling", like:45, fix:"Common on i30 and similar. Knock or clunk through the steering wheel, worst turning at low speed. Worn electric power steering (MDPS) flexible coupling; replace with the uprated part and recalibrate.", cost:"£80–£250", diy:"£15–£50"}
+    ]
+  },
+  Kia: {
+    knock_accel: [
+      {title:"Steering column coupling", like:45, fix:"Common on Ceed and similar. Knock or clunk through the steering wheel, worst turning at low speed. Worn electric power steering (MDPS) flexible coupling; replace with the uprated part and recalibrate.", cost:"£80–£250", diy:"£15–£50"}
+    ]
+  },
+  Peugeot: {
+    knock_accel: [
+      {title:"Drop links", like:45, fix:"Common on 308 and similar. Front knock over bumps from worn anti-roll bar drop links. Replace as a pair with new nuts.", cost:"£60–£150", diy:"£20–£50"}
+    ]
+  },
+  SEAT: {
+    knock_accel: [
+      {title:"Dual mass flywheel", like:30, fix:"Common on 2.0 TDI manuals (Leon, esp. FR). Rattle at idle that quietens with the clutch pressed, judder pulling away, knock on start/stop. Replace DMF and clutch together.", cost:"£600–£1200", diy:"£250–£500"}
+    ]
+  },
+  Citroen: {
+    knock_accel: [
+      {title:"Drop links", like:45, fix:"Common on C4 and similar. Front knock or rattle over bumps at low speed from worn anti-roll bar drop links. Replace as a pair.", cost:"£60–£150", diy:"£20–£50"}
+    ]
+  },
+  Renault: {
+    knock_accel: [
+      {title:"Drop links", like:45, fix:"Common on Megane and similar, sometimes early. Sharp front knock over bumps from worn anti-roll bar drop links. Replace as a pair.", cost:"£60–£150", diy:"£20–£50"}
+    ]
+  },
+  MINI: {
+    knock_accel: [
+      {title:"Front lower arm bushes", like:45, fix:"Common on R56 Cooper. Rear hydraulic bush of the front lower arm splits or leaks: clunk over bumps and under braking, vague steering. Replace bushes or arms, then align.", cost:"£200–£450", diy:"£60–£150"}
     ]
   },
   default: {
