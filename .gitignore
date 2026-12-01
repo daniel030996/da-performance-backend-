@@ -1,2 +1,4 @@
 node_modules
 .env
+fault-log.json
+fault-log.json.*.tmp

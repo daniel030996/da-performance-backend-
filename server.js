@@ -2,8 +2,8 @@
 // - POST /api/vehicle : DVLA Vehicle Enquiry proxy (key only from DVLA_API_KEY env var, never sent to the browser)
 // - POST /api/log     : anonymous search/diagnosis log (no reg plates stored)
 // - GET  /api/log     : read log entries (requires LOG_READ_TOKEN bearer token)
-// - POST /api/log-fault : append a fault entry to Redis list da:fault-log (last 10,000)
-// - GET  /api/fault-log : return the fault log array
+// - POST /api/log-fault : append a fault entry (Redis list da:fault-log, last 10,000; JSON file fallback)
+// - GET  /api/fault-log : return the last 100 faults (?limit=N, max 10,000)
 // - GET  /            : the DA Performance site (public/index.html)
 
 const path = require("path");
@@ -296,83 +296,155 @@ app.get("/api/log", async (req, res) => {
 });
 
 // ---------------------------------------------------------------------------
-// Fault log: Redis list (last 10,000 entries). Survives restarts; 503 if Redis is down.
+// Fault log: Redis list (last 10,000 entries) when REDIS_URL is set, so entries
+// survive Render redeploys; 503 if Redis is down. Without REDIS_URL, falls back
+// to a JSON file next to server.js (ephemeral on Render: lost on redeploy).
 // ---------------------------------------------------------------------------
+const fs = require("fs");
 const FAULT_LOG_KEY = "da:fault-log";
 const FAULT_LOG_MAX = 10000;
+const FAULT_LOG_DEFAULT_LIMIT = 100;
 const FAULT_FIELD_MAX = 500;
+const FAULT_LOG_FILE = path.join(__dirname, "fault-log.json");
+const NEW_FAULT_FIELDS = ["make", "model", "year", "fuel", "engine", "timestamp"];
 
 function capField(value, max) {
   return String(value).trim().slice(0, max);
 }
 
-function requireFaultStore() {
-  if (!redis || !redisReady) throw new Error("fault log store unavailable");
+function parseFaultRow(row) {
+  try {
+    const e = typeof row === "string" ? JSON.parse(row) : row;
+    return e && typeof e === "object" && !Array.isArray(e) ? e : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+// File fallback: read/modify/write serialized through a promise chain, written atomically.
+let fileQueue = Promise.resolve();
+function withFileLock(fn) {
+  const run = fileQueue.then(fn, fn);
+  fileQueue = run.catch(() => {});
+  return run;
+}
+async function readFaultFile() {
+  try {
+    const arr = JSON.parse(await fs.promises.readFile(FAULT_LOG_FILE, "utf8"));
+    return Array.isArray(arr) ? arr.map(parseFaultRow).filter(Boolean) : [];
+  } catch (e) {
+    if (e.code === "ENOENT") return [];
+    console.error("Fault log file unreadable, starting fresh:", e.message);
+    return [];
+  }
+}
+async function writeFaultFile(entries) {
+  const tmp = `${FAULT_LOG_FILE}.${process.pid}.tmp`;
+  await fs.promises.writeFile(tmp, JSON.stringify(entries));
+  await fs.promises.rename(tmp, FAULT_LOG_FILE);
 }
 
 async function appendFault(entry) {
-  requireFaultStore();
-  const results = await redis
-    .multi()
-    .rPush(FAULT_LOG_KEY, JSON.stringify(entry))
-    .lTrim(FAULT_LOG_KEY, -FAULT_LOG_MAX, -1)
-    .lLen(FAULT_LOG_KEY)
-    .exec();
-  return Number(results[2]);
+  if (redis) {
+    if (!redisReady) throw new Error("fault log store unavailable");
+    const results = await redis
+      .multi()
+      .rPush(FAULT_LOG_KEY, JSON.stringify(entry))
+      .lTrim(FAULT_LOG_KEY, -FAULT_LOG_MAX, -1)
+      .lLen(FAULT_LOG_KEY)
+      .exec();
+    return Number(results[2]);
+  }
+  return withFileLock(async () => {
+    const entries = await readFaultFile();
+    entries.push(entry);
+    const kept = entries.slice(-FAULT_LOG_MAX);
+    await writeFaultFile(kept);
+    return kept.length;
+  });
 }
 
-async function readFaultLog() {
-  requireFaultStore();
-  const rows = await redis.lRange(FAULT_LOG_KEY, 0, -1);
-  return rows
-    .map((row) => {
-      try {
-        const e = JSON.parse(row);
-        return e && typeof e === "object" && !Array.isArray(e) ? e : null;
-      } catch (_) {
-        return null;
-      }
-    })
-    .filter(Boolean);
+async function readFaultLog(limit) {
+  if (redis) {
+    if (!redisReady) throw new Error("fault log store unavailable");
+    const rows = await redis.lRange(FAULT_LOG_KEY, -limit, -1);
+    return rows.map(parseFaultRow).filter(Boolean);
+  }
+  return withFileLock(async () => (await readFaultFile()).slice(-limit));
 }
 
-app.post("/api/log-fault", express.json({ limit: "10kb" }), async (req, res) => {
-  if (rateLimited(req.ip)) return res.status(429).json({ error: "Too many requests" });
-  const body = req.body || {};
-  const vehicle = body.vehicle;
-  const problem = body.problem;
+function optionalFaultField(value) {
+  if (value === undefined || value === null) return { ok: true, value: "" };
+  if (typeof value !== "string" && typeof value !== "number") return { ok: false };
+  return { ok: true, value: capField(value, FAULT_FIELD_MAX) };
+}
+
+function buildNewFaultEntry(body) {
+  if (typeof body.description !== "string" || !body.description.trim()) {
+    return { error: "description must be a non-empty string" };
+  }
+  const entry = { description: capField(body.description, FAULT_FIELD_MAX) };
+  for (const key of ["make", "model", "year", "fuel", "engine"]) {
+    const r = optionalFaultField(body[key]);
+    if (!r.ok) return { error: `${key} must be a string or number` };
+    entry[key] = r.value;
+  }
+  const ts = body.timestamp;
+  if (ts === undefined || ts === null || ts === "") {
+    entry.timestamp = new Date().toISOString();
+  } else if (typeof ts !== "string" && typeof ts !== "number") {
+    return { error: "timestamp must be a string or number" };
+  } else {
+    entry.timestamp = capField(ts, FAULT_FIELD_MAX) || new Date().toISOString();
+  }
+  return { entry };
+}
+
+function buildLegacyFaultEntry(body) {
+  const { vehicle, problem } = body;
   let time = body.time;
-
   if (typeof vehicle !== "string" || typeof problem !== "string") {
-    return res.status(400).json({ error: "vehicle and problem must be strings" });
+    return { error: "description is required (or legacy vehicle and problem strings)" };
   }
   if (time === undefined || time === null || time === "") {
     time = new Date().toISOString();
   } else if (typeof time !== "string" && typeof time !== "number") {
-    return res.status(400).json({ error: "time must be a string or number" });
+    return { error: "time must be a string or number" };
   }
-
   const entry = {
     vehicle: capField(vehicle, FAULT_FIELD_MAX),
     problem: capField(problem, FAULT_FIELD_MAX),
     time: capField(time, FAULT_FIELD_MAX),
   };
-  if (!entry.vehicle || !entry.problem) {
-    return res.status(400).json({ error: "vehicle and problem are required" });
-  }
+  if (!entry.vehicle || !entry.problem) return { error: "vehicle and problem are required" };
+  return { entry };
+}
+
+app.post("/api/log-fault", express.json({ limit: "10kb" }), async (req, res) => {
+  if (rateLimited(req.ip)) return res.status(429).json({ error: "Too many requests" });
+  const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {};
+  const hasLegacy = body.vehicle !== undefined || body.problem !== undefined;
+  const useNew =
+    body.description !== undefined ||
+    (!hasLegacy && NEW_FAULT_FIELDS.some((k) => body[k] !== undefined));
+  const built = useNew ? buildNewFaultEntry(body) : buildLegacyFaultEntry(body);
+  if (built.error) return res.status(400).json({ error: built.error });
 
   try {
-    const count = await appendFault(entry);
-    return res.status(201).json({ ok: true, count });
+    const count = await appendFault(built.entry);
+    return res.status(201).json({ ok: true, count, entry: built.entry });
   } catch (e) {
     console.error("Fault log append failed", e.message);
     return res.status(503).json({ error: "Fault log store unavailable" });
   }
 });
 
-app.get("/api/fault-log", async (_req, res) => {
+app.get("/api/fault-log", async (req, res) => {
+  let limit = parseInt(req.query.limit, 10);
+  if (!Number.isFinite(limit)) limit = FAULT_LOG_DEFAULT_LIMIT;
+  limit = Math.min(Math.max(limit, 1), FAULT_LOG_MAX);
   try {
-    const entries = await readFaultLog();
+    const entries = await readFaultLog(limit);
     res.set("Cache-Control", "no-store");
     return res.json(entries);
   } catch (e) {
