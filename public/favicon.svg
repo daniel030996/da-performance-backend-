@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Ask Toby">
+  <rect width="64" height="64" rx="14" fill="#1a2332"/>
+  <rect x="10" y="11" width="44" height="28" rx="9" fill="#f6f3ec"/>
+  <path d="M20 36h14l-9 13z" fill="#f6f3ec"/>
+  <path fill="#0e6b5c" d="M17 31.2c0-.7.6-1.3 1.4-1.3h6.4l1.7-4.1c.3-.7 1-1.2 1.8-1.2h7.4c.8 0 1.5.5 1.8 1.2l1.7 4.1h6.4c.8 0 1.4.6 1.4 1.3V34H17v-2.8z"/>
+  <circle cx="24.5" cy="34.2" r="2.35" fill="#1a2332"/>
+  <circle cx="39.5" cy="34.2" r="2.35" fill="#1a2332"/>
+</svg>

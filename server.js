@@ -1,10 +1,11 @@
-// DA Performance backend
+// Ask Toby
 // - POST /api/vehicle : DVLA Vehicle Enquiry proxy (key only from DVLA_API_KEY env var, never sent to the browser)
 // - POST /api/log     : anonymous search/diagnosis log (no reg plates stored)
 // - GET  /api/log     : read log entries (requires LOG_READ_TOKEN bearer token)
 // - POST /api/log-fault : append a fault entry (Redis list da:fault-log, last 10,000; JSON file fallback)
 // - GET  /api/fault-log : return the last 100 faults (?limit=N, max 10,000)
-// - GET  /            : the DA Performance site (public/index.html)
+// - GET  /            : the Ask Toby site (public/index.html)
+// Redis key names (da:search-log, da:fault-log) are kept so existing log data is not orphaned.
 
 const path = require("path");
 const crypto = require("crypto");
@@ -29,7 +30,7 @@ if (!DVLA_API_KEY) {
 }
 
 // Optional: restrict which other sites may call this API, e.g.
-// ALLOWED_ORIGINS=https://daperformance.co.uk,https://www.daperformance.co.uk
+// ALLOWED_ORIGINS=https://example.com,https://www.example.com
 const allowed = (process.env.ALLOWED_ORIGINS || "")
   .split(",")
   .map((s) => s.trim())
@@ -453,4 +454,8 @@ app.get("/api/fault-log", async (req, res) => {
   }
 });
 
-app.listen(PORT, () => console.log(`DA Performance backend listening on ${PORT}`));
+app.get("/privacy", (_req, res) => {
+  res.redirect(301, "/privacy.html");
+});
+
+app.listen(PORT, () => console.log(`Ask Toby listening on ${PORT}`));

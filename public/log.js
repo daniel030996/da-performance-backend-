@@ -1,13 +1,19 @@
-/* DA Performance search logging.
+/* Ask Toby search logging.
  * Wraps the page's existing diagnose(), lookupOBD() and plateLookup() functions
  * and sends an anonymous, fire-and-forget log entry to the backend.
- * localStorage history ('da-history') is untouched. Registration plates are never sent.
- * Kept in a separate file so the master DA-PERFORMANCE.html only needs one <script> tag. */
+ * Browser history is stored by the page (ask-toby-history, falling back to da-history).
+ * Registration plates are never sent.
+ * The API host name below is the live Render service. Do not rename it here:
+ * other copies of the page post their logs to that host. */
 (function () {
   'use strict';
   var API_HOST = 'da-performance-dvla-api.onrender.com';
+  var host = location.hostname;
+  // Same-origin on the live host and on a local run. Other sites still post to the
+  // deployed host; that hostname is the Render service and is left as-is.
+  var sameOrigin = host === API_HOST || host === 'localhost' || host === '127.0.0.1';
   var ENDPOINT = window.DA_LOG_ENDPOINT ||
-    (location.hostname === API_HOST ? '/api/log' : 'https://' + API_HOST + '/api/log');
+    (sameOrigin ? '/api/log' : 'https://' + API_HOST + '/api/log');
 
   function send(entry) {
     try {
@@ -17,7 +23,7 @@
         headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
         body: JSON.stringify(entry),
         keepalive: true,
-        mode: location.hostname === API_HOST ? 'same-origin' : 'cors'
+        mode: sameOrigin ? 'same-origin' : 'cors'
       }).catch(function () {});
     } catch (e) { /* never break the page */ }
   }
