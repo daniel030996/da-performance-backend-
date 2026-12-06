@@ -239,11 +239,30 @@ function clientIp(req) {
   return pub || found[0] || "unknown";
 }
 
-// Stable rate-limit subject: IPv4 as-is, IPv6 collapsed to /64.
-function rateLimitSubject(ip) {
+// Stable rate-limit subject: IPv4 as-is, IPv6 collapsed to /64, then HMAC-SHA256
+// so Redis never stores a raw IP. Key material: RATE_LIMIT_SALT, else a key derived
+// from LOG_READ_TOKEN, else a random per-process salt (windows reset on restart).
+function loadRateLimitHmacKey() {
+  const salt = (process.env.RATE_LIMIT_SALT || "").trim();
+  if (salt) return crypto.createHmac("sha256", "da-performance-rate-limit-v1").update(salt).digest();
+  if (LOG_READ_TOKEN) {
+    return crypto.createHmac("sha256", "da-performance-rate-limit-v1").update(LOG_READ_TOKEN).digest();
+  }
+  console.warn(
+    "RATE_LIMIT_SALT and LOG_READ_TOKEN unset: rate-limit keys use a per-process salt (windows reset on restart)."
+  );
+  return crypto.randomBytes(32);
+}
+const RATE_LIMIT_HMAC_KEY = loadRateLimitHmacKey();
+
+function rateLimitMaterial(ip) {
   const hex = expandIpv6(ip);
   if (hex) return `v6:${hex.slice(0, 4).join(":")}`;
   return `v4:${ip}`;
+}
+
+function rateLimitSubject(ip) {
+  return crypto.createHmac("sha256", RATE_LIMIT_HMAC_KEY).update(rateLimitMaterial(ip)).digest("hex");
 }
 
 const memHits = new Map();
@@ -343,8 +362,10 @@ app.post("/api/vehicle", express.json({ limit: "10kb" }), async (req, res) => {
       return res.status(400).json({ error: "Please provide a valid UK registration." });
     }
     if (!dvlaRes.ok) {
-      const detail = await dvlaRes.text();
-      console.error("DVLA error", dvlaRes.status, detail);
+      try {
+        await dvlaRes.text();
+      } catch (_) {}
+      console.error("DVLA error", dvlaRes.status);
       return res.status(502).json({ error: "Vehicle lookup failed. Please try again." });
     }
 
@@ -614,14 +635,14 @@ async function readFaultLog(limit) {
 function optionalFaultField(value) {
   if (value === undefined || value === null) return { ok: true, value: "" };
   if (typeof value !== "string" && typeof value !== "number") return { ok: false };
-  return { ok: true, value: capField(value, FAULT_FIELD_MAX) };
+  return { ok: true, value: scrub(value, FAULT_FIELD_MAX) || "" };
 }
 
 function buildNewFaultEntry(body) {
   if (typeof body.description !== "string" || !body.description.trim()) {
     return { error: "description must be a non-empty string" };
   }
-  const entry = { description: capField(body.description, FAULT_FIELD_MAX) };
+  const entry = { description: scrub(body.description, FAULT_FIELD_MAX) || "" };
   for (const key of ["make", "model", "year", "fuel", "engine"]) {
     const r = optionalFaultField(body[key]);
     if (!r.ok) return { error: `${key} must be a string or number` };
@@ -650,8 +671,8 @@ function buildLegacyFaultEntry(body) {
     return { error: "time must be a string or number" };
   }
   const entry = {
-    vehicle: capField(vehicle, FAULT_FIELD_MAX),
-    problem: capField(problem, FAULT_FIELD_MAX),
+    vehicle: scrub(vehicle, FAULT_FIELD_MAX) || "",
+    problem: scrub(problem, FAULT_FIELD_MAX) || "",
     time: capField(time, FAULT_FIELD_MAX),
   };
   if (!entry.vehicle || !entry.problem) return { error: "vehicle and problem are required" };
