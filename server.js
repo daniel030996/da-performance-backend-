@@ -3,16 +3,22 @@
 // - POST /api/log     : anonymous search/diagnosis log (no reg plates stored)
 // - GET  /api/log     : read log entries (requires LOG_READ_TOKEN bearer token)
 // - POST /api/log-fault : append a fault entry (Redis list da:fault-log, last 10,000; JSON file fallback)
-// - GET  /api/fault-log : return the last 100 faults (?limit=N, max 10,000)
+// - GET  /api/fault-log : last 100 faults (?limit=N, max 10,000); requires LOG_READ_TOKEN
+// - GET  /api/site-hash : sha256 and byte length of public/index.html (for lightweight live checks)
 // - GET  /            : the DA Performance site (public/index.html)
 
 const path = require("path");
+const fs = require("fs");
 const crypto = require("crypto");
 const express = require("express");
 const cors = require("cors");
+const helmet = require("helmet");
+const compression = require("compression");
 
 const app = express();
+app.disable("x-powered-by");
 app.set("trust proxy", true);
+
 const PORT = process.env.PORT || 3000;
 const DVLA_API_KEY = process.env.DVLA_API_KEY;
 const DVLA_URL =
@@ -22,25 +28,76 @@ const LOG_READ_TOKEN = process.env.LOG_READ_TOKEN || "";
 const REDIS_URL = process.env.REDIS_URL || "";
 const LOG_STREAM = "da:search-log";
 const LOG_MAX_ENTRIES = 50000;
+const INDEX_PATH = path.join(__dirname, "public", "index.html");
 
 if (!DVLA_API_KEY) {
   console.error("DVLA_API_KEY is not set. Add it in your host's environment settings.");
   process.exit(1);
 }
 
+function siteHash() {
+  try {
+    const buf = fs.readFileSync(INDEX_PATH);
+    return { sha256: crypto.createHash("sha256").update(buf).digest("hex"), bytes: buf.length };
+  } catch (_) {
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Security headers
+// CSP is present but permissive: the site has a large inline script, a <style>
+// tag, onclick/onchange handlers, and the Tailwind CDN (which needs unsafe-eval).
+// A strict nonce/hash CSP would break the page.
+// ---------------------------------------------------------------------------
+app.use(
+  helmet({
+    xPoweredBy: false,
+    frameguard: { action: "deny" },
+    noSniff: true,
+    referrerPolicy: { policy: "strict-origin-when-cross-origin" },
+    hsts: { maxAge: 15552000, includeSubDomains: true, preload: false },
+    crossOriginEmbedderPolicy: false,
+    contentSecurityPolicy: {
+      useDefaults: false,
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://cdn.tailwindcss.com"],
+        styleSrc: ["'self'", "'unsafe-inline'", "https://cdn.tailwindcss.com"],
+        imgSrc: ["'self'", "data:", "https:"],
+        fontSrc: ["'self'", "data:", "https://cdn.tailwindcss.com"],
+        connectSrc: ["'self'", "https://da-performance-dvla-api.onrender.com", "https://cdn.tailwindcss.com"],
+        objectSrc: ["'none'"],
+        baseUri: ["'self'"],
+        formAction: ["'self'"],
+        frameAncestors: ["'none'"],
+        upgradeInsecureRequests: [],
+      },
+    },
+  })
+);
+
 // Optional: restrict which other sites may call this API, e.g.
-// ALLOWED_ORIGINS=https://daperformance.co.uk,https://www.daperformance.co.uk
-const allowed = (process.env.ALLOWED_ORIGINS || "")
+// ALLOWED_ORIGINS=https://da-performance-dvla-api.onrender.com
+// Requests with no Origin (native apps, curl) are always allowed through.
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || "")
   .split(",")
   .map((s) => s.trim())
   .filter(Boolean);
-app.use(cors(allowed.length ? { origin: allowed } : {}));
+
+app.use(
+  cors((req, callback) => {
+    const origin = req.header("Origin");
+    if (!origin) return callback(null, { origin: false, credentials: false });
+    if (allowedOrigins.includes(origin)) return callback(null, { origin: true, credentials: false });
+    return callback(null, { origin: false, credentials: false });
+  })
+);
 
 // ---------------------------------------------------------------------------
 // Fault data: public/data/ served at /data/ (JSON, compressed, short cache + ETag)
 // File names are not versioned, so clients revalidate after 5 minutes.
 // ---------------------------------------------------------------------------
-const compression = require("compression");
 const DATA_MAX_AGE = parseInt(process.env.DATA_MAX_AGE || "300", 10);
 app.use(
   "/data",
@@ -66,6 +123,8 @@ app.use(
 // ---------------------------------------------------------------------------
 app.use(
   express.static(path.join(__dirname, "public"), {
+    etag: true,
+    lastModified: true,
     setHeaders(res, filePath) {
       if (filePath.endsWith(".html") || filePath.endsWith("log.js")) {
         res.setHeader("Cache-Control", "no-cache");
@@ -76,14 +135,96 @@ app.use(
 
 app.get("/health", (_req, res) => res.json({ ok: true }));
 
+app.get("/api/site-hash", (_req, res) => {
+  const meta = siteHash();
+  if (!meta) return res.status(404).json({ error: "Not found" });
+  res.set("Cache-Control", "no-store");
+  return res.json(meta);
+});
+
+// ---------------------------------------------------------------------------
+// Client IP and rate limiting (Redis fixed window; in-memory fallback)
+// ---------------------------------------------------------------------------
+function clientIp(req) {
+  const cf = (req.get("cf-connecting-ip") || "").trim();
+  if (cf && /^[0-9a-fA-F.:]{3,64}$/.test(cf)) return cf;
+  const ip = (req.ip || (req.socket && req.socket.remoteAddress) || "").trim();
+  return ip ? ip.replace(/^::ffff:/, "").slice(0, 64) : "unknown";
+}
+
+const memHits = new Map();
+function memRateLimited(ip, bucket, limit, windowMs) {
+  const now = Date.now();
+  const key = `${bucket}:${ip}`;
+  const rec = memHits.get(key) || { start: now, n: 0 };
+  if (now - rec.start > windowMs) {
+    rec.start = now;
+    rec.n = 0;
+  }
+  rec.n++;
+  memHits.set(key, rec);
+  if (memHits.size > 20000) {
+    for (const [k, v] of memHits) {
+      if (now - v.start > windowMs) memHits.delete(k);
+    }
+    if (memHits.size > 20000) memHits.clear();
+  }
+  return rec.n > limit;
+}
+
+async function rateLimited(ip, bucket, limit, ttlSec) {
+  if (redis && redisReady) {
+    try {
+      const key = `da:rl:${bucket}:${ip}`;
+      const n = await redis.incr(key);
+      if (Number(n) === 1) await redis.expire(key, ttlSec);
+      return Number(n) > limit;
+    } catch (e) {
+      console.error("Rate limit Redis fallback", e.message);
+    }
+  }
+  return memRateLimited(ip, bucket, limit, ttlSec * 1000);
+}
+
+async function limitVehicle(ip) {
+  if (await rateLimited(ip, "vehicle-min", 10, 60)) return true;
+  if (await rateLimited(ip, "vehicle-day", 100, 86400)) return true;
+  return false;
+}
+
 // ---------------------------------------------------------------------------
 // DVLA vehicle lookup
 // ---------------------------------------------------------------------------
+// UK formats (after stripping spaces, 2–7 alphanumeric chars):
+//   current  AB12CDE
+//   prefix   A1BCD / A12BCD / A123BCD
+//   suffix   ABC1D / ABC12D / ABC123D
+//   dateless / NI  ABC1, 1ABC, ABC1234, 1234ABC
+//   diplomatic  123D456 / 123X456
+//   military  AB12CD
+const UK_PLATE_PATTERNS = [
+  /^[A-Z]{2}[0-9]{2}[A-Z]{3}$/,
+  /^[A-Z][0-9]{1,3}[A-Z]{3}$/,
+  /^[A-Z]{3}[0-9]{1,3}[A-Z]$/,
+  /^[A-Z]{1,3}[0-9]{1,4}$/,
+  /^[0-9]{1,4}[A-Z]{1,3}$/,
+  /^[0-9]{3}[DX][0-9]{3}$/,
+  /^[A-Z]{2}[0-9]{2}[A-Z]{2}$/,
+];
+
+function isValidUkPlate(registration) {
+  if (!/^[A-Z0-9]{2,7}$/.test(registration)) return false;
+  return UK_PLATE_PATTERNS.some((re) => re.test(registration));
+}
+
 app.post("/api/vehicle", express.json({ limit: "10kb" }), async (req, res) => {
+  const ip = clientIp(req);
+  if (await limitVehicle(ip)) return res.status(429).json({ error: "Too many requests" });
+
   const raw = (req.body && req.body.registration) || "";
   const registration = String(raw).replace(/\s+/g, "").toUpperCase();
 
-  if (!/^[A-Z0-9]{1,8}$/.test(registration)) {
+  if (!isValidUkPlate(registration)) {
     return res.status(400).json({ error: "Please provide a valid UK registration." });
   }
 
@@ -100,6 +241,9 @@ app.post("/api/vehicle", express.json({ limit: "10kb" }), async (req, res) => {
 
     if (dvlaRes.status === 404) {
       return res.status(404).json({ error: "Vehicle not found." });
+    }
+    if (dvlaRes.status === 400) {
+      return res.status(400).json({ error: "Please provide a valid UK registration." });
     }
     if (!dvlaRes.ok) {
       const detail = await dvlaRes.text();
@@ -119,7 +263,7 @@ app.post("/api/vehicle", express.json({ limit: "10kb" }), async (req, res) => {
       colour: v.colour || null,
     });
   } catch (err) {
-    console.error("Lookup error", err);
+    console.error("Lookup error", err.message);
     return res.status(500).json({ error: "Server error during vehicle lookup." });
   }
 });
@@ -208,27 +352,14 @@ function scrub(value, max) {
 
 const TYPES = new Set(["diagnosis", "obd", "plate"]);
 
-// Simple per-IP rate limit for the public log endpoint
-const hits = new Map();
-function rateLimited(ip) {
-  const now = Date.now();
-  const rec = hits.get(ip) || { start: now, n: 0 };
-  if (now - rec.start > 60000) {
-    rec.start = now;
-    rec.n = 0;
-  }
-  rec.n++;
-  hits.set(ip, rec);
-  if (hits.size > 5000) hits.clear();
-  return rec.n > 30;
-}
-
 // Accept JSON or text/plain (text/plain avoids a CORS preflight for cross-site pages)
 app.post(
   "/api/log",
   express.text({ type: ["text/plain", "application/json"], limit: "4kb" }),
   async (req, res) => {
-    if (rateLimited(req.ip)) return res.status(429).json({ error: "Too many requests" });
+    if (await rateLimited(clientIp(req), "log-min", 30, 60)) {
+      return res.status(429).json({ error: "Too many requests" });
+    }
     let body;
     try {
       body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
@@ -273,10 +404,21 @@ function tokenOk(req) {
   return crypto.timingSafeEqual(a, b);
 }
 
+function requireLogToken(req, res) {
+  if (!LOG_READ_TOKEN) {
+    res.status(503).json({ error: "Log reading is not configured" });
+    return false;
+  }
+  if (!tokenOk(req)) {
+    res.status(401).json({ error: "Unauthorized" });
+    return false;
+  }
+  return true;
+}
+
 // GET /api/log?since=<last id>&limit=1000   (Authorization: Bearer <LOG_READ_TOKEN>)
 app.get("/api/log", async (req, res) => {
-  if (!LOG_READ_TOKEN) return res.status(503).json({ error: "Log reading is not configured" });
-  if (!tokenOk(req)) return res.status(401).json({ error: "Unauthorized" });
+  if (!requireLogToken(req, res)) return;
   const since = String(req.query.since || "");
   if (since && !/^\d+-\d+$/.test(since)) return res.status(400).json({ error: "Invalid since" });
   const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 1000, 1), 5000);
@@ -300,7 +442,6 @@ app.get("/api/log", async (req, res) => {
 // survive Render redeploys; 503 if Redis is down. Without REDIS_URL, falls back
 // to a JSON file next to server.js (ephemeral on Render: lost on redeploy).
 // ---------------------------------------------------------------------------
-const fs = require("fs");
 const FAULT_LOG_KEY = "da:fault-log";
 const FAULT_LOG_MAX = 10000;
 const FAULT_LOG_DEFAULT_LIMIT = 100;
@@ -421,7 +562,9 @@ function buildLegacyFaultEntry(body) {
 }
 
 app.post("/api/log-fault", express.json({ limit: "10kb" }), async (req, res) => {
-  if (rateLimited(req.ip)) return res.status(429).json({ error: "Too many requests" });
+  if (await rateLimited(clientIp(req), "fault-min", 10, 60)) {
+    return res.status(429).json({ error: "Too many requests" });
+  }
   const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {};
   const hasLegacy = body.vehicle !== undefined || body.problem !== undefined;
   const useNew =
@@ -440,6 +583,7 @@ app.post("/api/log-fault", express.json({ limit: "10kb" }), async (req, res) => 
 });
 
 app.get("/api/fault-log", async (req, res) => {
+  if (!requireLogToken(req, res)) return;
   let limit = parseInt(req.query.limit, 10);
   if (!Number.isFinite(limit)) limit = FAULT_LOG_DEFAULT_LIMIT;
   limit = Math.min(Math.max(limit, 1), FAULT_LOG_MAX);
@@ -451,6 +595,20 @@ app.get("/api/fault-log", async (req, res) => {
     console.error("Fault log read failed", e.message);
     return res.status(503).json({ error: "Fault log store unavailable" });
   }
+});
+
+// JSON errors for oversized / malformed bodies; never expose stack traces.
+app.use((err, _req, res, next) => {
+  if (!err) return next();
+  const status = err.status || err.statusCode;
+  if (err.type === "entity.too.large" || status === 413) {
+    return res.status(413).json({ error: "Payload too large" });
+  }
+  if (err instanceof SyntaxError || err.type === "entity.parse.failed" || status === 400) {
+    return res.status(400).json({ error: "Invalid JSON" });
+  }
+  console.error("Unhandled error", err.message);
+  return res.status(status && status >= 400 && status < 600 ? status : 500).json({ error: "Server error" });
 });
 
 app.listen(PORT, () => console.log(`DA Performance backend listening on ${PORT}`));
