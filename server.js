@@ -144,12 +144,106 @@ app.get("/api/site-hash", (_req, res) => {
 
 // ---------------------------------------------------------------------------
 // Client IP and rate limiting (Redis fixed window; in-memory fallback)
+// Behind Cloudflare + Render, prefer CF-Connecting-IP / True-Client-IP (not spoofable
+// if traffic comes through CF), then the left-most public X-Forwarded-For hop,
+// then req.ip. IPv6 rate-limit keys use the /64 prefix (privacy addresses share a
+// network). Never log raw IPs.
 // ---------------------------------------------------------------------------
+function parseIpToken(raw) {
+  if (raw == null) return null;
+  let s = String(raw).trim();
+  if (!s) return null;
+  if (s.startsWith("[")) {
+    const end = s.indexOf("]");
+    if (end > 0) s = s.slice(1, end);
+  } else if (/^\d{1,3}(?:\.\d{1,3}){3}:\d+$/.test(s)) {
+    s = s.slice(0, s.lastIndexOf(":"));
+  }
+  s = s.replace(/^::ffff:/i, "");
+  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(s)) {
+    const parts = s.split(".").map((n) => Number(n));
+    if (parts.every((n) => n >= 0 && n <= 255)) return s;
+    return null;
+  }
+  if (s.includes(":")) {
+    if (expandIpv6(s)) return s.toLowerCase();
+  }
+  return null;
+}
+
+function expandIpv6(ip) {
+  if (!ip || ip.includes(".")) return null;
+  const lower = ip.toLowerCase();
+  if ((lower.match(/::/g) || []).length > 1) return null;
+  let head, tail;
+  if (lower.includes("::")) {
+    const parts = lower.split("::");
+    head = parts[0] ? parts[0].split(":") : [];
+    tail = parts[1] ? parts[1].split(":") : [];
+  } else {
+    head = lower.split(":");
+    tail = [];
+  }
+  const all = head.concat(tail).filter((h) => h !== "");
+  if (all.some((h) => !/^[0-9a-f]{1,4}$/.test(h))) return null;
+  const missing = 8 - (head.filter(Boolean).length + tail.filter(Boolean).length);
+  if (lower.includes("::")) {
+    if (missing < 1 && !(head.filter(Boolean).length + tail.filter(Boolean).length === 8 && missing === 0)) {
+      if (missing < 0) return null;
+    }
+    if (missing < 1) return null;
+    const mid = Array(missing).fill("0000");
+    const hextets = head.filter(Boolean).concat(mid).concat(tail.filter(Boolean));
+    if (hextets.length !== 8) return null;
+    return hextets.map((h) => h.padStart(4, "0"));
+  }
+  if (head.length !== 8) return null;
+  return head.map((h) => h.padStart(4, "0"));
+}
+
+function isPublicIp(ip) {
+  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(ip)) {
+    const [a, b] = ip.split(".").map(Number);
+    if (a === 10 || a === 127 || a === 0) return false;
+    if (a === 169 && b === 254) return false;
+    if (a === 172 && b >= 16 && b <= 31) return false;
+    if (a === 192 && b === 168) return false;
+    if (a >= 224) return false;
+    return true;
+  }
+  const hex = expandIpv6(ip);
+  if (!hex) return false;
+  const n = hex.join("");
+  if (n === "00000000000000000000000000000000") return false; // ::
+  if (n === "00000000000000000000000000000001") return false; // ::1
+  if (hex[0].startsWith("fe8") || hex[0].startsWith("fe9") || hex[0].startsWith("fea") || hex[0].startsWith("feb")) return false;
+  if (hex[0].startsWith("fc") || hex[0].startsWith("fd")) return false;
+  if (hex[0].startsWith("ff")) return false;
+  return true;
+}
+
 function clientIp(req) {
-  const cf = (req.get("cf-connecting-ip") || "").trim();
-  if (cf && /^[0-9a-fA-F.:]{3,64}$/.test(cf)) return cf;
-  const ip = (req.ip || (req.socket && req.socket.remoteAddress) || "").trim();
-  return ip ? ip.replace(/^::ffff:/, "").slice(0, 64) : "unknown";
+  const found = [];
+  const add = (raw) => {
+    const ip = parseIpToken(raw);
+    if (ip && !found.includes(ip)) found.push(ip);
+  };
+  add(req.get && req.get("cf-connecting-ip"));
+  add(req.get && req.get("true-client-ip"));
+  add(req.get && req.get("x-real-ip"));
+  for (const part of String((req.get && req.get("x-forwarded-for")) || "").split(",")) add(part);
+  if (Array.isArray(req.ips)) for (const part of req.ips) add(part);
+  add(req.ip);
+  add(req.socket && req.socket.remoteAddress);
+  const pub = found.find(isPublicIp);
+  return pub || found[0] || "unknown";
+}
+
+// Stable rate-limit subject: IPv4 as-is, IPv6 collapsed to /64.
+function rateLimitSubject(ip) {
+  const hex = expandIpv6(ip);
+  if (hex) return `v6:${hex.slice(0, 4).join(":")}`;
+  return `v4:${ip}`;
 }
 
 const memHits = new Map();
@@ -173,17 +267,20 @@ function memRateLimited(ip, bucket, limit, windowMs) {
 }
 
 async function rateLimited(ip, bucket, limit, ttlSec) {
+  const subject = rateLimitSubject(ip);
   if (redis && redisReady) {
     try {
-      const key = `da:rl:${bucket}:${ip}`;
-      const n = await redis.incr(key);
-      if (Number(n) === 1) await redis.expire(key, ttlSec);
-      return Number(n) > limit;
+      const key = `da:rl:${bucket}:${subject}`;
+      const raw = await redis.incr(key);
+      const n = typeof raw === "number" ? raw : parseInt(String(raw), 10);
+      if (!Number.isFinite(n)) throw new Error("unexpected incr result");
+      if (n === 1) await redis.expire(key, ttlSec);
+      return n > limit;
     } catch (e) {
       console.error("Rate limit Redis fallback", e.message);
     }
   }
-  return memRateLimited(ip, bucket, limit, ttlSec * 1000);
+  return memRateLimited(subject, bucket, limit, ttlSec * 1000);
 }
 
 async function limitVehicle(ip) {
