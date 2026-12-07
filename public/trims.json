@@ -1,0 +1,137 @@
+{
+  "sources": [
+    {
+      "id": "ford-focus-mk4",
+      "title": "Ford Focus (fourth generation)",
+      "url": "https://en.wikipedia.org/wiki/Ford_Focus_(fourth_generation)",
+      "note": "UK photographs and text name Zetec, Titanium, ST-Line, ST-Line X, Active, Active X and Vignale. The petrol ST is a 2.3, which this catalog does not list. The diesel ST is described on the same page and is attached only to the 2.0 diesel."
+    },
+    {
+      "id": "ford-fiesta-mk7",
+      "title": "Ford Fiesta (seventh generation)",
+      "url": "https://en.wikipedia.org/wiki/Ford_Fiesta_(seventh_generation)",
+      "note": "UK-market Mk8. Photographs and text name Titanium, ST-Line, Vignale, Active and Active X on the 1.0. The ST, ST-2 and ST-3 use the 1.5 EcoBoost. The Performance Edition is the limited ST model described on that page."
+    },
+    {
+      "id": "bmw-3-g20",
+      "title": "BMW 3 Series (G20)",
+      "url": "https://en.wikipedia.org/wiki/BMW_3_Series_(G20)",
+      "note": "The page names Sport, M Sport and M Sport Pro, and the UK photograph is a 318d SE. Those trim names are used for the 2.0 and 3.0 petrol and diesel sizes this catalog lists."
+    },
+    {
+      "id": "bmw-1-f40",
+      "title": "BMW 1 Series (F40)",
+      "url": "https://en.wikipedia.org/wiki/BMW_1_Series_(F40)",
+      "note": "The page names Sport, Luxury and M Sport, and the UK photograph is a 118i SE. 128ti and M135i are 2.0 petrol variants on the same page."
+    },
+    {
+      "id": "vw-golf-mk8",
+      "title": "Volkswagen Golf Mk8",
+      "url": "https://en.wikipedia.org/wiki/Volkswagen_Golf_Mk8",
+      "note": "Life, Style and R-Line are the core trims. GTI, GTI Clubsport and R are 2.0 petrol. GTD is the 2.0 diesel."
+    },
+    {
+      "id": "vw-polo-mk6",
+      "title": "Volkswagen Polo Mk6",
+      "url": "https://en.wikipedia.org/wiki/Volkswagen_Polo_Mk6",
+      "note": "UK trims named for 2017 are SE, SEL and R-Line. GTI and GTI+ use a 2.0, which this catalog does not list for the Polo, so they are not shown on the 1.0 or 1.2."
+    },
+    {
+      "id": "tesla-model-3",
+      "title": "Tesla Model 3",
+      "url": "https://en.wikipedia.org/wiki/Tesla_Model_3",
+      "note": "Variants named on the page and sold in the UK: Standard Range Plus, Rear-Wheel Drive, Long Range and Performance."
+    },
+    {
+      "id": "tesla-model-y",
+      "title": "Tesla Model Y",
+      "url": "https://en.wikipedia.org/wiki/Tesla_Model_Y",
+      "note": "Variants named on the page: Rear-Wheel Drive, Long Range and Performance."
+    },
+    {
+      "id": "morgan-plus-four",
+      "title": "Morgan Plus Four",
+      "url": "https://en.wikipedia.org/wiki/Morgan_Plus_Four",
+      "note": "UK-built roadster with a 2.0-litre petrol engine. The page does not name separate trim levels, so the trim row stays hidden."
+    }
+  ],
+  "engines": {
+    "Morgan": {
+      "Plus Four": {
+        "Petrol": ["2.0"]
+      }
+    }
+  },
+  "trims": {
+    "BMW": {
+      "1 Series": {
+        "Petrol": {
+          "1.5": ["Luxury", "M Sport", "SE", "Sport"],
+          "2.0": ["128ti", "Luxury", "M135i", "M Sport", "SE", "Sport"]
+        },
+        "Diesel": {
+          "1.5": ["Luxury", "M Sport", "SE", "Sport"],
+          "2.0": ["Luxury", "M Sport", "SE", "Sport"]
+        }
+      },
+      "3 Series": {
+        "Petrol": {
+          "2.0": ["M Sport", "M Sport Pro", "SE", "Sport"],
+          "3.0": ["M Sport", "M Sport Pro", "SE", "Sport"]
+        },
+        "Diesel": {
+          "2.0": ["M Sport", "M Sport Pro", "SE", "Sport"],
+          "3.0": ["M Sport", "M Sport Pro", "SE", "Sport"]
+        }
+      }
+    },
+    "Ford": {
+      "Fiesta": {
+        "Petrol": {
+          "1.0": ["Active", "Active X", "ST-Line", "Titanium", "Vignale"],
+          "1.5": ["Performance Edition", "ST", "ST-2", "ST-3"]
+        }
+      },
+      "Focus": {
+        "Petrol": {
+          "1.0": ["Active", "Active X", "ST-Line", "ST-Line X", "Titanium", "Vignale", "Zetec"],
+          "1.5": ["Active", "Active X", "ST-Line", "ST-Line X", "Titanium", "Vignale", "Zetec"]
+        },
+        "Diesel": {
+          "1.5": ["Active", "Active X", "ST-Line", "ST-Line X", "Titanium", "Vignale", "Zetec"],
+          "2.0": ["Active", "Active X", "ST", "ST-Line", "ST-Line X", "Titanium", "Vignale", "Zetec"]
+        }
+      }
+    },
+    "Tesla": {
+      "Model 3": {
+        "Electric": {
+          "Electric": ["Long Range", "Performance", "Rear-Wheel Drive", "Standard Range Plus"]
+        }
+      },
+      "Model Y": {
+        "Electric": {
+          "Electric": ["Long Range", "Performance", "Rear-Wheel Drive"]
+        }
+      }
+    },
+    "Volkswagen": {
+      "Golf": {
+        "Petrol": {
+          "1.0": ["Life", "R-Line", "Style"],
+          "1.5": ["Life", "R-Line", "Style"],
+          "2.0": ["GTI", "GTI Clubsport", "R"]
+        },
+        "Diesel": {
+          "2.0": ["GTD", "Life", "R-Line", "Style"]
+        }
+      },
+      "Polo": {
+        "Petrol": {
+          "1.0": ["R-Line", "SE", "SEL"],
+          "1.2": ["R-Line", "SE", "SEL"]
+        }
+      }
+    }
+  }
+}

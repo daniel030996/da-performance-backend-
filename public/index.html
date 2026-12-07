@@ -106,9 +106,9 @@
           <label class="pick"><span>Model</span><select id="model" onchange="onModelChange()"><option value="">Select</option></select></label>
           <label class="pick"><span>Fuel</span><select id="fuel" onchange="onFuelChange()"><option value="">Select</option></select></label>
           <label class="pick"><span>Engine</span><select id="engine" onchange="onEngineChange()"><option value="">Select</option></select></label>
-          <label class="pick"><span>Trim</span><select id="trim"><option value="">Select</option></select></label>
+          <label class="pick hidden" id="trim-pick" hidden><span>Trim</span><select id="trim" aria-describedby="trim-note"><option value="">Select</option></select></label>
         </div>
-        <p class="honest">BHP and ECU software aren’t listed. A registration check only returns what DVLA publishes — make, year, fuel, engine size and colour — and it doesn’t include the model. There isn’t a locked “key” for the missing figures.</p>
+        <p id="trim-note" class="honest">BHP and ECU software aren’t listed. A registration check only returns what DVLA publishes — make, year, fuel, engine size and colour — and it doesn’t include the model. Trim is shown only when a published UK line-up names it for that engine. Leaving it blank does not change the fault list.</p>
         <button type="button" class="btn" onclick="confirmManual()">Use this car</button>
       </div>
 

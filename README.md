@@ -39,6 +39,6 @@ DVLA_API_KEY=local npm start
 
 Open http://localhost:3000 . A dummy key is enough to view the site and use make/model or OBD. A real DVLA key is required for a live registration lookup.
 
-`public/index.html` is the page shell. The lookup behaviour is in `public/app.js`. Make and model lists (`catalog.json`), the older embedded fault notes (`legacy-faults.json`), safety rules (`safety.json`) and OBD codes (`public/obd/<first three characters>.json`, so P0420 is `P04.json`) load when they are needed. That keeps the first page small. `public/data/` is still the fault database and is maintained separately.
+`public/index.html` is the page shell. The lookup behaviour is in `public/app.js`. Make and model lists (`catalog.json`), UK trim names where a published line-up gives them (`trims.json`), the older embedded fault notes (`legacy-faults.json`), safety rules (`safety.json`) and OBD codes (`public/obd/<first three characters>.json`, so P0420 is `P04.json`) load when they are needed. Lists are sorted when they are drawn. That keeps the first page small. `public/data/` is still the fault database and is maintained separately.
 
 `GET /api/site-hash` hashes those shell files, in the order given by `files`, as `path + newline + bytes + newline`. `sha256` is that digest and `bytes` is the sum of the file sizes. It does not read `public/data/`.

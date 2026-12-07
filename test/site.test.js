@@ -40,6 +40,7 @@ function siteHashLocal() {
     "public/catalog.json",
     "public/legacy-faults.json",
     "public/safety.json",
+    "public/trims.json",
     "public/robots.txt",
     "public/sitemap.xml",
   ];
@@ -150,6 +151,12 @@ test("catalog, safety and P0420 shard are served and cacheable", async () => {
   const makes = JSON.parse(catalog.body.toString("utf8")).vehicleData;
   assert.ok(makes.Ford.Focus.Petrol.includes("1.0"));
   assert.match(catalog.headers["cache-control"], /immutable/);
+  const trims = await request("GET", "/trims.json");
+  assert.equal(trims.status, 200);
+  assert.match(trims.headers["cache-control"], /immutable/);
+  const trimBody = JSON.parse(trims.body.toString("utf8"));
+  assert.ok(trimBody.trims.Ford.Focus.Petrol["1.0"].includes("Titanium"));
+  assert.deepEqual(trimBody.engines.Morgan["Plus Four"].Petrol, ["2.0"]);
 
   const shard = await request("GET", "/obd/P04.json", { headers: { "Accept-Encoding": "gzip" } });
   assert.equal(shard.status, 200);
@@ -207,6 +214,67 @@ test("privacy, robots and sitemap", async () => {
   assert.match(robots.body.toString("utf8"), /Disallow: \/api\//);
   const sitemap = await request("GET", "/sitemap.xml");
   assert.match(sitemap.body.toString("utf8"), /https:\/\/asktoby\.co\.uk\/privacy/);
+});
+
+test("sorting is natural and trims follow the engine", () => {
+  const sandbox = {
+    console,
+    Intl,
+    fetch: () => Promise.reject(new Error("offline")),
+    requestIdleCallback() {},
+    setTimeout,
+    clearTimeout,
+    location: { hostname: "asktoby.co.uk" },
+    window: {},
+    document: {
+      createElement() { return { textContent: "" }; },
+      getElementById() { return { appendChild() {}, options: { length: 2 }, innerHTML: "", value: "" }; },
+      querySelector(sel) {
+        if (sel === ".modes") return { addEventListener() {}, querySelectorAll() { return []; } };
+        return null;
+      },
+      body: { children: [] },
+    },
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync(path.join(root, "public/app.js"), "utf8"), sandbox, { filename: "app.js" });
+  const host = (value) => JSON.parse(JSON.stringify(value));
+  assert.deepEqual(host(sandbox.askSort(["Model 10", "Model 3", "model S"])), ["Model 3", "Model 10", "model S"]);
+  assert.deepEqual(host(sandbox.askSort(["2.0", "1.0", "Electric", "1.6"], "engine")), ["1.0", "1.6", "2.0", "Electric"]);
+  assert.deepEqual(host(sandbox.askSort(["Petrol", "diesel", "Hybrid", "Electric"])), ["diesel", "Electric", "Hybrid", "Petrol"]);
+  sandbox.askLoadCatalog({
+    Tesla: {
+      "Model Y": { Electric: ["Electric"] },
+      "Model 3": { Electric: ["Electric"] },
+      "Model S": { Electric: ["Electric"] },
+      "Model X": { Electric: ["Electric"] },
+    },
+    Ford: { Focus: { Petrol: ["1.5", "1.0"], Diesel: ["2.0", "1.5"] } },
+    Morgan: { "Plus Four": { Petrol: [] }, "Plus 6": { Petrol: [] }, "4/4": { Petrol: [] } },
+    BMW: { "3 Series": { Petrol: ["3.0", "2.0"] }, "1 Series": { Petrol: ["2.0", "1.5"] }, M3: { Petrol: ["3.0"] }, X1: { Petrol: ["2.0"] } },
+  }, JSON.parse(fs.readFileSync(path.join(root, "public/trims.json"), "utf8")));
+  assert.deepEqual(host(sandbox.modelsFor("Tesla")), ["Model 3", "Model S", "Model X", "Model Y"]);
+  assert.deepEqual(host(sandbox.modelsFor("BMW")), ["1 Series", "3 Series", "M3", "X1"]);
+  assert.deepEqual(host(sandbox.modelsFor("Morgan")), ["4/4", "Plus 6", "Plus Four"]);
+  assert.deepEqual(host(sandbox.fuelsFor("Ford", "Focus")), ["Diesel", "Petrol"]);
+  assert.deepEqual(host(sandbox.enginesFor("Ford", "Focus", "Petrol")), ["1.0", "1.5"]);
+  assert.deepEqual(host(sandbox.enginesFor("Morgan", "Plus Four", "Petrol")), ["2.0"]);
+  const focus10 = sandbox.trimsFor("Ford", "Focus", "Petrol", "1.0");
+  assert.deepEqual(host(focus10), host(sandbox.askSort(focus10)));
+  assert.ok(focus10.includes("Titanium") && focus10.includes("Zetec"));
+  assert.equal(focus10.includes("ST"), false);
+  assert.equal(host(sandbox.trimsFor("Ford", "Focus", "Petrol", "2.0")).length, 0);
+  assert.ok(sandbox.trimsFor("Ford", "Focus", "Diesel", "2.0").includes("ST"));
+  assert.ok(sandbox.trimsFor("Volkswagen", "Golf", "Petrol", "2.0").includes("GTI"));
+  assert.equal(sandbox.trimsFor("Volkswagen", "Golf", "Petrol", "1.0").includes("GTI"), false);
+  assert.deepEqual(host(sandbox.trimsFor("Morgan", "Plus Four", "Petrol", "2.0")), []);
+  assert.ok(sandbox.trimsFor("Tesla", "Model 3", "Electric", "Electric").includes("Long Range"));
+  const looked = sandbox.lookupVehicle("Ford", "Focus", "Petrol");
+  assert.equal(looked.make, "Ford");
+  assert.equal(looked.model, "Focus");
+  assert.equal(Object.prototype.hasOwnProperty.call(looked, "trim"), false);
+  assert.equal(sandbox.engineLabel("1.0"), "1.0L");
+  assert.equal(sandbox.engineLabel("Electric"), "Electric");
 });
 
 test("health check", async () => {
