@@ -12,7 +12,7 @@ The live site is the Render web service `da-performance-dvla-api` (https://da-pe
 | `GET /privacy` | Redirects to the privacy policy |
 | `GET /log.js` | Anonymous search logging used by the page |
 | `GET /health` | `{"ok":true}` |
-| `GET /api/site-hash` | `{sha256, bytes}` of `public/index.html` |
+| `GET /api/site-hash` | `{sha256, bytes, files}` of the page shell and the assets split out of it (app script, catalog, legacy faults, safety rules, OBD shards, styles, privacy, robots, sitemap). `public/data/` is not part of the hash. |
 | `POST /api/vehicle` | `{registration}` → DVLA Vehicle Enquiry (make, year, fuel, engine size, colour). DVLA does not return the model, BHP or ECU. |
 | `POST /api/log` | Anonymous search log `{type, make, model, query, matchedFault}`. Registrations, emails and phone numbers are stripped. Plate lookups store no query text. |
 | `GET /api/log?since=<id>&limit=1000` | Read log entries. Needs `Authorization: Bearer $LOG_READ_TOKEN` |
@@ -39,4 +39,6 @@ DVLA_API_KEY=local npm start
 
 Open http://localhost:3000 . A dummy key is enough to view the site and use make/model or OBD. A real DVLA key is required for a live registration lookup.
 
-`public/index.html` is the site. Edit it in this repo.
+`public/index.html` is the page shell. The lookup behaviour is in `public/app.js`. Make and model lists (`catalog.json`), the older embedded fault notes (`legacy-faults.json`), safety rules (`safety.json`) and OBD codes (`public/obd/<first three characters>.json`, so P0420 is `P04.json`) load when they are needed. That keeps the first page small. `public/data/` is still the fault database and is maintained separately.
+
+`GET /api/site-hash` hashes those shell files, in the order given by `files`, as `path + newline + bytes + newline`. `sha256` is that digest and `bytes` is the sum of the file sizes. It does not read `public/data/`.

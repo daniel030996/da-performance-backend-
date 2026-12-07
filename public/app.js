@@ -1,0 +1,981 @@
+/* Ask Toby. Catalog, legacy notes, safety rules and OBD codes load separately so the first paint does not wait on the code list. */
+let vehicleData = {};
+let specificTrims = {};
+let vehicleFaults = { default: { knock_accel: [] } };
+let DA_SAFETY = null;
+let DA_URGENT_FALLBACK = null;
+const DA_DISCLAIMER_KEY = 'da-disclaimer-ack-v1';
+const ASSET = {
+  catalog: "/catalog.json?v=d499b031ae54",
+  faults: "/legacy-faults.json?v=2bf6839cea7d",
+  safety: "/safety.json?v=040ee3004748",
+  obd: '/obd/'
+};
+const OBD_V = "f374cf23185e";
+const UK_PLATE_PATTERNS = [
+  /^[A-Z]{2}[0-9]{2}[A-Z]{3}$/,
+  /^[A-Z][0-9]{1,3}[A-Z]{3}$/,
+  /^[A-Z]{3}[0-9]{1,3}[A-Z]$/,
+  /^[A-Z]{1,3}[0-9]{1,4}$/,
+  /^[0-9]{1,4}[A-Z]{1,3}$/,
+  /^[0-9]{3}[DX][0-9]{3}$/,
+  /^[A-Z]{2}[0-9]{2}[A-Z]{2}$/
+];
+function normalisePlate(raw) {
+  return String(raw || '').replace(/\s+/g, '').toUpperCase();
+}
+function isValidUkPlate(registration) {
+  if (!/^[A-Z0-9]{2,7}$/.test(registration)) return false;
+  return UK_PLATE_PATTERNS.some(function (re) { return re.test(registration); });
+}
+function loadJson(url) {
+  return fetch(url).then(function (r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  });
+}
+let catalogPromise = null;
+function ensureCatalog() {
+  if (!catalogPromise) {
+    catalogPromise = loadJson(ASSET.catalog).then(function (d) {
+      vehicleData = d.vehicleData || {};
+      specificTrims = d.specificTrims || {};
+    }).catch(function (e) { catalogPromise = null; throw e; });
+  }
+  return catalogPromise;
+}
+let faultsPromise = null;
+function ensureFaults() {
+  if (!faultsPromise) {
+    faultsPromise = loadJson(ASSET.faults).then(function (d) {
+      vehicleFaults = d || vehicleFaults;
+    }).catch(function (e) { faultsPromise = null; throw e; });
+  }
+  return faultsPromise;
+}
+let safetyPromise = null;
+function ensureSafety() {
+  if (DA_SAFETY && DA_URGENT_FALLBACK) return Promise.resolve();
+  if (!safetyPromise) {
+    safetyPromise = loadJson(ASSET.safety).then(function (d) {
+      DA_SAFETY = d.safety || null;
+      DA_URGENT_FALLBACK = d.urgent || null;
+      daSafetyRules = null;
+    }).catch(function (e) { safetyPromise = null; throw e; });
+  }
+  return safetyPromise;
+}
+const obdCache = Object.create(null);
+function ensureObdShard(prefix) {
+  if (!obdCache[prefix]) {
+    obdCache[prefix] = fetch(ASSET.obd + prefix + '.json?v=' + OBD_V).then(function (r) {
+      if (r.status === 404) return {};
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).catch(function (e) { delete obdCache[prefix]; throw e; });
+  }
+  return obdCache[prefix];
+}
+function warmAssets() {
+  ensureCatalog().then(function () {
+    const sel = document.getElementById('make');
+    if (sel && sel.options.length < 2) populateMakes();
+  }).catch(function () {});
+  const rest = function () {
+    ensureFaults().catch(function () {});
+    ensureSafety().catch(function () {});
+  };
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(rest, { timeout: 1500 });
+  else setTimeout(rest, 400);
+}
+
+function setMode(mode) {
+  ['plate','manual','obd'].forEach(m => {
+    const on = m === mode;
+    const panel = document.getElementById('mode-'+m);
+    panel.classList.toggle('hidden', !on);
+    panel.hidden = !on;
+    const tab = document.getElementById('tab-'+m);
+    tab.classList.toggle('is-on', on);
+    tab.setAttribute('aria-selected', on ? 'true' : 'false');
+    tab.tabIndex = on ? 0 : -1;
+  });
+  const veh = document.getElementById('vehicle-section');
+  if (mode === 'obd') veh.classList.add('hidden');
+  else if ((document.getElementById('vehicle-name').textContent || '').trim()) veh.classList.remove('hidden');
+  if (mode === 'manual') {
+    const sel = document.getElementById('make');
+    if (sel && sel.options.length < 2 && sel.options[0]) sel.options[0].textContent = 'Loading…';
+    ensureCatalog().then(function () {
+      if (sel && sel.options.length < 2) populateMakes();
+      if (sel && sel.options[0] && sel.options[0].value === '') sel.options[0].textContent = 'Select';
+    }).catch(function () {
+      if (sel && sel.options[0] && sel.options[0].value === '') sel.options[0].textContent = 'Select';
+      askStatus('error', 'The make and model list didn’t load. Check your connection and try again.');
+    });
+  }
+  if (mode === 'obd') {
+    const typed = (document.getElementById('obd-code').value || '').trim().toUpperCase();
+    if (/^[PCBU][0-9A-F]{3}/.test(typed)) ensureObdShard(typed.slice(0, 3)).catch(function () {});
+  }
+}
+function populateYears() {
+  const sel = document.getElementById('year');
+  for (let i = new Date().getFullYear(); i >= 1980; i--) { const o=document.createElement('option'); o.textContent=i; sel.appendChild(o); }
+}
+function onYearChange() {
+  document.getElementById('make').innerHTML = '<option value="">Select</option>';
+  Object.keys(vehicleData).sort().forEach(m => { const o=document.createElement('option'); o.textContent=m; document.getElementById('make').appendChild(o); });
+}
+function populateMakes() {
+  const sel = document.getElementById('make');
+  Object.keys(vehicleData).sort().forEach(m => { const o=document.createElement('option'); o.textContent=m; sel.appendChild(o); });
+}
+function onMakeChange() {
+  const make = document.getElementById('make').value;
+  const modelSel = document.getElementById('model');
+  modelSel.innerHTML = '<option value="">Select</option>';
+  if (vehicleData[make]) Object.keys(vehicleData[make]).forEach(m => { const o=document.createElement('option'); o.textContent=m; modelSel.appendChild(o); });
+  // fuel removed
+  document.getElementById('engine').innerHTML = '<option value="">Select</option>'; document.getElementById('trim').innerHTML = '<option value="">Select</option>';
+  document.getElementById('trim').innerHTML = '<option value="">Select</option>';
+}
+function onFuelChange() {
+  const make = document.getElementById('make').value;
+  const model = document.getElementById('model').value;
+  const fuel = document.getElementById('fuel').value;
+  const engSel = document.getElementById('engine');
+  engSel.innerHTML = '<option value="">Select</option>';
+  // Only engines for the selected fuel — no mixing
+  if (vehicleData[make] && vehicleData[make][model] && vehicleData[make][model][fuel]) {
+    vehicleData[make][model][fuel].forEach(e => { const o = document.createElement('option'); o.textContent = e + 'L'; engSel.appendChild(o); });
+  }
+  // Clear trim until engine is chosen if desired, or keep model trims
+  const trimSel = document.getElementById('trim');
+  trimSel.innerHTML = '<option value="">Select</option>';
+  const modelTrims = specificTrims[make] && specificTrims[make][model];
+  let trims = ["SE","Sport","Base"];
+  if (Array.isArray(modelTrims)) {
+    // Filter existing trims by fuel keywords without changing the data
+    if (fuel === "Diesel") trims = modelTrims.filter(t => /d$|TDI|CRDi|TDCi|CDTi|BlueHDi|dCi|Skyactiv-D/i.test(t) || !/i$|TFSI|TSI|EcoBoost|VTEC|PureTech|TCe/i.test(t));
+    else if (fuel === "Petrol") trims = modelTrims.filter(t => /i$|TFSI|TSI|EcoBoost|VTEC|PureTech|TCe|GTI|R$/i.test(t) || !/d$|TDI|CRDi|TDCi|CDTi|BlueHDi|dCi/i.test(t));
+    else trims = modelTrims;
+    if (trims.length === 0) trims = modelTrims;
+  }
+  trims.forEach(t => { const o = document.createElement('option'); o.textContent = t; trimSel.appendChild(o); });
+}
+function onEngineChange() {
+  const make = document.getElementById('make').value;
+  const model = document.getElementById('model').value;
+  const fuel = document.getElementById('fuel').value;
+  const trimSel = document.getElementById('trim');
+  trimSel.innerHTML = '<option value="">Select</option>';
+  const modelTrims = specificTrims[make] && specificTrims[make][model];
+  let trims = ["SE","Sport","Base"];
+  if (Array.isArray(modelTrims)) {
+    // Filter existing trims by fuel keywords without changing the data
+    if (fuel === "Diesel") trims = modelTrims.filter(t => /d$|TDI|CRDi|TDCi|CDTi|BlueHDi|dCi|Skyactiv-D/i.test(t) || !/i$|TFSI|TSI|EcoBoost|VTEC|PureTech|TCe/i.test(t));
+    else if (fuel === "Petrol") trims = modelTrims.filter(t => /i$|TFSI|TSI|EcoBoost|VTEC|PureTech|TCe|GTI|R$/i.test(t) || !/d$|TDI|CRDi|TDCi|CDTi|BlueHDi|dCi/i.test(t));
+    else trims = modelTrims;
+    if (trims.length === 0) trims = modelTrims;
+  }
+  trims.forEach(t => { const o = document.createElement('option'); o.textContent = t; trimSel.appendChild(o); });
+}
+function onModelChange() {
+  const make = document.getElementById('make').value;
+  const model = document.getElementById('model').value;
+  const fuelSel = document.getElementById('fuel');
+  fuelSel.innerHTML = '<option value="">Select</option>';
+  if (vehicleData[make] && vehicleData[make][model]) {
+    Object.keys(vehicleData[make][model]).forEach(f => { const o = document.createElement('option'); o.textContent = f; fuelSel.appendChild(o); });
+  }
+  const fuel = fuelSel.value; // fixed: was an undefined variable
+  document.getElementById('engine').innerHTML = '<option value="">Select</option>'; document.getElementById('trim').innerHTML = '<option value="">Select</option>';
+  const trimSel = document.getElementById('trim');
+  trimSel.innerHTML = '<option value="">Select</option>';
+  const modelTrims = specificTrims[make] && specificTrims[make][model];
+  let trims = ["SE","Sport","Base"];
+  if (Array.isArray(modelTrims)) {
+    // Filter existing trims by fuel keywords without changing the data
+    if (fuel === "Diesel") trims = modelTrims.filter(t => /d$|TDI|CRDi|TDCi|CDTi|BlueHDi|dCi|Skyactiv-D/i.test(t) || !/i$|TFSI|TSI|EcoBoost|VTEC|PureTech|TCe/i.test(t));
+    else if (fuel === "Petrol") trims = modelTrims.filter(t => /i$|TFSI|TSI|EcoBoost|VTEC|PureTech|TCe|GTI|R$/i.test(t) || !/d$|TDI|CRDi|TDCi|CDTi|BlueHDi|dCi/i.test(t));
+    else trims = modelTrims;
+    if (trims.length === 0) trims = modelTrims;
+  }
+  trims.forEach(t => { const o = document.createElement('option'); o.textContent = t; trimSel.appendChild(o); });
+  if (fuelSel.options.length === 2) { fuelSel.selectedIndex = 1; onFuelChange(); } // single fuel: preselect
+}
+
+
+function showVehicle(name, extra) {
+  document.getElementById('vehicle-name').textContent = name;
+  document.getElementById('vehicle-extra').textContent = extra || '';
+  document.getElementById('vehicle-section').classList.remove('hidden');
+  document.getElementById('output').classList.add('hidden');
+}
+function askApi(path) {
+  const host = location.hostname;
+  // Relative on this site and on a local run. The live hostname stays so a copy of the
+  // page on another domain can still reach the deployed lookup. Do not rename that host.
+  if (!host || host === 'localhost' || host === '127.0.0.1' || host === 'da-performance-dvla-api.onrender.com' || host === 'asktoby.co.uk' || host === 'www.asktoby.co.uk') return path;
+  return 'https://da-performance-dvla-api.onrender.com' + path;
+}
+function askEsc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function askStatus(kind, message, target) {
+  const el = document.getElementById(target || 'lookup-status');
+  if (!el) return;
+  el.classList.remove('status-error', 'status-wait', 'status-ok');
+  if (!message) { el.hidden = true; el.textContent = ''; return; }
+  if (kind) el.classList.add('status-' + kind);
+  el.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+  el.hidden = false;
+  el.textContent = message;
+}
+function askSafety(c) {
+  const title = String((c && c.title) || '').toLowerCase();
+  const cat = String((c && c.category) || '').toLowerCase();
+  const advice = String((c && (c.advice || c.fix)) || '').toLowerCase();
+  if (/fuel leak/.test(title) || /^fuel leak/.test(advice)) return 'fuel';
+  if (/airbag|\bsrs\b|seatbelt|seat belt|pretensioner|occupant classification|inflatable seat|deployment control/.test(title)) return 'restraint';
+  if (/airbag \(srs\)|airbag may not deploy|frontal airbag/.test(advice)) return 'restraint';
+  if (cat === 'brakes' || /\bbrakes?\b|\babs\b|caliper|brake pad|brake disc|brake fluid|brake hose/.test(title)) return 'brakes';
+  if (cat === 'steering' || /\bsteering\b|track rod|steering rack/.test(title)) return 'steering';
+  return '';
+}
+function askSafetyHtml(kind) {
+  const copy = {
+    fuel: 'Fuel leak. Don’t drive it, and don’t try to patch it yourself.',
+    restraint: 'Airbag or seatbelt. Don’t probe the wiring or try this yourself — an airbag can go off.',
+    brakes: 'Brakes. Garage only — don’t DIY this.',
+    steering: 'Steering. Garage only — don’t DIY this.'
+  };
+  return '<p class="safety"><strong>See a professional.</strong> ' + (copy[kind] || 'This needs a garage.') + '</p>';
+}
+async function plateLookup() {
+  const box = document.getElementById('reg');
+  const reg = box.value.trim().toUpperCase();
+  const compact = normalisePlate(reg);
+  if (!reg) {
+    askStatus('error', 'Pop the registration in first.');
+    box.setAttribute('aria-invalid', 'true');
+    box.focus();
+    return;
+  }
+  if (!isValidUkPlate(compact)) {
+    askStatus('error', 'That doesn’t look like a UK registration. Try it like AB12 CDE, with no dashes or symbols.');
+    box.setAttribute('aria-invalid', 'true');
+    box.focus();
+    return;
+  }
+  box.removeAttribute('aria-invalid');
+  const btn = document.getElementById('plate-submit');
+  const original = btn ? btn.textContent : 'Look up the car';
+  if (btn) { btn.textContent = 'Asking the DVLA…'; btn.disabled = true; }
+  askStatus('wait', 'Checking that registration. If this site has been idle, the free server can take about a minute to wake up.');
+  const slow = setTimeout(() => {
+    askStatus('wait', 'Still waiting. The free host is probably waking up — give it up to a minute, then it should answer.');
+  }, 8000);
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 70000);
+    const res = await fetch(askApi('/api/vehicle'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ registration: compact }),
+      signal: controller.signal
+    });
+    clearTimeout(timeout);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.error) {
+      const msg = String(data.error || '');
+      if (res.status === 429) {
+        askStatus('error', data.limit === 'day'
+          ? 'That’s the daily lookup limit. Try again tomorrow.'
+          : 'That’s the limit of 10 lookups a minute. Wait a minute and try again.');
+      } else if (res.status === 404 || /not found/i.test(msg)) {
+        askStatus('error', 'DVLA doesn’t have a vehicle on that registration. Check the plate and try again.');
+      } else if (res.status === 400) {
+        askStatus('error', 'That doesn’t look like a UK registration. Try it like AB12 CDE, with no dashes or symbols.');
+      } else if (res.status === 502 || res.status === 503 || res.status === 504) {
+        askStatus('error', 'The lookup didn’t answer. If the site has been idle, the free server can take about a minute to wake up. Wait a moment and try again.');
+      } else {
+        askStatus('error', 'The lookup didn’t go through. Wait a moment and try again.');
+      }
+      box.setAttribute('aria-invalid', 'true');
+      return;
+    }
+    box.removeAttribute('aria-invalid');
+    const name = [data.make, data.model, data.year].filter(Boolean).join(' ') || 'Unknown vehicle';
+    window.daVehicle = { make: data.make || '', model: data.model || '', fuel: data.fuel || '', source: 'plate' };
+    const rows = [
+      data.make && 'Make: ' + data.make,
+      data.year && 'Year: ' + data.year,
+      data.fuel && 'Fuel: ' + data.fuel,
+      data.engineSize && 'Engine: ' + data.engineSize,
+      data.colour && 'Colour: ' + data.colour,
+      data.registration && 'Reg: ' + data.registration
+    ].filter(Boolean);
+    const sec = document.getElementById('vehicle-section');
+    sec.classList.remove('hidden');
+    document.getElementById('vehicle-name').textContent = name;
+    document.getElementById('vehicle-extra').innerHTML = rows.map(r => '<p>' + askEsc(r) + '</p>').join('')
+      + '<p class="honest">DVLA doesn’t send the model, BHP or ECU. Switch to Make &amp; model if you know the model — the fault list is sharper with it.</p>';
+    askStatus('ok', 'Found it. Tell me what the car is doing.');
+    sec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    setTimeout(() => document.getElementById('problem').focus(), 300);
+  } catch (e) {
+    if (e.name === 'AbortError') askStatus('error', 'That took too long. The free server may still be waking up — wait a minute and try once more.');
+    else if (!navigator.onLine) askStatus('error', 'You look offline. Check the connection and try again.');
+    else askStatus('error', 'Couldn’t reach the server. If the site has been idle, the free host can take about a minute to wake up.');
+    box.setAttribute('aria-invalid', 'true');
+  } finally {
+    clearTimeout(slow);
+    if (btn) { btn.textContent = original; btn.disabled = false; }
+  }
+}
+function confirmAndFocus() {
+  const btn = event.target;
+  const original = btn.textContent;
+  btn.textContent = 'Loading...';
+  btn.disabled = true;
+  const problem = document.getElementById('problem');
+  const section = document.getElementById('fault-section') || problem.closest('div');
+  if (section) section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  setTimeout(() => {
+    problem.focus();
+    btn.textContent = original;
+    btn.disabled = false;
+  }, 400);
+}
+function confirmVehicle() {
+  if (!window.pendingVehicle) return;
+  document.getElementById('problem').focus();
+  alert('Vehicle confirmed. Describe the fault.');
+}
+function confirmManual() {
+  const make = document.getElementById('make').value;
+  const model = document.getElementById('model').value;
+  if (!make || !model) { askStatus('error', 'Pick a make and a model first.'); return; }
+  askStatus('', '');
+  const year = document.getElementById('year').value;
+  const trim = document.getElementById('trim').value;
+  const fuel = document.getElementById('fuel').value;
+  const extra = [fuel, document.getElementById('engine').value, trim].filter(Boolean).join(' · ');
+  window.daVehicle = { make: make, model: model, fuel: fuel, source: 'manual' };
+  showVehicle((make + ' ' + model + ' ' + year).replace(/\s+/g, ' ').trim(), extra);
+  const sec = document.getElementById('vehicle-section');
+  if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  setTimeout(() => document.getElementById('problem').focus(), 200);
+}
+
+
+// ===== Ask Toby fault engine (expand-200). Loads /data/index.json, /data/general.json and
+// /data/faults/<make-slug>.json on demand; falls back to the embedded vehicleFaults + legacyCauses() if unavailable.
+const DA_DATA_BASE = '/data/';
+const daCache = { index: null, general: null, files: {} };
+window.daVehicle = window.daVehicle || null;
+function daSafeVehicleLabel(name) {
+  const raw = String(name == null ? '' : name).trim();
+  if (!raw) return '';
+  const compact = raw.toUpperCase().replace(/[\s\-]+/g, '');
+  const typed = ((document.getElementById('reg') && document.getElementById('reg').value) || '').toUpperCase().replace(/[\s\-]+/g, '');
+  if (typed && compact === typed) return 'Unknown vehicle';
+  // Whole label is a UK registration (the old fallback when the DVLA lookup returned no make, model or year).
+  if (/^(?:[A-Z]{2}[0-9]{2}[A-Z]{3}|[A-Z][0-9]{1,3}[A-Z]{3}|[A-Z]{3}[0-9]{1,3}[A-Z]|[0-9]{1,4}[A-Z]{1,3})$/.test(compact)) return 'Unknown vehicle';
+  return raw;
+}
+function daEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function daNorm(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]+/g, ''); }
+async function daFetchJSON(path, ms) {
+  if (location.protocol === 'file:') throw new Error('offline file');
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms || 8000);
+  try {
+    const res = await fetch(DA_DATA_BASE + path, { signal: ctl.signal });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return await res.json();
+  } finally { clearTimeout(t); }
+}
+async function daCached(path) {
+  if (!daCache.files[path]) daCache.files[path] = daFetchJSON(path).catch(e => { delete daCache.files[path]; throw e; });
+  return daCache.files[path];
+}
+const DA_MAKE_PHRASES = [['MERCEDES BENZ','Mercedes'],['MERCEDES AMG','Mercedes'],['VW','Volkswagen'],['RANGE ROVER','Land Rover'],['ROLLS ROYCE','Rolls-Royce'],['DS AUTOMOBILES','DS'],['MG MOTOR UK','MG'],['MG MOTOR','MG'],['GREAT WALL','GWM'],['SSANG YONG','SsangYong']];
+function daWords(s) { return String(s || '').toUpperCase().replace(/Ë/g, 'E').replace(/[^A-Z0-9]+/g, ' ').trim(); }
+// Exact make matching (no substring search): the vehicle name must START with the whole make name (or a known alias).
+function daResolveMake(raw) {
+  const up = ' ' + daWords(raw) + ' ';
+  if (up.trim() === '') return null;
+  const pairs = Object.keys(vehicleData).map(m => [daWords(m), m]).concat(DA_MAKE_PHRASES).filter(p => vehicleData[p[1]]);
+  pairs.sort((a, b) => b[0].length - a[0].length);
+  for (const [w, m] of pairs) if (up.startsWith(' ' + w + ' ')) return m;
+  return null;
+}
+function daResolveModel(make, raw) {
+  if (!make || !raw || !vehicleData[make]) return null;
+  const n = daNorm(raw);
+  const models = Object.keys(vehicleData[make]).sort((a, b) => b.length - a.length);
+  for (const m of models) if (daNorm(m) === n) return m;
+  for (const m of models) if (n.startsWith(daNorm(m)) && daNorm(m).length >= 2) return m;
+  return null;
+}
+function daFuel(raw) {
+  const f = String(raw || '').toUpperCase();
+  if (!f) return '';
+  if (/HYBRID/.test(f)) return 'Hybrid';
+  if (/ELECTRIC/.test(f)) return 'Electric';
+  if (/DIESEL/.test(f)) return 'Diesel';
+  if (/PETROL|GAS/.test(f)) return 'Petrol';
+  return '';
+}
+function daCurrentVehicle() {
+  const v = window.daVehicle || {};
+  const name = (document.getElementById('vehicle-name').textContent || '');
+  const make = daResolveMake(v.make || '') || daResolveMake(name);
+  let model = v.model ? daResolveModel(make, v.model) : null;
+  if (!model && make && v.source !== 'plate') {
+    const rest = name.toUpperCase().replace(make.toUpperCase(), '').trim();
+    model = daResolveModel(make, rest);
+  }
+  return { make, model, fuel: daFuel(v.fuel || (document.getElementById('fuel') && v.source === 'manual' ? document.getElementById('fuel').value : '')), name };
+}
+// Symptom -> category rules, in priority order. Several can match; the first match is the primary category.
+const DA_SYMPTOMS = [
+  ['brakes', /\bbrak|hot wheel|wheel[a-z ]{0,25}\bhot\b|\bhot\b[a-z ]{0,15}(wheel|hub|rim|brake)|dragg|caliper|hand ?brake|parking brake|\bepb\b|\babs\b|brake pedal|burning smell from (a |the )?wheel/],
+  ['ev', /\bcharg|\brange\b|\bev\b|high voltage|\bregen/],
+  ['hybrid', /hybrid|ready light/],
+  ['smoke', /smok/],
+  ['starting', /won'?t start|wont start|will not start|no start|not start|non.?start|hard (to )?start|starting|crank|turn(s|ing)? over|flat battery|battery (is )?flat|dead battery|starter/],
+  ['overheating', /overheat|over heat|temp(erature)?( gauge| warning| high|s? rising)|running hot|engine (is |gets |getting )?hot|steam|coolant/],
+  ['boost', /boost|turbo|limp|lack of power|loss of power|no power|power loss|losing power|lost power|sluggish|underpower|\bpower\b|\bslow\b/],
+  ['transmission', /\bgear|clutch|\bdsg\b|\bdct\b|gearbox|transmission|automatic|slipping|flywheel|\bdmf\b|judder (when )?pulling|reverse|\bcvt\b/],
+  ['exhaust', /\bdpf\b|\begr\b|adblue|exhaust|emission|catalytic|\bcat\b|particulate|\bgpf\b/],
+  ['knocking', /knock|clunk|\bbump|under (my |the )?seat|thud|\bbang|click(ing)? (when )?turning|\bclick/],
+  ['steering', /steer|pulls? (to )?(the )?(left|right)|wander|track rod/],
+  ['suspension', /suspension|bouncy|bouncing|sagging|sits low|shock absorber|\bspring|damper|leans?\b/],
+  ['engine', /misfire|rough idle|idle|lumpy|stall|cut(s|ting)? out|hesitat|flat spot|\btick|tapping|oil light|oil pressure|timing|rattle (on|at) start|pinking|oil consumption/],
+  ['fuel', /\bfuel|\bmpg\b|economy|petrol smell|diesel smell|smell of (petrol|diesel)/],
+  ['hvac', /\ba\/?c\b|air ?con|aircon|heater|blower|demist|not cold|climate|no heat/],
+  ['vibration', /vibrat|shake|shaking|shudder|wobble|judder/],
+  ['noise', /whin|whistl|rattl|squeak|squeal|\bhum\b|humming|drone|droning|roar|grind|creak|scrap|noise/],
+  ['leaks', /leak|drip|puddle/],
+  ['wheels_tyres', /\btyre|\btire|puncture|tpms|alloy|wheel nut/],
+  ['electrical', /electric(al|s)|battery|bulb|lights? (not|out)|headlight|window|central locking|\bfuse|alternator|wiper|horn|\bscreen|bluetooth|sensor|key fob|\bkey\b/],
+  ['warning', /warning|\beml\b|engine light|check engine|dashboard light|light (is |came |has come )?on/],
+  ['body', /\bdoor|\bboot\b|tailgate|water (in|inside|ingress)|damp|sunroof|\brust|mirror|bonnet/]
+];
+const DA_CAT_LABEL = { brakes:'Brakes', ev:'EV system', hybrid:'Hybrid system', smoke:'Smoke', starting:'Starting', overheating:'Overheating', boost:'Boost/power', transmission:'Transmission', exhaust:'Exhaust/emissions', knocking:'Knocking/clunks', steering:'Steering', suspension:'Suspension', engine:'Engine', fuel:'Fuel', hvac:'Heating/air-con', vibration:'Vibration', noise:'Noises', leaks:'Leaks', wheels_tyres:'Wheels/tyres', electrical:'Electrical', warning:'Warning lights', body:'Body' };
+function daCategories(problem) { return DA_SYMPTOMS.filter(([c, rx]) => rx.test(problem)).map(([c]) => c); }
+function daExpandProblem(p) {
+  let x = ' ' + p + ' ';
+  if (DA_SYMPTOMS[0][1].test(p) && /hot/.test(p)) x += ' hot wheel wheel hot dragging ';
+  if (/won'?t start|wont start|will not start|not start|no start/.test(p)) x += " won't start no start ";
+  if (/limp/.test(p)) x += ' limp lack of power ';
+  return x;
+}
+// ----- Safety layer (rules from expand-200/safety/safety.json, injected by patch_master.py) -----
+function daRx(p) { return p ? new RegExp(p, 'i') : null; }
+let daSafetyRules = null;
+function daSafetyCompile() {
+  if (daSafetyRules || !DA_SAFETY) return daSafetyRules;
+  const S = DA_SAFETY, R = { order: S.order, sys: {}, nd: {} };
+  for (const k of S.order) {
+    const v = S.systems[k], n = S.not_diy_rules[k];
+    R.sys[k] = { cats: v.cats || [], title: daRx(v.title), fix: daRx(v.fix), rt: daRx(v.recall_text), ex: daRx(v.exclude) };
+    R.nd[k] = { all: !!n.all, rx: daRx(n.rx || ''), keep: daRx(n.keep || '') };
+  }
+  R.urgent = (S.urgent || []).map(u => ({ id: u.id, q: daRx(u.query), pins: u.pin.map(daRx), banner: u.banner }));
+  R.obd = ((S.obd && S.obd.rules) || []).map(r => ({ system: r.system, code: daRx(r.code), text: daRx(r.text) }));
+  return (daSafetyRules = R);
+}
+function daIsRecall(e) { return !!(e && (e.recall || /^Recall:/.test(e.title || ''))); }
+// Mirrors safety.classify() in Python: pass 1 title, pass 2 category, pass 3 fix / recall defect text.
+function daClassify(e) {
+  const R = daSafetyCompile(); if (!R) return null;
+  const title = String(e.title || ''), fix = String(e.fix || ''), rec = daIsRecall(e);
+  const ok = (s, rx, ex) => !!(rx && rx.test(s) && !(ex && ex.test(s)));
+  for (const k of R.order) { const r = R.sys[k]; if (ok(title, r.title, r.ex)) return k; }
+  for (const k of R.order) { const r = R.sys[k]; if (r.cats.indexOf(e.category) >= 0 && !(r.ex && r.ex.test(title))) return k; }
+  for (const k of R.order) {
+    const r = R.sys[k]; if (r.ex && r.ex.test(title)) continue;
+    if (ok(fix, r.fix, r.ex)) return k;
+    if (rec && ok(title + ' ' + fix, r.rt, r.ex)) return k;
+  }
+  return null;
+}
+// Returns the entry with safety/warning (and Not-DIY where needed). Data entries already carry these; this covers the offline fallback lists.
+function daSafetyOf(e) {
+  if (!e || (e.safety && e.warning) || !daSafetyCompile()) return e;
+  const sid = daClassify(e); if (!sid) return e;
+  const c = Object.assign({}, e), R = daSafetyCompile();
+  let notDiy = /^not diy/i.test(String(c.diy || '')) || daIsRecall(c);
+  if (!notDiy) { const n = R.nd[sid]; if (!(n.keep && n.keep.test(c.title || '')) && (n.all || (n.rx && n.rx.test(c.title || '')))) { c.diy = DA_SAFETY.not_diy[sid]; notDiy = true; } }
+  c.safety = sid;
+  c.warning = (!notDiy && DA_SAFETY.warnings_diy_kept && DA_SAFETY.warnings_diy_kept[sid]) ? DA_SAFETY.warnings_diy_kept[sid] : DA_SAFETY.warnings[sid] + (notDiy || sid === 'hv' ? '' : DA_SAFETY.diy_kept_suffix);
+  return c;
+}
+function daUrgentMatches(problem) { const R = daSafetyCompile(); return R ? R.urgent.filter(u => u.q && u.q.test(problem || '')) : []; }
+function daUrgentPin(e, urg) {
+  if (!urg.length || daIsRecall(e)) return -1;
+  for (let ui = 0; ui < urg.length; ui++) for (let pi = 0; pi < urg[ui].pins.length; pi++) if (urg[ui].pins[pi] && urg[ui].pins[pi].test(e.title || '')) return ui * 20 + pi;
+  return -1;
+}
+function daObdSafety(code, d) {
+  const R = daSafetyCompile(); if (!R || !code) return null;
+  const txt = String((d && d.title) || '');
+  for (const r of R.obd) if (r.code && r.code.test(code) && (!r.text || r.text.test(txt))) return { system: r.system, note: DA_SAFETY.obd.notes[r.system] };
+  return null;
+}
+function daObdSafetyHtml(code, d) {
+  const s = daObdSafety(code, d); if (!s) return '';
+  return `<div data-da-safety="${daEsc(s.system)}" class="mt-2 rounded-lg border border-red-500/50 bg-red-500/10 px-3 py-2"><p class="text-xs text-red-100">⚠ ${daEsc(s.note)}</p></div>`;
+}
+function daOglHtml() {
+  if (!DA_SAFETY) return '';
+  const D = DA_SAFETY.disclaimer;
+  return `Recall information: Contains public sector information licensed under the <a href="${daEsc(D.ogl_url)}" target="_blank" rel="noopener" class="underline">Open Government Licence v3.0</a> (DVSA vehicle recalls data).`;
+}
+function daSetBehind(inert) {
+  if (!document.body) return;
+  Array.from(document.body.children).forEach(function (node) {
+    if (node.hasAttribute && node.hasAttribute('data-da-firstrun')) return;
+    if (inert) node.setAttribute('inert', '');
+    else node.removeAttribute('inert');
+  });
+}
+function daInitDisclaimer() {
+  const el = document.querySelector('[data-da-firstrun]'); if (!el) return;
+  let ack = null; try { ack = localStorage.getItem(DA_DISCLAIMER_KEY); } catch (e) { ack = null; }
+  if (!ack) {
+    el.classList.remove('hidden');
+    el.hidden = false;
+    daSetBehind(true);
+    const btn = el.querySelector('button');
+    if (btn) btn.focus();
+    el.addEventListener('keydown', function (e) {
+      if (e.key === 'Tab') { e.preventDefault(); if (btn) btn.focus(); }
+    });
+  }
+}
+function daAckDisclaimer() {
+  try { localStorage.setItem(DA_DISCLAIMER_KEY, new Date().toISOString()); } catch (e) {}
+  const el = document.querySelector('[data-da-firstrun]');
+  if (el) { el.classList.add('hidden'); el.hidden = true; }
+  daSetBehind(false);
+  const reg = document.getElementById('reg');
+  if (reg) reg.focus();
+}
+const DA_DIFF = { 1: 'Easy', 2: 'Basic', 3: 'Intermediate', 4: 'Advanced', 5: 'Specialist' };
+function daDiffFromCost(cost) {
+  const nums = String(cost || '').replace(/,/g, '').match(/\d+/g);
+  const hi = nums ? Math.max.apply(null, nums.map(Number)) : 0;
+  return hi === 0 ? 2 : hi < 120 ? 2 : hi < 450 ? 3 : hi < 1000 ? 4 : 5;
+}
+function daStars(d) { d = Math.max(1, Math.min(5, d || 3)); return '★'.repeat(d) + '☆'.repeat(5 - d) + ' ' + DA_DIFF[d]; }
+// Does a general entry's applicability (needs) conflict with a known fuel?
+function daNeedsOk(needs, fuel) {
+  if (!needs) return true;
+  return needs.split('+').every(n => {
+    if (!fuel) return true;
+    if (n === 'ice' || n === 'turbo' || n === 'awd' || n === 'propshaft' || n === 'auto' || n === 'manual') return fuel !== 'Electric';
+    if (n === 'petrol') return fuel === 'Petrol' || fuel === 'Hybrid';
+    if (n === 'diesel') return fuel === 'Diesel';
+    if (n === 'hybrid') return fuel === 'Hybrid';
+    if (n === 'ev') return fuel === 'Electric';
+    return true;
+  });
+}
+function daCondOk(conds, fuel) {
+  if (!fuel || !conds) return true;
+  return conds.every(c => {
+    if (c === 'ice' || c === 'turbo' || c === 'turbo_or_diesel' || c === 'awd' || c === 'propshaft' || c === 'auto' || c === 'manual') return fuel !== 'Electric';
+    if (c === 'petrol') return fuel === 'Petrol' || fuel === 'Hybrid';
+    if (c === 'diesel') return fuel === 'Diesel';
+    if (c === 'hybrid') return fuel === 'Hybrid';
+    if (c === 'ev') return fuel === 'Electric';
+    return true;
+  });
+}
+async function daLoadVehicleData(make, model) {
+  const index = daCache.index || (daCache.index = await daCached('index.json'));
+  const general = daCache.general || (daCache.general = await daCached(index.general || 'general.json'));
+  const entry = index.makes && index.makes[make];
+  if (!entry) return { index, general, makeData: null, modelData: null };
+  const makeData = await daCached(entry.file);
+  let modelData = null;
+  if (model) {
+    if (entry.split) { const mf = entry.models[model] && entry.models[model].file; if (mf) modelData = await daCached(mf); }
+    else modelData = makeData.models && makeData.models[model];
+  }
+  return { index, general, makeData, modelData };
+}
+function daCandidates(d, veh) {
+  const out = [];
+  const gen = d.general.entries;
+  const conds = d.general.conditions || {};
+  const seen = new Set();
+  const add = (e, extra) => { const key = (e.title || '').toLowerCase() + '|' + String(e.fix || '').slice(0, 40).toLowerCase(); if (seen.has(key)) return; seen.add(key); out.push(Object.assign({}, e, extra || {})); };
+  if (d.modelData) for (const e of d.modelData.specific || []) {
+    if (e.fuels && veh.fuel && e.fuels.indexOf(veh.fuel) < 0) continue;
+    add(e);
+  }
+  const embedded = (typeof vehicleFaults !== 'undefined' && veh.make) ? Object.keys(vehicleFaults).find(k => k.toUpperCase() === veh.make.toUpperCase()) : null;
+  for (const e of (d.makeData && d.makeData.makeFaults) || []) add(e);
+  if (embedded) for (const key of Object.keys(vehicleFaults[embedded])) for (const e of vehicleFaults[embedded][key]) add(e, { category: key === 'knock_accel' ? 'knocking' : 'engine', type: 'make-specific', kw: key === 'knock_accel' ? ['knock','clunk','bump'] : ['egr','swirl','diesel'], sources: ['Earlier vehicle fault notes'], applies: key === 'diesel_common' ? 'Diesel versions only' : undefined });
+  if (d.modelData) {
+    for (const g of d.modelData.general || []) {
+      const id = Array.isArray(g) ? g[0] : g; const cs = Array.isArray(g) ? g.slice(1) : [];
+      const e = gen[id]; if (!e || !daCondOk(cs, veh.fuel)) continue;
+      add(e, cs.length ? { applies: cs.map(c => conds[c] || c).join('; '), condFactor: 0.8 } : {});
+    }
+  } else {
+    for (const id of Object.keys(gen)) { const e = gen[id]; if (!daNeedsOk(e.needs, veh.fuel)) continue; add(e, e.needs && e.needs !== 'all' && !veh.fuel ? { applies: 'Depends on the engine and gearbox fitted', condFactor: 0.8 } : {}); }
+  }
+  return out;
+}
+function daRank(cands, problem, cats) {
+  const px = daExpandProblem(problem);
+  const primary = cats[0];
+  const scored = [];
+  const urg = daUrgentMatches(problem);
+  for (const e of cands) {
+    const pin = daUrgentPin(e, urg);
+    if (pin >= 0) { scored.push([100000 - pin * 100 + (e.like || 10), e]); continue; } // urgent safety symptom: pinned causes first
+    const inCat = cats.length ? cats.indexOf(e.category) : 0;
+    const kwHits = (e.kw || []).filter(k => k && px.includes(k.toLowerCase())).length;
+    const titleHit = problem.length > 3 && px.includes(' ' + String(e.title || '').toLowerCase() + ' ') ? 1 : 0;
+    if (cats.length && inCat < 0 && kwHits < 2) continue;
+    if (cats.length && inCat > 0 && kwHits < 1) continue;
+    if (!cats.length && kwHits === 0) continue;
+    const isRecall = e.recall || /^Recall:/.test(e.title || '');
+    if (isRecall && kwHits === 0 && !/recall/.test(problem)) { if (inCat !== 0) continue; }
+    let s = (e.like || 10) * (e.condFactor || 1) + kwHits * 28 + titleHit * 40;
+    if (e.category === primary) s += 25; else if (inCat > 0) s -= 10;
+    if (e.type === 'model-specific' && !isRecall) s += 18;
+    if (e.type === 'make-specific') s += 10;
+    if (isRecall) s -= 10;
+    scored.push([s, e]);
+  }
+  scored.sort((a, b) => b[0] - a[0] || String(a[1].title).localeCompare(String(b[1].title)));
+  const res = []; let recalls = 0;
+  for (const [s, e] of scored) { const r = e.recall || /^Recall:/.test(e.title || ''); if (r && ++recalls > 2) continue; res.push(e); if (res.length >= 8) break; }
+  return res;
+}
+function daShow(s) {
+  return daEsc(String(s == null ? '' : s).replace(/DA[-\s]?PERFORMANCE/gi, 'Ask Toby'));
+}
+function daRender(causes, info) {
+  const out = document.getElementById('output');
+  const intro = document.getElementById('intro');
+  if (intro) intro.classList.add('hidden');
+  if (!out) return;
+  info = info || {};
+  causes = (causes || []).map(daSafetyOf);
+  if (!causes.length) {
+    out.innerHTML = '<div class="empty"><p class="empty-title">Nothing lined up for that.</p><p>Add when it happens — cold, accelerating, braking, turning — and any warning lights.</p></div>';
+    out.classList.remove('hidden');
+    return;
+  }
+  const cats = (info.cats || []).map(c => DA_CAT_LABEL[c] || c);
+  const L = DA_SAFETY ? DA_SAFETY.labels : {};
+  const safetyCount = causes.filter(c => c && (c.safety || askSafety(c))).length;
+  let html = '';
+  if (info.urgent) html += '<div class="safety urgent"><strong>Safety warning.</strong> ' + daShow(info.urgent) + '</div>';
+  html += '<div class="summary"><p class="kicker">What I’d look at first</p><h2>Most likely causes</h2>'
+    + (info.note ? '<p>' + daShow(info.note) + '</p>' : '')
+    + (cats.length ? '<p class="fine">Matched ' + daShow(cats.join(', ')) + '</p>' : '')
+    + (safetyCount && !info.urgent ? '<p class="safety"><strong>See a professional.</strong> Something in this list is safety-critical. Those cards are a garage job, not a driveway job.</p>' : '')
+    + '<p class="fine">Guidance only, not a diagnosis. Prices are typical UK ranges, not a quote.</p></div>';
+  causes.forEach((c, i) => {
+    const kind = c.safety || askSafety(c);
+    const badge = c.type === 'model-specific' ? 'This model' : c.type === 'make-specific' ? 'This make' : c.type === 'general' ? 'Common fault' : '';
+    const diff = c.difficulty || daDiffFromCost(c.cost);
+    const like = Math.max(0, Math.min(100, Math.round(Number(c.like) || 0)));
+    const src = (c.sources && c.sources.length) ? c.sources.slice(0, 2).map(daShow).join('; ') : '';
+    const cat = DA_CAT_LABEL[c.category] || '';
+    const meta = [i === 0 ? 'Most likely' : ('Rank ' + (i + 1)), badge, cat].filter(Boolean).join(' · ');
+    const notDiy = /^not diy/i.test(String(c.diy || '')) || !!kind && /^not diy/i.test(String(c.diy || ''));
+    const diyText = /^not diy/i.test(String(c.diy || '')) ? c.diy : (kind && !c.diy ? 'Not a DIY job' : (c.diy || '—'));
+    const hideDiyPrice = /^not diy/i.test(String(diyText));
+    html += '<article class="fault' + (kind ? ' is-safety' : '') + (i === 0 ? ' is-top' : '') + '">'
+      + '<div class="fault-top"><span class="rank">' + (i + 1) + '</span>'
+      + '<div class="fault-title"><h3>' + daShow(c.title) + '</h3><p class="fine">' + daShow(meta) + '</p></div>'
+      + '<div class="gauge" style="--pct:' + like + '" role="img" aria-label="' + like + ' percent match"><span class="gauge-face"><span class="gauge-num">' + like + '%</span><span class="fine">match</span></span></div></div>'
+      + (c.warning ? '<p class="safety"><strong>' + daShow(L[c.safety] || 'See a professional.') + '</strong> ' + daShow(c.warning) + '</p>' : (kind ? askSafetyHtml(kind) : ''))
+      + (c.applies ? '<p class="applies">' + daShow(c.applies) + '</p>' : '')
+      + '<p class="fix">' + daShow(c.fix) + '</p>'
+      + '<div class="costs"><div><span>Garage</span><strong>' + daShow(c.cost || '—') + '</strong></div>'
+      + '<div><span>DIY</span><strong>' + (hideDiyPrice ? daShow(diyText) : daShow(diyText)) + '</strong></div></div>'
+      + '<p class="fine"><span class="diff-meter" aria-hidden="true">' + [1, 2, 3, 4, 5].map(function (n) { return '<i' + (n <= diff ? ' class="on"' : '') + '></i>'; }).join('') + '</span> Difficulty: ' + daShow(DA_DIFF[diff] || '') + (c.difficulty ? '' : ' (estimated)') + '</p>'
+      + (src && (c.type !== 'general' || c.sourced) ? '<p class="fine">Source: ' + src + '</p>' : '')
+      + '</article>';
+  });
+  if (causes.some(daIsRecall)) html += '<p class="fine">' + daOglHtml() + '</p>';
+  out.innerHTML = html;
+  out.classList.remove('hidden');
+}
+// Legacy embedded fallback (used if /data cannot be loaded). Category-aware; uses vehicleFaults[make] where it has data.
+function legacyCauses(problem, make, fuel) {
+  const vf = (make && typeof vehicleFaults !== 'undefined') ? vehicleFaults[Object.keys(vehicleFaults).find(k => k.toUpperCase() === make.toUpperCase())] : null;
+  const urgF = daUrgentMatches(problem);
+  if (urgF.length && DA_URGENT_FALLBACK) { // urgent safety symptom offline: same pinned causes as the full database (copied from general.json at build time)
+    const outU = [], seenU = new Set();
+    for (const u of urgF) for (const e of (DA_URGENT_FALLBACK[u.id] || [])) if (!seenU.has(e.title) && daNeedsOk(e.needs, fuel)) { seenU.add(e.title); outU.push(e); }
+    if (outU.length) return outU;
+  }
+  const cats = daCategories(problem);
+  const has = c => cats.indexOf(c) >= 0;
+  if (has('brakes')) {
+    if (/hot|dragg|stick|bind|burning/.test(problem)) return [
+      {title:"Seized brake caliper or slide pins", like:45, fix:"Caliper piston or slide pins seized so the pad stays on the disc and the wheel runs hot. Free off or replace the caliper and pins, renew pads if glazed and bleed.", cost:"£150–£300", diy:"£50–£100", difficulty:3},
+      {title:"Electric parking brake (EPB) not releasing", like:35, fix:"EPB motor or caliper mechanism not releasing fully on a rear wheel. Read EPB codes, use service mode and replace the motor or caliper.", cost:"£150–£400", diy:"£40–£150", difficulty:3},
+      {title:"Handbrake cable binding (cable handbrakes)", like:25, fix:"Cable seized so the rear brake stays partly on. Free off or replace and adjust.", cost:"£80–£180", diy:"£20–£50", difficulty:2},
+      {title:"Collapsed flexible brake hose", like:20, fix:"Hose holds pressure on one caliper. Replace hose and bleed.", cost:"£60–£150", diy:"£15–£40", difficulty:3},
+      {title:"Failing wheel bearing", like:15, fix:"A worn bearing can make the hub hot and noisy. Check for play and replace.", cost:"£100–£250", diy:"£20–£60", difficulty:3}];
+    return [
+      {title:"Worn brake pads", like:72, fix:"Pads worn down to metal. Replace pads on both sides of the axle and inspect discs for scoring or lip. Check pad wear sensors if fitted.", cost:"£120–£250", diy:"£40–£80", difficulty:2},
+      {title:"Worn or scored brake discs", like:55, fix:"Discs have a lip or deep scoring. Replace discs and pads together. Measure disc thickness against minimum.", cost:"£180–£350", diy:"£60–£120", difficulty:2},
+      {title:"Sticking caliper", like:28, fix:"Caliper piston or slide pins seized. Free or replace caliper, replace pads and check discs. Bleed brakes after.", cost:"£150–£300", diy:"£50–£100", difficulty:3},
+      {title:"Contaminated pads", like:15, fix:"Oil or grease on pads. Replace pads and clean disc faces. Find and fix the source of contamination.", cost:"£100–£200", diy:"£30–£60", difficulty:2}];
+  }
+  if (has('ev') || (fuel === 'Electric' && (has('overheating') || has('starting')))) return [
+    {title:"Charging or charge port fault", like:35, fix:"Try another charger and cable, check the charge port pins and lock, and fit the latest software update.", cost:"£0–£300", diy:"£0–£50", difficulty:2},
+    {title:"12V battery flat on an EV", like:30, fix:"The 12V battery powers the car up; when weak the EV will not turn on or charge. Test and replace it.", cost:"£80–£200", diy:"£60–£150", difficulty:1},
+    {title:"Battery thermal system fault", like:20, fix:"Battery cooling pump, chiller or valve fault limits charging and power. EV specialist diagnosis.", cost:"£400–£1,500", diy:"£0", difficulty:5}];
+  if (has('starting')) return [
+    {title:"Battery", like:40, fix:"Battery weak or flat. Load test and replace if needed.", cost:"£80–£180", diy:"£50–£150"},
+    {title:"Starter motor", like:30, fix:"Starter failing. Test and replace.", cost:"£120–£300", diy:"£30–£80"},
+    {title:"Fuel delivery", like:20, fix:"No fuel pressure. Check pump, relay, and filter.", cost:"£100–£350", diy:"£20–£80"}];
+  if (has('knocking') && !/click(ing)? (when )?turning|\bclick/.test(problem)) return (vf && vf.knock_accel) || vehicleFaults.default.knock_accel;
+  if (has('smoke')) return [{title:"Oil burning", like:40, fix:"Check turbo seals or valve guides.", cost:"£200–£800", diy:"£50–£200"}, {title:"Coolant burning", like:35, fix:"Check head gasket.", cost:"£400–£1200", diy:"£100–£300"}, {title:"Fuel rich", like:25, fix:"Check injectors and sensors.", cost:"£100–£400", diy:"£30–£100"}];
+  if (has('exhaust') && vf && vf.diesel_common) return vf.diesel_common;
+  if (has('boost')) return [{title:"Boost leak", like:48, fix:"Inspect pipes.", cost:"£100–£280", diy:"£20–£60"}, {title:"Actuator", like:28, fix:"Test actuator.", cost:"£180–£450", diy:"£50–£120"}];
+  if (/click|turning/.test(problem)) return [{title:"Outer CV joint", like:84, fix:"Replace CV or driveshaft.", cost:"£180–£380", diy:"£50–£140"}];
+  if (has('overheating')) return [{title:"Thermostat", like:46, fix:"Replace thermostat.", cost:"£80–£170", diy:"£15–£40"}, {title:"Water pump", like:30, fix:"Replace pump.", cost:"£180–£480", diy:"£50–£120"}];
+  if (has('starting')) return [
+    {title:"Battery", like:40, fix:"Battery weak or flat. Load test and replace if needed.", cost:"£80–£180", diy:"£50–£150"},
+    {title:"Starter motor", like:30, fix:"Starter failing. Test and replace.", cost:"£120–£300", diy:"£30–£80"},
+    {title:"Fuel delivery", like:20, fix:"No fuel pressure. Check pump, relay, and filter.", cost:"£100–£350", diy:"£20–£80"}];
+  if (has('transmission')) {
+    if (/clutch|slipping/.test(problem)) return [
+      {title:"Worn clutch", like:55, fix:"Clutch disc worn. Replace clutch kit.", cost:"£400–£900", diy:"£100–£250"},
+      {title:"Hydraulic", like:25, fix:"Clutch master or slave cylinder. Replace and bleed.", cost:"£100–£250", diy:"£20–£60"}];
+    return [
+      {title:"Gear linkage", like:40, fix:"Linkage worn or misadjusted. Adjust or replace.", cost:"£80–£200", diy:"£10–£40"},
+      {title:"Synchro", like:30, fix:"Synchro worn. Gearbox repair needed.", cost:"£400–£1200", diy:"£100–£300"}];
+  }
+  if (/rattle|heat shield/.test(problem)) return [
+    {title:"Loose heat shield", like:60, fix:"Heat shield bolts loose or shield cracked. Tighten or replace shield.", cost:"£40–£120", diy:"£5–£20"},
+    {title:"Exhaust hanger", like:25, fix:"Exhaust rubber hanger broken. Replace hanger.", cost:"£30–£80", diy:"£5–£15"}];
+  if (/whine|whining/.test(problem)) return [
+    {title:"Power steering pump", like:40, fix:"Low fluid or failing pump. Check fluid level and condition.", cost:"£150–£400", diy:"£20–£80"},
+    {title:"Alternator bearing", like:30, fix:"Alternator bearing worn. Replace alternator.", cost:"£150–£350", diy:"£40–£100"},
+    {title:"Wheel bearing", like:25, fix:"Wheel bearing worn. Replace bearing.", cost:"£100–£250", diy:"£20–£60"}];
+  if (has('vibration')) return [
+    {title:"Wheel balance", like:45, fix:"Wheels out of balance. Balance all four wheels.", cost:"£20–£60", diy:"£0"},
+    {title:"Worn tyre", like:30, fix:"Tyre damaged or uneven wear. Replace tyre.", cost:"£60–£150", diy:"£40–£120"},
+    {title:"Driveshaft", like:20, fix:"Driveshaft or CV joint worn. Inspect and replace.", cost:"£150–£400", diy:"£40–£120"}];
+  if (has('leaks')) return [
+    {title:"Oil leak", like:40, fix:"Check sump, rocker cover, and seals. Identify source and repair.", cost:"£80–£400", diy:"£10–£80"},
+    {title:"Coolant leak", like:35, fix:"Check hoses, radiator, and water pump. Pressure test system.", cost:"£60–£300", diy:"£10–£50"},
+    {title:"Fuel leak", like:20, fix:"Check fuel lines and injectors. Repair immediately.", cost:"£50–£200", diy:"£10–£40"}];
+  if (/stall|cut out/.test(problem)) return [
+    {title:"Idle control", like:35, fix:"Dirty throttle body or faulty IAC. Clean throttle body.", cost:"£50–£150", diy:"£5–£15"},
+    {title:"Crank sensor", like:30, fix:"Crankshaft position sensor failing. Replace sensor.", cost:"£80–£200", diy:"£15–£40"},
+    {title:"Fuel pump", like:25, fix:"Fuel pump weak or failing. Test pressure and replace.", cost:"£150–£400", diy:"£40–£100"}];
+  if (/hesitat|flat spot/.test(problem)) return [
+    {title:"MAF sensor", like:35, fix:"Dirty or failing MAF. Clean or replace.", cost:"£80–£200", diy:"£5–£40"},
+    {title:"Spark plugs", like:30, fix:"Worn plugs. Replace plugs.", cost:"£60–£150", diy:"£15–£40"},
+    {title:"Fuel filter", like:20, fix:"Blocked fuel filter. Replace filter.", cost:"£40–£100", diy:"£10–£30"}];
+  if (/rough idle|lumpy/.test(problem)) return [
+    {title:"Vacuum leak", like:40, fix:"Intake or vacuum hose leak. Smoke test and repair.", cost:"£50–£200", diy:"£5–£30"},
+    {title:"Dirty throttle", like:30, fix:"Throttle body carboned. Clean throttle body.", cost:"£40–£100", diy:"£5–£15"},
+    {title:"Ignition", like:25, fix:"Worn plugs or coils. Replace as needed.", cost:"£60–£250", diy:"£15–£80"}];
+  if (has('warning')) return [
+    {title:"Scan for codes", like:50, fix:"Read fault codes with scanner. Address the specific code.", cost:"£40–£80", diy:"£0–£30"},
+    {title:"Sensor fault", like:30, fix:"Common sensors: O2, MAF, coolant temp. Test and replace.", cost:"£60–£200", diy:"£10–£50"}];
+  if (has('hvac')) return [
+    {title:"Low refrigerant", like:50, fix:"System low on gas. Leak test and regas.", cost:"£60–£150", diy:"£20–£40"},
+    {title:"Compressor", like:25, fix:"Compressor failing. Replace compressor and regas.", cost:"£300–£700", diy:"£80–£200"}];
+  if (/grind|squeal|squeak/.test(problem)) return legacyCauses('brake ' + problem, make);
+  return [
+    {title:"More information needed", like:20, fix:"Add when it happens (cold/hot, accelerating, braking, turning), any warning lights, and what you hear/smell/feel.", cost:"—", diy:"—"},
+    {title:"Basic checks first", like:15, fix:"Check fluid levels, listen for the noise location, note any recent work, and scan for fault codes.", cost:"£50–£120", diy:"£0–£20"}];
+}
+async function diagnose() {
+  const problem = document.getElementById('problem').value.trim().toLowerCase();
+  const problemBox = document.getElementById('problem');
+  if (!problem) {
+    askStatus('error', 'Tell me what the car is doing — a noise, a warning light, or when it happens.', 'result-status');
+    problemBox.setAttribute('aria-invalid', 'true');
+    problemBox.focus();
+    return;
+  }
+  problemBox.removeAttribute('aria-invalid');
+  askStatus('wait', 'Checking the fault list…', 'result-status');
+  await Promise.all([
+    ensureCatalog().catch(function () {}),
+    ensureFaults().catch(function () {}),
+    ensureSafety().catch(function () {})
+  ]);
+  const veh = daCurrentVehicle();
+  const cats = daCategories(problem);
+  const btn = document.querySelector('button[onclick="diagnose()"]');
+  const orig = btn ? btn.textContent : '';
+  if (btn) { btn.textContent = 'Asking Toby…'; btn.disabled = true; }
+  let causes = null, note = '';
+  try {
+    if (veh.make) {
+      const d = await daLoadVehicleData(veh.make, veh.model);
+      if (d.makeData || d.general) {
+        const cands = daCandidates(d, veh);
+        causes = daRank(cands, problem, cats);
+        if (!causes.length && cats.length) causes = daRank(cands, problem, []);
+        if (!causes.length) causes = legacyCauses('', veh.make);
+        const total = d.modelData ? d.modelData.count : null;
+        note = (veh.model ? veh.make + ' ' + veh.model : veh.make + ' (model not known, showing make and general faults)') + (total ? ' · ' + total + ' fault entries on file' : '') + (veh.fuel ? ' · ' + veh.fuel : '');
+      }
+    } else {
+      const index = daCache.index || (daCache.index = await daCached('index.json'));
+      const general = daCache.general || (daCache.general = await daCached(index.general || 'general.json'));
+      const gc = daCandidates({ general, makeData: null, modelData: null }, veh);
+      causes = daRank(gc, problem, cats);
+      if (!causes.length && cats.length) causes = daRank(gc, problem, []);
+      if (!causes.length) causes = legacyCauses('', null);
+      note = 'General faults (choose a vehicle for model-specific results)';
+    }
+  } catch (e) { causes = null; }
+  if (!causes || !causes.length) {
+    causes = legacyCauses(problem, veh.make, veh.fuel);
+    note = (veh.make ? veh.make + ' · ' : '') + 'basic fault list (full fault database not available right now)';
+  }
+  const urgentNow = daUrgentMatches(problem);
+  daRender(causes, { vehicle: veh.name || '', cats, note, urgent: urgentNow.length ? urgentNow[0].banner : '' });
+  askStatus('', '', 'result-status');
+  if (btn) { btn.textContent = orig || 'Ask Toby'; btn.disabled = false; }
+  const vName = daSafeVehicleLabel(document.getElementById('vehicle-name').textContent);
+  if (vName) saveToHistory({ vehicle: vName, problem: problem, time: Date.now() });
+  const out = document.getElementById('output');
+  if (out) out.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+if (typeof document !== 'undefined') daInitDisclaimer();
+async function lookupOBD() {
+  const input = document.getElementById('obd-code');
+  const code = input.value.trim().toUpperCase().replace(/[\s-]+/g, '');
+  if (code !== input.value) input.value = code;
+  if (!code) {
+    askStatus('error', 'Type a code, like P0420.');
+    input.setAttribute('aria-invalid', 'true');
+    input.focus();
+    return;
+  }
+  if (!/^[PCBU][0-9A-F]{4}$/.test(code)) {
+    askStatus('error', 'OBD codes look like P0420: the letter P, B, C or U, then four characters (digits, or A–F).');
+    input.setAttribute('aria-invalid', 'true');
+    input.focus();
+    return;
+  }
+  input.removeAttribute('aria-invalid');
+  askStatus('wait', 'Looking up ' + code + '…');
+  let codes = null;
+  try {
+    await ensureSafety().catch(function () {});
+    codes = await ensureObdShard(code.slice(0, 3));
+  } catch (e) {
+    askStatus('error', 'The code list didn’t load. Check your connection and try again.');
+    return;
+  }
+  askStatus('', '');
+    const box = document.getElementById('obd-result');
+  const known = Object.prototype.hasOwnProperty.call(codes, code);
+  const d = known ? codes[code] : null;
+  if (!known) {
+    box.innerHTML = '<div class="obd-card"><p class="empty-title">I don’t have ' + askEsc(code) + ' on file.</p><p>Check the letter and four digits. Or describe the symptom and I’ll rank likely faults instead.</p></div>';
+    box.classList.remove('hidden');
+    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    return;
+  }
+  const obdSafe = typeof daObdSafety === 'function' ? daObdSafety(code, d) : null;
+  const kind = askSafety({ title: d.title, advice: d.advice, category: '' });
+  box.innerHTML = '<div class="obd-card"><p class="kicker">' + askEsc(code) + '</p><h3>' + askEsc(d.title) + '</h3>'
+    + (obdSafe ? '<p class="safety"><strong>See a professional.</strong> ' + daShow(obdSafe.note) + '</p>' : (kind ? askSafetyHtml(kind) : ''))
+    + '<p>' + askEsc(d.advice) + '</p>'
+    + '<p class="fine">Code meanings are general. They are not a diagnosis for this car.</p></div>';
+  box.classList.remove('hidden');
+  box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function saveToHistory(entry) {
+  if (entry && entry.vehicle && typeof daSafeVehicleLabel === 'function') entry.vehicle = daSafeVehicleLabel(entry.vehicle);
+  let history = loadHistory();
+  history.unshift(entry);
+  if (history.length > 50) history = history.slice(0, 50);
+  try { localStorage.setItem('ask-toby-history', JSON.stringify(history)); } catch (e) {}
+}
+function loadHistory() {
+  let raw = null;
+  try { raw = localStorage.getItem('ask-toby-history') || localStorage.getItem('da-history'); } catch (e) {}
+  let history = [];
+  try { const parsed = JSON.parse(raw || '[]'); history = Array.isArray(parsed) ? parsed : []; } catch (e) { history = []; }
+  if (typeof daSafeVehicleLabel === 'function') {
+    history = history.map(h => {
+      if (!h || !h.vehicle) return h;
+      const safe = daSafeVehicleLabel(h.vehicle);
+      return safe === h.vehicle ? h : Object.assign({}, h, { vehicle: safe });
+    });
+  }
+  return history;
+}
+
+function showHistory() {
+  const history = loadHistory();
+  const el = document.getElementById('garage-history');
+  el.classList.remove('hidden');
+  if (!history.length) {
+    el.innerHTML = '<div class="empty"><p class="empty-title">Nothing saved on this device yet.</p><p>When you ask about a fault, the last few stay here, in this browser only.</p></div>';
+    return;
+  }
+  el.innerHTML = history.map(h => {
+    let when = '';
+    if (h.time) {
+      const dt = new Date(h.time);
+      if (!isNaN(dt.getTime())) when = dt.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    }
+    return '<article class="history-item"><h3>' + askEsc(h.vehicle || 'Car') + '</h3><p>' + askEsc(h.problem || '') + '</p>'
+      + (when ? '<p class="fine">' + askEsc(when) + '</p>' : '') + '</article>';
+  }).join('');
+}
+
+let touchStartX = 0;
+const modeTabs = document.querySelector('.modes');
+if (modeTabs) {
+  modeTabs.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, { passive: true });
+  modeTabs.addEventListener('touchend', e => {
+    const diff = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(diff) < 50) return;
+    const modes = ['plate','manual','obd'];
+    const current = document.getElementById('mode-plate').classList.contains('hidden')
+      ? (document.getElementById('mode-manual').classList.contains('hidden') ? 'obd' : 'manual') : 'plate';
+    const idx = modes.indexOf(current);
+    if (diff < 0 && idx < modes.length - 1) setMode(modes[idx + 1]);
+    if (diff > 0 && idx > 0) setMode(modes[idx - 1]);
+  });
+  modeTabs.addEventListener('keydown', e => {
+    const list = Array.from(modeTabs.querySelectorAll('[role="tab"]'));
+    const idx = list.indexOf(document.activeElement);
+    if (idx < 0) return;
+    let next = null;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = list[(idx + 1) % list.length];
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = list[(idx - 1 + list.length) % list.length];
+    else if (e.key === 'Home') next = list[0];
+    else if (e.key === 'End') next = list[list.length - 1];
+    else return;
+    e.preventDefault();
+    setMode(next.id.replace('tab-', ''));
+    next.focus();
+  });
+}
+
+populateYears();
+warmAssets();
