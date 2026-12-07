@@ -39,6 +39,7 @@ const SITE_HASH_FILES = [
   "public/catalog.json",
   "public/legacy-faults.json",
   "public/safety.json",
+  "public/trims.json",
   "public/robots.txt",
   "public/sitemap.xml",
 ];
@@ -172,7 +173,7 @@ app.use(
         rel.endsWith("/sitemap.xml")
       ) {
         res.setHeader("Cache-Control", "no-cache");
-      } else if (/\/obd\/[^/]+\.json$/.test(rel) || /\/(catalog|legacy-faults|safety)\.json$/.test(rel)) {
+      } else if (/\/obd\/[^/]+\.json$/.test(rel) || /\/(catalog|legacy-faults|safety|trims)\.json$/.test(rel)) {
         res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
       } else if (/\.(css|woff2|svg|png|webmanifest)$/.test(rel)) {
         res.setHeader("Cache-Control", "public, max-age=604800");

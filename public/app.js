@@ -9,6 +9,7 @@ const ASSET = {
   catalog: "/catalog.json?v=d499b031ae54",
   faults: "/legacy-faults.json?v=2bf6839cea7d",
   safety: "/safety.json?v=040ee3004748",
+  trims: "/trims.json?v=43347c4fe82b",
   obd: '/obd/'
 };
 const OBD_V = "f374cf23185e";
@@ -65,6 +66,86 @@ function ensureSafety() {
   }
   return safetyPromise;
 }
+let trimCatalog = null;
+let trimsPromise = null;
+function ensureTrims() {
+  if (trimCatalog) return Promise.resolve(trimCatalog);
+  if (!trimsPromise) {
+    trimsPromise = loadJson(ASSET.trims).then(function (d) {
+      trimCatalog = d || {};
+      return trimCatalog;
+    }).catch(function (e) { trimsPromise = null; throw e; });
+  }
+  return trimsPromise;
+}
+function askCmp(a, b) {
+  return new Intl.Collator('en', { numeric: true, sensitivity: 'base' }).compare(String(a == null ? '' : a), String(b == null ? '' : b));
+}
+function askSort(list, mode) {
+  const arr = Array.from(list || []);
+  if (mode === 'engine') {
+    return arr.sort(function (a, b) {
+      const as = String(a), bs = String(b);
+      const an = parseFloat(as), bn = parseFloat(bs);
+      const aNum = /[0-9]/.test(as) && Number.isFinite(an);
+      const bNum = /[0-9]/.test(bs) && Number.isFinite(bn);
+      if (aNum && bNum && an !== bn) return an - bn;
+      if (aNum !== bNum) return aNum ? -1 : 1;
+      return askCmp(as, bs);
+    });
+  }
+  return arr.sort(askCmp);
+}
+function askUnique(list) {
+  const seen = Object.create(null);
+  const out = [];
+  (list || []).forEach(function (item) {
+    const key = String(item == null ? '' : item).trim();
+    if (!key || seen[key]) return;
+    seen[key] = true;
+    out.push(key);
+  });
+  return out;
+}
+function modelsFor(make) {
+  const base = vehicleData[make] ? Object.keys(vehicleData[make]) : [];
+  return askSort(askUnique(base));
+}
+function fuelsFor(make, model) {
+  const base = vehicleData[make] && vehicleData[make][model] ? Object.keys(vehicleData[make][model]) : [];
+  const extraEng = trimCatalog && trimCatalog.engines && trimCatalog.engines[make] && trimCatalog.engines[make][model]
+    ? Object.keys(trimCatalog.engines[make][model]) : [];
+  const extraTrim = trimCatalog && trimCatalog.trims && trimCatalog.trims[make] && trimCatalog.trims[make][model]
+    ? Object.keys(trimCatalog.trims[make][model]) : [];
+  return askSort(askUnique(base.concat(extraEng, extraTrim)));
+}
+function enginesFor(make, model, fuel) {
+  const fromCat = vehicleData[make] && vehicleData[make][model] && vehicleData[make][model][fuel]
+    ? vehicleData[make][model][fuel] : [];
+  const extra = trimCatalog && trimCatalog.engines && trimCatalog.engines[make] && trimCatalog.engines[make][model] && trimCatalog.engines[make][model][fuel]
+    ? trimCatalog.engines[make][model][fuel] : [];
+  return askSort(askUnique([].concat(fromCat, extra).filter(function (size) { return size && String(size).trim(); })), 'engine');
+}
+function trimsFor(make, model, fuel, engine) {
+  const node = trimCatalog && trimCatalog.trims && trimCatalog.trims[make] && trimCatalog.trims[make][model];
+  const byFuel = node && node[fuel];
+  const list = byFuel && engine && byFuel[engine] ? byFuel[engine] : [];
+  return askSort(askUnique(list));
+}
+function engineLabel(size) {
+  const s = String(size == null ? '' : size).trim();
+  if (/electric/i.test(s)) return 'Electric';
+  const n = Number(s);
+  if (!Number.isFinite(n)) return s;
+  return (Number.isInteger(n) ? n.toFixed(1) : String(n)) + 'L';
+}
+function lookupVehicle(make, model, fuel) {
+  return { make: make || '', model: model || '', fuel: fuel || '', source: 'manual' };
+}
+function askLoadCatalog(data, trims) {
+  if (data) vehicleData = data;
+  if (trims) trimCatalog = trims;
+}
 const obdCache = Object.create(null);
 function ensureObdShard(prefix) {
   if (!obdCache[prefix]) {
@@ -84,6 +165,7 @@ function warmAssets() {
   const rest = function () {
     ensureFaults().catch(function () {});
     ensureSafety().catch(function () {});
+    ensureTrims().catch(function () {});
   };
   if (typeof requestIdleCallback === 'function') requestIdleCallback(rest, { timeout: 1500 });
   else setTimeout(rest, 400);
@@ -113,97 +195,99 @@ function setMode(mode) {
       if (sel && sel.options[0] && sel.options[0].value === '') sel.options[0].textContent = 'Select';
       askStatus('error', 'The make and model list didn’t load. Check your connection and try again.');
     });
+    ensureTrims().catch(function () {});
   }
   if (mode === 'obd') {
     const typed = (document.getElementById('obd-code').value || '').trim().toUpperCase();
     if (/^[PCBU][0-9A-F]{3}/.test(typed)) ensureObdShard(typed.slice(0, 3)).catch(function () {});
   }
 }
+function fillSelect(sel, items, blankLabel) {
+  if (!sel) return;
+  const previous = sel.value;
+  sel.innerHTML = '';
+  const blank = document.createElement('option');
+  blank.value = '';
+  blank.textContent = blankLabel || 'Select';
+  sel.appendChild(blank);
+  items.forEach(function (item) {
+    const o = document.createElement('option');
+    o.value = item.value != null ? item.value : item;
+    o.textContent = item.label != null ? item.label : item;
+    sel.appendChild(o);
+  });
+  if (previous && Array.from(sel.options).some(function (o) { return o.value === previous; })) sel.value = previous;
+}
+function setTrimOptions(names) {
+  const pick = document.getElementById('trim-pick');
+  const sel = document.getElementById('trim');
+  const list = askSort(names || []);
+  if (!list.length) {
+    if (pick) { pick.classList.add('hidden'); pick.hidden = true; }
+    if (sel) fillSelect(sel, []);
+    return;
+  }
+  if (pick) { pick.classList.remove('hidden'); pick.hidden = false; }
+  fillSelect(sel, list);
+}
+function refreshTrims() {
+  const make = document.getElementById('make').value;
+  const model = document.getElementById('model').value;
+  const fuel = document.getElementById('fuel').value;
+  const engine = document.getElementById('engine').value;
+  const apply = function () {
+    if (document.getElementById('make').value !== make || document.getElementById('model').value !== model || document.getElementById('fuel').value !== fuel || document.getElementById('engine').value !== engine) return;
+    setTrimOptions(engine ? trimsFor(make, model, fuel, engine) : []);
+  };
+  if (trimCatalog || !engine) apply();
+  else ensureTrims().then(apply).catch(function () { setTrimOptions([]); });
+}
 function populateYears() {
   const sel = document.getElementById('year');
+  // Newest year first: a year list is numeric, and the recent cars are the ones people look up.
   for (let i = new Date().getFullYear(); i >= 1980; i--) { const o=document.createElement('option'); o.textContent=i; sel.appendChild(o); }
 }
 function onYearChange() {
-  document.getElementById('make').innerHTML = '<option value="">Select</option>';
-  Object.keys(vehicleData).sort().forEach(m => { const o=document.createElement('option'); o.textContent=m; document.getElementById('make').appendChild(o); });
+  fillSelect(document.getElementById('make'), askSort(Object.keys(vehicleData)));
 }
 function populateMakes() {
   const sel = document.getElementById('make');
-  Object.keys(vehicleData).sort().forEach(m => { const o=document.createElement('option'); o.textContent=m; sel.appendChild(o); });
+  const names = askSort(Object.keys(vehicleData));
+  names.forEach(function (name) {
+    const o = document.createElement('option');
+    o.value = name;
+    o.textContent = name;
+    sel.appendChild(o);
+  });
 }
 function onMakeChange() {
   const make = document.getElementById('make').value;
-  const modelSel = document.getElementById('model');
-  modelSel.innerHTML = '<option value="">Select</option>';
-  if (vehicleData[make]) Object.keys(vehicleData[make]).forEach(m => { const o=document.createElement('option'); o.textContent=m; modelSel.appendChild(o); });
-  // fuel removed
-  document.getElementById('engine').innerHTML = '<option value="">Select</option>'; document.getElementById('trim').innerHTML = '<option value="">Select</option>';
-  document.getElementById('trim').innerHTML = '<option value="">Select</option>';
+  fillSelect(document.getElementById('model'), modelsFor(make));
+  fillSelect(document.getElementById('fuel'), []);
+  fillSelect(document.getElementById('engine'), []);
+  setTrimOptions([]);
 }
 function onFuelChange() {
   const make = document.getElementById('make').value;
   const model = document.getElementById('model').value;
   const fuel = document.getElementById('fuel').value;
+  const sizes = enginesFor(make, model, fuel);
   const engSel = document.getElementById('engine');
-  engSel.innerHTML = '<option value="">Select</option>';
-  // Only engines for the selected fuel — no mixing
-  if (vehicleData[make] && vehicleData[make][model] && vehicleData[make][model][fuel]) {
-    vehicleData[make][model][fuel].forEach(e => { const o = document.createElement('option'); o.textContent = e + 'L'; engSel.appendChild(o); });
-  }
-  // Clear trim until engine is chosen if desired, or keep model trims
-  const trimSel = document.getElementById('trim');
-  trimSel.innerHTML = '<option value="">Select</option>';
-  const modelTrims = specificTrims[make] && specificTrims[make][model];
-  let trims = ["SE","Sport","Base"];
-  if (Array.isArray(modelTrims)) {
-    // Filter existing trims by fuel keywords without changing the data
-    if (fuel === "Diesel") trims = modelTrims.filter(t => /d$|TDI|CRDi|TDCi|CDTi|BlueHDi|dCi|Skyactiv-D/i.test(t) || !/i$|TFSI|TSI|EcoBoost|VTEC|PureTech|TCe/i.test(t));
-    else if (fuel === "Petrol") trims = modelTrims.filter(t => /i$|TFSI|TSI|EcoBoost|VTEC|PureTech|TCe|GTI|R$/i.test(t) || !/d$|TDI|CRDi|TDCi|CDTi|BlueHDi|dCi/i.test(t));
-    else trims = modelTrims;
-    if (trims.length === 0) trims = modelTrims;
-  }
-  trims.forEach(t => { const o = document.createElement('option'); o.textContent = t; trimSel.appendChild(o); });
+  fillSelect(engSel, sizes.map(function (size) { return { value: size, label: engineLabel(size) }; }), sizes.length ? 'Select' : 'Not listed');
+  if (engSel.options.length === 2) engSel.selectedIndex = 1;
+  refreshTrims();
 }
 function onEngineChange() {
-  const make = document.getElementById('make').value;
-  const model = document.getElementById('model').value;
-  const fuel = document.getElementById('fuel').value;
-  const trimSel = document.getElementById('trim');
-  trimSel.innerHTML = '<option value="">Select</option>';
-  const modelTrims = specificTrims[make] && specificTrims[make][model];
-  let trims = ["SE","Sport","Base"];
-  if (Array.isArray(modelTrims)) {
-    // Filter existing trims by fuel keywords without changing the data
-    if (fuel === "Diesel") trims = modelTrims.filter(t => /d$|TDI|CRDi|TDCi|CDTi|BlueHDi|dCi|Skyactiv-D/i.test(t) || !/i$|TFSI|TSI|EcoBoost|VTEC|PureTech|TCe/i.test(t));
-    else if (fuel === "Petrol") trims = modelTrims.filter(t => /i$|TFSI|TSI|EcoBoost|VTEC|PureTech|TCe|GTI|R$/i.test(t) || !/d$|TDI|CRDi|TDCi|CDTi|BlueHDi|dCi/i.test(t));
-    else trims = modelTrims;
-    if (trims.length === 0) trims = modelTrims;
-  }
-  trims.forEach(t => { const o = document.createElement('option'); o.textContent = t; trimSel.appendChild(o); });
+  refreshTrims();
 }
 function onModelChange() {
   const make = document.getElementById('make').value;
   const model = document.getElementById('model').value;
   const fuelSel = document.getElementById('fuel');
-  fuelSel.innerHTML = '<option value="">Select</option>';
-  if (vehicleData[make] && vehicleData[make][model]) {
-    Object.keys(vehicleData[make][model]).forEach(f => { const o = document.createElement('option'); o.textContent = f; fuelSel.appendChild(o); });
-  }
-  const fuel = fuelSel.value; // fixed: was an undefined variable
-  document.getElementById('engine').innerHTML = '<option value="">Select</option>'; document.getElementById('trim').innerHTML = '<option value="">Select</option>';
-  const trimSel = document.getElementById('trim');
-  trimSel.innerHTML = '<option value="">Select</option>';
-  const modelTrims = specificTrims[make] && specificTrims[make][model];
-  let trims = ["SE","Sport","Base"];
-  if (Array.isArray(modelTrims)) {
-    // Filter existing trims by fuel keywords without changing the data
-    if (fuel === "Diesel") trims = modelTrims.filter(t => /d$|TDI|CRDi|TDCi|CDTi|BlueHDi|dCi|Skyactiv-D/i.test(t) || !/i$|TFSI|TSI|EcoBoost|VTEC|PureTech|TCe/i.test(t));
-    else if (fuel === "Petrol") trims = modelTrims.filter(t => /i$|TFSI|TSI|EcoBoost|VTEC|PureTech|TCe|GTI|R$/i.test(t) || !/d$|TDI|CRDi|TDCi|CDTi|BlueHDi|dCi/i.test(t));
-    else trims = modelTrims;
-    if (trims.length === 0) trims = modelTrims;
-  }
-  trims.forEach(t => { const o = document.createElement('option'); o.textContent = t; trimSel.appendChild(o); });
-  if (fuelSel.options.length === 2) { fuelSel.selectedIndex = 1; onFuelChange(); } // single fuel: preselect
+  fillSelect(fuelSel, fuelsFor(make, model));
+  fillSelect(document.getElementById('engine'), []);
+  setTrimOptions([]);
+  if (fuelSel.options.length === 2) { fuelSel.selectedIndex = 1; onFuelChange(); }
 }
 
 
@@ -360,10 +444,12 @@ function confirmManual() {
   if (!make || !model) { askStatus('error', 'Pick a make and a model first.'); return; }
   askStatus('', '');
   const year = document.getElementById('year').value;
-  const trim = document.getElementById('trim').value;
+  const trimPick = document.getElementById('trim-pick');
+  const trim = trimPick && !trimPick.hidden ? document.getElementById('trim').value : '';
   const fuel = document.getElementById('fuel').value;
-  const extra = [fuel, document.getElementById('engine').value, trim].filter(Boolean).join(' · ');
-  window.daVehicle = { make: make, model: model, fuel: fuel, source: 'manual' };
+  const engine = document.getElementById('engine').value;
+  const extra = [fuel, engine ? engineLabel(engine) : '', trim].filter(Boolean).join(' · ');
+  window.daVehicle = lookupVehicle(make, model, fuel);
   showVehicle((make + ' ' + model + ' ' + year).replace(/\s+/g, ' ').trim(), extra);
   const sec = document.getElementById('vehicle-section');
   if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -657,7 +743,7 @@ function daRank(cands, problem, cats) {
     if (isRecall) s -= 10;
     scored.push([s, e]);
   }
-  scored.sort((a, b) => b[0] - a[0] || String(a[1].title).localeCompare(String(b[1].title)));
+  scored.sort((a, b) => b[0] - a[0] || askCmp(a[1].title, b[1].title));
   const res = []; let recalls = 0;
   for (const [s, e] of scored) { const r = e.recall || /^Recall:/.test(e.title || ''); if (r && ++recalls > 2) continue; res.push(e); if (res.length >= 8) break; }
   return res;
@@ -677,7 +763,7 @@ function daRender(causes, info) {
     out.classList.remove('hidden');
     return;
   }
-  const cats = (info.cats || []).map(c => DA_CAT_LABEL[c] || c);
+  const cats = askSort((info.cats || []).map(c => DA_CAT_LABEL[c] || c));
   const L = DA_SAFETY ? DA_SAFETY.labels : {};
   const safetyCount = causes.filter(c => c && (c.safety || askSafety(c))).length;
   let html = '';
@@ -936,7 +1022,10 @@ function showHistory() {
     el.innerHTML = '<div class="empty"><p class="empty-title">Nothing saved on this device yet.</p><p>When you ask about a fault, the last few stay here, in this browser only.</p></div>';
     return;
   }
-  el.innerHTML = history.map(h => {
+  const ordered = history.slice().sort(function (a, b) {
+    return askCmp(a && a.vehicle, b && b.vehicle) || askCmp(a && a.problem, b && b.problem);
+  });
+  el.innerHTML = ordered.map(h => {
     let when = '';
     if (h.time) {
       const dt = new Date(h.time);
