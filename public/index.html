@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Ask Toby — what’s wrong with the car?</title>
 <meta name="description" content="Ask Toby is a friendly UK car fault guide. Look up a registration, pick a make and model, or check an OBD code for likely faults and garage or DIY cost ranges." />
-<meta name="theme-color" content="#1a2332" />
+<meta name="theme-color" content="#121418" />
 <meta property="og:title" content="Ask Toby" />
 <meta property="og:description" content="A mate who knows cars. Likely faults, with garage and DIY cost ranges. Guidance only, not a professional diagnosis." />
 <meta property="og:image" content="/logo-og.png" />
@@ -901,14 +901,13 @@ function daRender(causes, info) {
     html += '<article class="fault' + (kind ? ' is-safety' : '') + (i === 0 ? ' is-top' : '') + '">'
       + '<div class="fault-top"><span class="rank">' + (i + 1) + '</span>'
       + '<div class="fault-title"><h3>' + daShow(c.title) + '</h3><p class="fine">' + daShow(meta) + '</p></div>'
-      + '<p class="like"><span class="like-num">' + like + '%</span><span class="fine">match</span></p></div>'
-      + '<div class="bar" role="img" aria-label="' + like + ' percent match"><span style="width:' + like + '%"></span></div>'
+      + '<div class="gauge" style="--pct:' + like + '" role="img" aria-label="' + like + ' percent match"><span class="gauge-face"><span class="gauge-num">' + like + '%</span><span class="fine">match</span></span></div></div>'
       + (kind ? askSafetyHtml(kind) : '')
       + (c.applies ? '<p class="applies">' + daShow(c.applies) + '</p>' : '')
       + '<p class="fix">' + daShow(c.fix) + '</p>'
       + '<div class="costs"><div><span>Garage</span><strong>' + daShow(c.cost || '—') + '</strong></div>'
       + '<div><span>DIY</span><strong>' + (kind ? 'Not a DIY job' : daShow(c.diy || '—')) + '</strong></div></div>'
-      + '<p class="fine">Difficulty: ' + daShow(DA_DIFF[diff] || '') + (c.difficulty ? '' : ' (estimated)') + '</p>'
+      + '<p class="fine"><span class="diff-meter" aria-hidden="true">' + [1, 2, 3, 4, 5].map(function (n) { return '<i' + (n <= diff ? ' class="on"' : '') + '></i>'; }).join('') + '</span> Difficulty: ' + daShow(DA_DIFF[diff] || '') + (c.difficulty ? '' : ' (estimated)') + '</p>'
       + (src && c.type !== 'general' ? '<p class="fine">Source: ' + src + '</p>' : '')
       + '</article>';
   });
