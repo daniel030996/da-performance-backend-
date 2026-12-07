@@ -4,7 +4,7 @@ Friendly UK car fault guide. Look up a registration (DVLA), pick a make and mode
 
 This is **guidance only, not professional advice**.
 
-The live site is the Render web service `da-performance-dvla-api` (https://da-performance-dvla-api.onrender.com/), deploying this branch (`dvla-api`). The service name, environment variable names, API routes, Redis keys and `public/data/` paths are unchanged so the running deploy keeps working.
+The live site is the Render web service `da-performance-dvla-api` (https://da-performance-dvla-api.onrender.com/), deploying the `dvla-api` branch. The service name, environment variable names, API routes, Redis keys and `public/data/` paths stay as they are so the running deploy keeps working.
 
 | Route | Purpose |
 |---|---|
@@ -12,19 +12,20 @@ The live site is the Render web service `da-performance-dvla-api` (https://da-pe
 | `GET /privacy` | Redirects to the privacy policy |
 | `GET /log.js` | Anonymous search logging used by the page |
 | `GET /health` | `{"ok":true}` |
-| `POST /api/vehicle` | `{registration}` → DVLA Vehicle Enquiry (make, year, fuel, engine size, colour). DVLA does not return model, BHP or ECU. |
+| `GET /api/site-hash` | `{sha256, bytes}` of `public/index.html` |
+| `POST /api/vehicle` | `{registration}` → DVLA Vehicle Enquiry (make, year, fuel, engine size, colour). DVLA does not return the model, BHP or ECU. |
 | `POST /api/log` | Anonymous search log `{type, make, model, query, matchedFault}`. Registrations, emails and phone numbers are stripped. Plate lookups store no query text. |
 | `GET /api/log?since=<id>&limit=1000` | Read log entries. Needs `Authorization: Bearer $LOG_READ_TOKEN` |
-| `POST /api/log-fault` | Append a fault entry (not used by the pages) |
-| `GET /api/fault-log` | Last 100 fault-log entries (`?limit=N`, max 10,000) |
+| `POST /api/log-fault` | Append a fault entry `{description, make, model, year, fuel, engine, timestamp}` (legacy `{vehicle, problem, time}` still accepted). Not used by the pages. |
+| `GET /api/fault-log?limit=100` | Last logged faults. Needs `Authorization: Bearer $LOG_READ_TOKEN` |
 | `GET /data/…` | Fault JSON used by the page |
 
 ## Environment variables (set on the host, never committed)
 
 - `DVLA_API_KEY` (required — the process exits if it is missing), `DVLA_API_URL` (optional)
 - `REDIS_URL` — Key Value URL for the search log and fault log. If unset, memory / a local file is used and entries are lost on restart.
-- `LOG_READ_TOKEN` — bearer token for `GET /api/log`
-- `ALLOWED_ORIGINS` (optional) — comma-separated extra sites allowed to call the API
+- `LOG_READ_TOKEN` — bearer token for `GET /api/log` and `GET /api/fault-log`
+- `ALLOWED_ORIGINS` — comma-separated browser origins allowed to call the API (for example `https://da-performance-dvla-api.onrender.com`). Requests with no Origin, such as curl, are still allowed.
 - `PORT` — set by the host
 
 Redis keys stay `da:search-log` and `da:fault-log`.
@@ -38,4 +39,4 @@ DVLA_API_KEY=local npm start
 
 Open http://localhost:3000 . A dummy key is enough to view the site and use make/model or OBD. A real DVLA key is required for a live registration lookup.
 
-`public/index.html` is the site. Edit it in this repo. It is no longer produced by an external build script.
+`public/index.html` is the site. Edit it in this repo.
