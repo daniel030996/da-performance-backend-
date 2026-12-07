@@ -553,6 +553,76 @@ a { color: #ffe14a; }
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
+@media (hover: hover) {
+  .btn:hover { filter: brightness(1.06); }
+  .mode-tab:hover { border-color: var(--hazard); }
+}
+
+.btn:active { transform: translateY(1px); }
+
+#obd-code {
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.35rem;
+  text-align: center;
+  border: 2px solid var(--hazard);
+}
+
+#obd-code::placeholder { letter-spacing: 0.08em; }
+
+.results-col .status { margin-top: 12px; }
+
+.safety.urgent { font-size: 1.02rem; }
+
+.vehicle h2, .fault-title h3, .summary h2, .obd-card h3 {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .header-inner, .wrap, .site-footer .wrap {
+    width: min(1040px, calc(100% - 20px));
+  }
+
+  .panel h1 { font-size: 1.7rem; }
+
+  .mode-tab {
+    flex: 1 1 30%;
+    padding: 8px 8px;
+    text-align: center;
+  }
+
+  .pick {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    min-height: 0;
+    padding: 10px 12px;
+  }
+
+  .pick select {
+    width: 100%;
+    max-width: none;
+    text-align: left;
+  }
+
+  .fault-top {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .costs { grid-template-columns: 1fr; }
+
+  .costs strong {
+    overflow-wrap: anywhere;
+    font-size: 1.05rem;
+  }
+
+  .finder { position: static; }
+}
+
 @media (min-width: 880px) {
   .layout {
     grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
@@ -568,4 +638,6 @@ a { color: #ffe14a; }
     animation: none !important;
     transition: none !important;
   }
+
+  html { scroll-behavior: auto; }
 }

@@ -4,7 +4,8 @@
 // - GET  /api/log     : read log entries (requires LOG_READ_TOKEN bearer token)
 // - POST /api/log-fault : append a fault entry (Redis list da:fault-log, last 10,000; JSON file fallback)
 // - GET  /api/fault-log : last 100 faults (?limit=N, max 10,000); requires LOG_READ_TOKEN
-// - GET  /api/site-hash : sha256 and byte length of public/index.html (for lightweight live checks)
+// - GET  /api/site-hash : sha256 and byte length of the site shell and the assets
+//                        extracted from it (see siteHashFiles). Does not include public/data/.
 // - GET  /            : the Ask Toby site (public/index.html)
 // Redis key names (da:search-log, da:fault-log) are kept so existing log data is not orphaned.
 
@@ -29,27 +30,61 @@ const LOG_READ_TOKEN = process.env.LOG_READ_TOKEN || "";
 const REDIS_URL = process.env.REDIS_URL || "";
 const LOG_STREAM = "da:search-log";
 const LOG_MAX_ENTRIES = 50000;
-const INDEX_PATH = path.join(__dirname, "public", "index.html");
+const SITE_HASH_FILES = [
+  "public/index.html",
+  "public/app.js",
+  "public/styles.css",
+  "public/log.js",
+  "public/privacy.html",
+  "public/catalog.json",
+  "public/legacy-faults.json",
+  "public/safety.json",
+  "public/robots.txt",
+  "public/sitemap.xml",
+];
 
 if (!DVLA_API_KEY) {
   console.error("DVLA_API_KEY is not set. Add it in your host's environment settings.");
   process.exit(1);
 }
 
+function siteHashFiles() {
+  const obdDir = path.join(__dirname, "public", "obd");
+  const shards = fs
+    .readdirSync(obdDir)
+    .filter((name) => name.endsWith(".json"))
+    .sort()
+    .map((name) => "public/obd/" + name);
+  return SITE_HASH_FILES.concat(shards);
+}
+
+let siteHashCache = null;
 function siteHash() {
+  if (siteHashCache) return siteHashCache;
   try {
-    const buf = fs.readFileSync(INDEX_PATH);
-    return { sha256: crypto.createHash("sha256").update(buf).digest("hex"), bytes: buf.length };
-  } catch (_) {
+    const files = siteHashFiles();
+    const hash = crypto.createHash("sha256");
+    let bytes = 0;
+    for (const rel of files) {
+      const buf = fs.readFileSync(path.join(__dirname, rel));
+      hash.update(rel + "\n");
+      hash.update(buf);
+      hash.update("\n");
+      bytes += buf.length;
+    }
+    siteHashCache = { sha256: hash.digest("hex"), bytes, files };
+    return siteHashCache;
+  } catch (err) {
+    console.error("site-hash failed", err.message);
     return null;
   }
 }
 
 // ---------------------------------------------------------------------------
 // Security headers
-// CSP is present but permissive: the site has a large inline script, a <style>
-// tag, onclick/onchange handlers, and the Tailwind CDN (which needs unsafe-eval).
-// A strict nonce/hash CSP would break the page.
+// CSP allows this origin, inline handlers (onclick/onchange) and the JSON-LD block.
+// Fault and OBD data are fetched from this origin. 'unsafe-inline' stays so those
+// handlers and the structured-data script keep working.
 // ---------------------------------------------------------------------------
 app.use(
   helmet({
@@ -86,6 +121,8 @@ const allowedOrigins = (process.env.ALLOWED_ORIGINS || "")
   .map((s) => s.trim())
   .filter(Boolean);
 
+app.use(compression({ threshold: 1024 }));
+
 app.use(
   cors((req, callback) => {
     const origin = req.header("Origin");
@@ -102,7 +139,6 @@ app.use(
 const DATA_MAX_AGE = parseInt(process.env.DATA_MAX_AGE || "300", 10);
 app.use(
   "/data",
-  compression({ threshold: 1024 }),
   express.static(path.join(__dirname, "public", "data"), {
     etag: true,
     lastModified: true,
@@ -127,8 +163,19 @@ app.use(
     etag: true,
     lastModified: true,
     setHeaders(res, filePath) {
-      if (filePath.endsWith(".html") || filePath.endsWith("log.js")) {
+      const rel = filePath.split(path.sep).join("/");
+      if (
+        rel.endsWith(".html") ||
+        rel.endsWith("/log.js") ||
+        rel.endsWith("/app.js") ||
+        rel.endsWith("/robots.txt") ||
+        rel.endsWith("/sitemap.xml")
+      ) {
         res.setHeader("Cache-Control", "no-cache");
+      } else if (/\/obd\/[^/]+\.json$/.test(rel) || /\/(catalog|legacy-faults|safety)\.json$/.test(rel)) {
+        res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+      } else if (/\.(css|woff2|svg|png|webmanifest)$/.test(rel)) {
+        res.setHeader("Cache-Control", "public, max-age=604800");
       }
     },
   })
@@ -304,9 +351,9 @@ async function rateLimited(ip, bucket, limit, ttlSec) {
 }
 
 async function limitVehicle(ip) {
-  if (await rateLimited(ip, "vehicle-min", 10, 60)) return true;
-  if (await rateLimited(ip, "vehicle-day", 100, 86400)) return true;
-  return false;
+  if (await rateLimited(ip, "vehicle-min", 10, 60)) return "minute";
+  if (await rateLimited(ip, "vehicle-day", 100, 86400)) return "day";
+  return "";
 }
 
 // ---------------------------------------------------------------------------
@@ -336,7 +383,11 @@ function isValidUkPlate(registration) {
 
 app.post("/api/vehicle", express.json({ limit: "10kb" }), async (req, res) => {
   const ip = clientIp(req);
-  if (await limitVehicle(ip)) return res.status(429).json({ error: "Too many requests" });
+  const limited = await limitVehicle(ip);
+  if (limited) {
+    res.set("Retry-After", limited === "day" ? "86400" : "60");
+    return res.status(429).json({ error: "Too many requests", limit: limited });
+  }
 
   const raw = (req.body && req.body.registration) || "";
   const registration = String(raw).replace(/\s+/g, "").toUpperCase();
@@ -717,7 +768,8 @@ app.get("/api/fault-log", async (req, res) => {
 });
 
 app.get("/privacy", (_req, res) => {
-  res.redirect(301, "/privacy.html");
+  res.set("Cache-Control", "no-cache");
+  res.sendFile(path.join(__dirname, "public", "privacy.html"));
 });
 
 // JSON errors for oversized / malformed bodies; never expose stack traces.
@@ -734,4 +786,4 @@ app.use((err, _req, res, next) => {
   return res.status(status && status >= 400 && status < 600 ? status : 500).json({ error: "Server error" });
 });
 
-app.listen(PORT, () => console.log(`Ask Toby listening on ${PORT}`));
+app.listen(PORT, "0.0.0.0", () => console.log(`Ask Toby listening on ${PORT}`));
