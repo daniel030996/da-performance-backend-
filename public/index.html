@@ -323,7 +323,7 @@ function askApi(path) {
   const host = location.hostname;
   // Relative on this site and on a local run. The live hostname stays so a copy of the
   // page on another domain can still reach the deployed lookup. Do not rename that host.
-  if (!host || host === 'localhost' || host === '127.0.0.1' || host === 'da-performance-dvla-api.onrender.com') return path;
+  if (!host || host === 'localhost' || host === '127.0.0.1' || host === 'da-performance-dvla-api.onrender.com' || host === 'asktoby.co.uk' || host === 'www.asktoby.co.uk') return path;
   return 'https://da-performance-dvla-api.onrender.com' + path;
 }
 function askEsc(s) {

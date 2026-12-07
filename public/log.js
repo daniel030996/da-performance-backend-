@@ -9,9 +9,9 @@
   'use strict';
   var API_HOST = 'da-performance-dvla-api.onrender.com';
   var host = location.hostname;
-  // Same-origin on the live host and on a local run. Other sites still post to the
-  // deployed host; that hostname is the Render service and is left as-is.
-  var sameOrigin = host === API_HOST || host === 'localhost' || host === '127.0.0.1';
+  // Same-origin on the live host, asktoby.co.uk, and a local run. Other sites still post
+  // to the deployed host; that hostname is the Render service and is left as-is.
+  var sameOrigin = host === API_HOST || host === 'localhost' || host === '127.0.0.1' || host === 'asktoby.co.uk' || host === 'www.asktoby.co.uk';
   var ENDPOINT = window.DA_LOG_ENDPOINT ||
     (sameOrigin ? '/api/log' : 'https://' + API_HOST + '/api/log');
 
