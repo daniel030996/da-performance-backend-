@@ -245,6 +245,54 @@
       "title": "Skoda Fabia Hatch UK price list, 19 October 2024",
       "url": "https://www.skoda.co.uk/_doc/d2106e44-71ea-4315-bac7-2c56602aef7a",
       "note": "SE Edition is the 1.0. SE L Edition, Design Edition and Monte Carlo Edition are listed on the 1.0 TSI, and SE L, Design and Monte Carlo are also on the 1.5 TSI. The catalog had no engine sizes for the Fabia."
+    },
+    {
+      "id": "seat-leon-2024",
+      "title": "SEAT Leon UK price list, January 2024",
+      "url": "https://www.barlowmotors.co.uk/include/offers/05-01-2024/leon.pdf",
+      "note": "SE and SE Dynamic are the 1.0 TSI. FR and FR Sport add the 1.5 TSI and the 1.4 e-HYBRID. This list does not show a diesel or a 2.0 petrol."
+    },
+    {
+      "id": "dacia-sandero-2024",
+      "title": "Dacia Sandero UK price guide, 2024",
+      "url": "https://autocatalogarchive.com/wp-content/uploads/2024/02/Dacia-Sandero-2024-UK.pdf",
+      "note": "Essential and Expression are listed on the TCe 90. The technical table gives that engine as 999cc."
+    },
+    {
+      "id": "vauxhall-mokka-2024",
+      "title": "Vauxhall Mokka price and specification guide, 17 January 2024",
+      "url": "https://www.vauxhall.co.uk/content/dam/vauxhall/Home/PDFs/Cars/new-mokka/price-guides/Mokka_PSG_17_January_2024_Library.pdf",
+      "note": "Design, GS and Ultimate are listed on the 1.2 petrol and on Electric. The catalog 1.6 diesel is not in this guide."
+    },
+    {
+      "id": "hyundai-kona-2023",
+      "title": "Hyundai Kona UK prices, 14 April 2023",
+      "url": "https://www.hyundai.news/newsroom/dam/uk/press-kits/20230801_kona_hybrid_n_line/hundai-kona-price-and-spec-brochure-0723.pdf",
+      "note": "Advance, N Line, N Line S and Ultimate are on the 1.0 petrol. N Line S and Ultimate are also on the 1.6 petrol. All four grades are on the 1.6 hybrid."
+    },
+    {
+      "id": "kia-ceed-2024",
+      "title": "2024 Kia Ceed review, Car Enthusiast, 5 August 2024",
+      "url": "https://www.carenthusiast.com/reviews/article/13722/-/2024-Kia-Ceed/Driven%3A+Ceed+GT-Line+1.5+T-GDi.html",
+      "note": "The tested GT-Line is the 1.5 T-GDi. The review names 2 as the entry grade and GT-Line S as the top grade of the same 2024 range. The catalog 1.0 and 1.4 petrol are not the engine in this review."
+    },
+    {
+      "id": "nissan-leaf",
+      "title": "Nissan Leaf UK price list",
+      "url": "https://bluesky-cogcms.cdn.imgeng.in/media/uhndnhit/nissan_leaf_uk.pdf",
+      "note": "Acenta, N-Connecta and Tekna are the grades. e+ is the larger battery on N-Connecta and Tekna, not a separate trim name."
+    },
+    {
+      "id": "renault-clio-my25",
+      "title": "Renault UK range price guide, 16 May 2024",
+      "url": "https://device.report/m/61ea082aa8ed743fc260d0217f7f4d714e21f5940a954e7c39e2fe99b4ac9cbf.pdf",
+      "note": "evolution, techno and esprit Alpine are listed on the TCe 90 petrol. Renault's Sandero sheet of the same period gives the TCe 90 as 999cc, so these grades are stored on the 1.0. The hybrid rows do not state a capacity."
+    },
+    {
+      "id": "peugeot-3008-2024",
+      "title": "Peugeot 3008 UK price list, 1 April 2024",
+      "url": "https://www.peugeot.co.uk/content/dam/peugeot/uk/b2c/buy/price-and-spec-guides/pdfs/3008-suv-price-spec-guide.pdf",
+      "note": "Active, Allure and GT are listed on the 1.2 PureTech and the 1.5 BlueHDi. Plug-in rows in this stock list do not state a capacity, so they are not stored."
     }
   ],
   "engines": {
@@ -260,12 +308,22 @@
         "Hybrid": [
           "1.6"
         ]
+      },
+      "Kona": {
+        "Hybrid": [
+          "1.6"
+        ]
       }
     },
     "Kia": {
       "Sportage": {
         "Hybrid": [
           "1.6"
+        ]
+      },
+      "Ceed": {
+        "Petrol": [
+          "1.5"
         ]
       }
     },
@@ -298,6 +356,11 @@
         "Hybrid": [
           "1.2"
         ],
+        "Electric": [
+          "Electric"
+        ]
+      },
+      "Mokka": {
         "Electric": [
           "Electric"
         ]
@@ -393,6 +456,13 @@
         "Petrol": [
           "1.0",
           "1.5"
+        ]
+      }
+    },
+    "Seat": {
+      "Leon": {
+        "Hybrid": [
+          "1.4"
         ]
       }
     }
@@ -752,6 +822,28 @@
             "SE Connect"
           ]
         }
+      },
+      "Kona": {
+        "Petrol": {
+          "1.0": [
+            "Advance",
+            "N Line",
+            "N Line S",
+            "Ultimate"
+          ],
+          "1.6": [
+            "N Line S",
+            "Ultimate"
+          ]
+        },
+        "Hybrid": {
+          "1.6": [
+            "Advance",
+            "N Line",
+            "N Line S",
+            "Ultimate"
+          ]
+        }
       }
     },
     "Kia": {
@@ -809,6 +901,15 @@
             "GT-Line S"
           ]
         }
+      },
+      "Ceed": {
+        "Petrol": {
+          "1.5": [
+            "2",
+            "GT-Line",
+            "GT-Line S"
+          ]
+        }
       }
     },
     "Nissan": {
@@ -841,6 +942,15 @@
             "N-Design",
             "Tekna",
             "Tekna+"
+          ]
+        }
+      },
+      "Leaf": {
+        "Electric": {
+          "Electric": [
+            "Acenta",
+            "N-Connecta",
+            "Tekna"
           ]
         }
       }
@@ -952,6 +1062,22 @@
             "SRi",
             "SRi Nav",
             "Tech Line"
+          ]
+        }
+      },
+      "Mokka": {
+        "Petrol": {
+          "1.2": [
+            "Design",
+            "GS",
+            "Ultimate"
+          ]
+        },
+        "Electric": {
+          "Electric": [
+            "Design",
+            "GS",
+            "Ultimate"
           ]
         }
       }
@@ -1125,6 +1251,22 @@
             "GT"
           ]
         }
+      },
+      "3008": {
+        "Petrol": {
+          "1.2": [
+            "Active",
+            "Allure",
+            "GT"
+          ]
+        },
+        "Diesel": {
+          "1.5": [
+            "Active",
+            "Allure",
+            "GT"
+          ]
+        }
       }
     },
     "Skoda": {
@@ -1192,6 +1334,49 @@
             "Core",
             "Plus",
             "Ultimate"
+          ]
+        }
+      }
+    },
+    "Dacia": {
+      "Sandero": {
+        "Petrol": {
+          "1.0": [
+            "Essential",
+            "Expression"
+          ]
+        }
+      }
+    },
+    "Renault": {
+      "Clio": {
+        "Petrol": {
+          "1.0": [
+            "esprit Alpine",
+            "evolution",
+            "techno"
+          ]
+        }
+      }
+    },
+    "Seat": {
+      "Leon": {
+        "Petrol": {
+          "1.0": [
+            "FR",
+            "FR Sport",
+            "SE",
+            "SE Dynamic"
+          ],
+          "1.5": [
+            "FR",
+            "FR Sport"
+          ]
+        },
+        "Hybrid": {
+          "1.4": [
+            "FR",
+            "FR Sport"
           ]
         }
       }
