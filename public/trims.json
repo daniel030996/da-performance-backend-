@@ -149,6 +149,54 @@
       "title": "Toyota C-HR UK brochure, September 2024",
       "url": "https://www.toyota.co.uk/content/dam/toyota/nmsc/united-kingdom/brochure-archive/c-hr/c-hr-september-24.pdf",
       "note": "Brochure grades are Icon, Design, Excel and GR Sport, with a 1.8 hybrid and a 2.0 hybrid. Top Gear says Icon, Design and Excel are 1.8 only, and GR Sport and Premiere Edition are 2.0 only."
+    },
+    {
+      "id": "skoda-octavia-2024",
+      "title": "Skoda Octavia UK price list, 18 October 2024",
+      "url": "https://www.skoda.co.uk/_doc/fd37e1c9-7dee-4fa3-9afa-d97a229661e8",
+      "note": "SE Technology, SE L and SportLine are listed on the 1.5 petrol and the 2.0 diesel. vRS is the 2.0 TSI only. The facelift has no 1.0."
+    },
+    {
+      "id": "peugeot-208-2023",
+      "title": "New Peugeot 208 and E-208 open for orders, 19 October 2023",
+      "url": "https://www.media.stellantis.com/uk-en/peugeot/press/new-peugeot-208-e-208-open-for-orders",
+      "note": "Active, Allure and GT are on PureTech petrol and on Electric, and E-Style is electric only. The April 2023 UK price list names those PureTech engines as 1.2. The facelift price table does not list a diesel."
+    },
+    {
+      "id": "peugeot-2008-2024",
+      "title": "Peugeot 2008 hybrid orders, 6 March 2024",
+      "url": "https://www.media.stellantis.com/uk-en/peugeot/press/peugeot-opens-orders-for-new-2008-hybrid-and-adds-new-powertrain-option-to-the-e-2008-for-the-2024-model-year",
+      "note": "Active, Allure and GT are listed on the 1.2 PureTech, the 1.2 hybrid and Electric. The press release does not list a diesel."
+    },
+    {
+      "id": "bmw-x1-u11",
+      "title": "BMW X1 specifications, Carwow",
+      "url": "https://www.carwow.co.uk/bmw/x1/specifications",
+      "note": "Sport, xLine and M Sport are each listed with a 1.5 petrol, a 2.0 diesel and a 1.5 hybrid. xLine and M Sport are also listed with a 2.0 petrol. Auto Express records the sDrive20i M Sport and xLine at 1,998cc."
+    },
+    {
+      "id": "audi-a1-gb",
+      "title": "Audi A1 prices and specs, Carbuyer",
+      "url": "https://www.carbuyer.co.uk/audi/a1/prices-specs",
+      "note": "Sport and S line are listed on the 30 TFSI. The 30 TFSI 110 is the 1.0. The catalog 1.4 is not named in this list."
+    },
+    {
+      "id": "hyundai-i10-ac3",
+      "title": "Hyundai i10 UK brochure",
+      "url": "https://xr793.com/wp-content/uploads/2022/09/2021-Hyundai-i10-UK.pdf",
+      "note": "UK grades are SE, SE Connect, Premium and N Line. N Line is specified with the 1.0 T-GDi. The other three grades are the non-N Line trims in the same brochure and are stored on the 1.0. The 1.2 is not given a grade in this brochure."
+    },
+    {
+      "id": "kia-picanto-2024",
+      "title": "New Kia Picanto UK pricing, 1 May 2024",
+      "url": "https://www.kiapressoffice.com/releases/1712",
+      "note": "Grades are 2, GT-Line, 3 and GT-Line S. The 1.0 is on 2, GT-Line and 3. The 1.2 is exclusive to GT-Line S."
+    },
+    {
+      "id": "ford-kuga-2025",
+      "title": "Ford Kuga UK price list, 11 September 2026",
+      "url": "https://www.ford.co.uk/content/dam/guxeu/uk/documents/price-list/cars/PL-All_New_Kuga.pdf",
+      "note": "Titanium, ST-Line and ST-Line X are on the 1.5 EcoBoost. ST-Line, ST-Line X, Active and ST-Line X Black Package are on the 2.5 hybrid. This list has no diesel."
     }
   ],
   "engines": {
@@ -250,6 +298,35 @@
           "1.5"
         ]
       }
+    },
+    "BMW": {
+      "X1": {
+        "Hybrid": [
+          "1.5"
+        ]
+      }
+    },
+    "Ford": {
+      "Kuga": {
+        "Hybrid": [
+          "2.5"
+        ]
+      }
+    },
+    "Peugeot": {
+      "208": {
+        "Electric": [
+          "Electric"
+        ]
+      },
+      "2008": {
+        "Hybrid": [
+          "1.2"
+        ],
+        "Electric": [
+          "Electric"
+        ]
+      }
     }
   },
   "trims": {
@@ -313,6 +390,33 @@
             "M Sport Pro",
             "SE",
             "Sport"
+          ]
+        }
+      },
+      "X1": {
+        "Petrol": {
+          "1.5": [
+            "M Sport",
+            "Sport",
+            "xLine"
+          ],
+          "2.0": [
+            "M Sport",
+            "xLine"
+          ]
+        },
+        "Diesel": {
+          "2.0": [
+            "M Sport",
+            "Sport",
+            "xLine"
+          ]
+        },
+        "Hybrid": {
+          "1.5": [
+            "M Sport",
+            "Sport",
+            "xLine"
           ]
         }
       }
@@ -388,6 +492,23 @@
           ],
           "1.5": [
             "ST"
+          ]
+        }
+      },
+      "Kuga": {
+        "Petrol": {
+          "1.5": [
+            "ST-Line",
+            "ST-Line X",
+            "Titanium"
+          ]
+        },
+        "Hybrid": {
+          "2.5": [
+            "Active",
+            "ST-Line",
+            "ST-Line X",
+            "ST-Line X Black Package"
           ]
         }
       }
@@ -536,6 +657,16 @@
             "Premium"
           ]
         }
+      },
+      "i10": {
+        "Petrol": {
+          "1.0": [
+            "N Line",
+            "Premium",
+            "SE",
+            "SE Connect"
+          ]
+        }
       }
     },
     "Kia": {
@@ -579,6 +710,18 @@
             "2",
             "3",
             "4"
+          ]
+        }
+      },
+      "Picanto": {
+        "Petrol": {
+          "1.0": [
+            "2",
+            "3",
+            "GT-Line"
+          ],
+          "1.2": [
+            "GT-Line S"
           ]
         }
       }
@@ -730,6 +873,14 @@
             "Sport"
           ]
         }
+      },
+      "A1": {
+        "Petrol": {
+          "1.0": [
+            "S line",
+            "Sport"
+          ]
+        }
       }
     },
     "Land Rover": {
@@ -789,6 +940,69 @@
             "AMG Line Executive",
             "AMG Line Premium",
             "AMG Line Premium Plus"
+          ]
+        }
+      }
+    },
+    "Peugeot": {
+      "208": {
+        "Petrol": {
+          "1.2": [
+            "Active",
+            "Allure",
+            "GT"
+          ]
+        },
+        "Electric": {
+          "Electric": [
+            "Active",
+            "Allure",
+            "E-Style",
+            "GT"
+          ]
+        }
+      },
+      "2008": {
+        "Petrol": {
+          "1.2": [
+            "Active",
+            "Allure",
+            "GT"
+          ]
+        },
+        "Hybrid": {
+          "1.2": [
+            "Active",
+            "Allure",
+            "GT"
+          ]
+        },
+        "Electric": {
+          "Electric": [
+            "Active",
+            "Allure",
+            "GT"
+          ]
+        }
+      }
+    },
+    "Skoda": {
+      "Octavia": {
+        "Petrol": {
+          "1.5": [
+            "SE L",
+            "SE Technology",
+            "SportLine"
+          ],
+          "2.0": [
+            "vRS"
+          ]
+        },
+        "Diesel": {
+          "2.0": [
+            "SE L",
+            "SE Technology",
+            "SportLine"
           ]
         }
       }
