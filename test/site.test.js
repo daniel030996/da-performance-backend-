@@ -277,6 +277,66 @@ test("sorting is natural and trims follow the engine", () => {
   assert.equal(sandbox.engineLabel("Electric"), "Electric");
 });
 
+function trimNameProblem(name) {
+  if (typeof name !== "string") return "not a string";
+  const trimmed = name.trim();
+  if (!trimmed) return "empty";
+  if (trimmed.length > 30) return "over 30 characters";
+  if (/[.!?;:]/.test(trimmed)) return "sentence fragment";
+  const words = trimmed.split(/\s+/);
+  if (words.length >= 4 && /\b(was|were|which|available|featuring|includes|the|this|that|from|with)\b/i.test(trimmed)) {
+    return "sentence fragment";
+  }
+  // A digits-only code is a word made only of digits (51, 1234), not a single Kia grade digit and not a mixed name such as ST-2 or 128ti.
+  if (words.some((token) => /^\d{2,}$/.test(token))) return "digits-only code";
+  // Registration-code fragments are uppercase plate shapes. Mixed trim names keep a lowercase letter or a hyphen.
+  const compact = trimmed.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+  const plateFragment = /^[A-Z]{2}\d{2}[A-Z]{3}$/.test(compact) || /^[A-Z]{2}\d{2,3}$/.test(compact);
+  if (plateFragment && !/[a-z]/.test(trimmed) && !/-/.test(trimmed)) return "digits-only code";
+  return null;
+}
+
+test("trim names are real labels, not codes or sentence scraps", () => {
+  assert.equal(trimNameProblem("Titanium"), null);
+  assert.equal(trimNameProblem("ST-Line X"), null);
+  assert.equal(trimNameProblem("ST-2"), null);
+  assert.equal(trimNameProblem("128ti"), null);
+  assert.equal(trimNameProblem("M135i"), null);
+  assert.equal(trimNameProblem("2"), null);
+  assert.equal(trimNameProblem("YES"), null);
+  assert.ok(trimNameProblem("1234"));
+  assert.ok(trimNameProblem("51"));
+  assert.ok(trimNameProblem("AB12 CDE"));
+  assert.ok(trimNameProblem("BD51"));
+  assert.ok(trimNameProblem("BD51SMR"));
+  assert.ok(trimNameProblem("the engine was sold with this trim in the UK"));
+  assert.ok(trimNameProblem("X".repeat(31)));
+
+  const body = JSON.parse(fs.readFileSync(path.join(root, "public/trims.json"), "utf8"));
+  const bad = [];
+  function walk(node) {
+    if (Array.isArray(node)) {
+      node.forEach((name) => {
+        const problem = trimNameProblem(name);
+        if (problem) bad.push(name + " (" + problem + ")");
+      });
+      return;
+    }
+    if (node && typeof node === "object") Object.values(node).forEach(walk);
+  }
+  walk(body.trims);
+  assert.deepEqual(bad, []);
+
+  const app = fs.readFileSync(path.join(root, "public/app.js"), "utf8");
+  const prefix = crypto.createHash("sha256").update(fs.readFileSync(path.join(root, "public/trims.json"))).digest("hex").slice(0, 12);
+  assert.match(app, new RegExp("trims\\.json\\?v=" + prefix));
+  assert.ok(body.trims.Vauxhall.Corsa.Petrol["1.2"].includes("Design"));
+  assert.ok(body.trims.Nissan.Qashqai.Petrol["1.3"].includes("Tekna"));
+  assert.ok(body.trims.Kia.Sportage.Petrol["1.6"].includes("GT-Line"));
+  assert.ok(body.trims.Ford.Puma.Petrol["1.0"].includes("Titanium"));
+  assert.deepEqual(body.trims.Ford.Puma.Petrol["1.5"], ["ST"]);
+});
+
 test("health check", async () => {
   const res = await request("GET", "/health");
   assert.deepEqual(JSON.parse(res.body.toString("utf8")), { ok: true });
