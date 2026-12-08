@@ -101,6 +101,54 @@
       "title": "Hyundai Tucson UK prices and specifications, 3 April 2024",
       "url": "https://www.hyundai.news/uk/articles/press-releases/hyundai-announces-prices-and-specifications-for-new-tucson-april-2024.html",
       "note": "Hyundai UK names Advance, Premium, N Line, N Line S and Ultimate on the 1.6 T-GDi petrol. Advance, Premium and N Line are also listed with the 1.6 hybrid and 1.6 plug-in hybrid. Parkers (https://www.parkers.co.uk/hyundai/tucson/suv-2021/specs/) lists SE Connect on the earlier 1.6 T-GDi of this generation. The press range is petrol; the catalog diesels are not given trims."
+    },
+    {
+      "id": "toyota-corolla-my24",
+      "title": "Toyota Corolla UK prices, September 2024",
+      "url": "https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/240912-Corolla.pdf",
+      "note": "Model Year 24 price list. Icon, Design, GR Sport and Excel are each listed on the 1.8 hybrid and the 2.0 hybrid. The catalog 1.2 and 1.8 petrol are not in this list."
+    },
+    {
+      "id": "kia-niro-sg2",
+      "title": "Kia Niro press pack, September 2024",
+      "url": "https://www.kiapressoffice.com/models/niro",
+      "note": "Kia UK says every Niro powertrain uses grades 2, 3 and 4. The hybrid and plug-in hybrid use the 1.6 GDi. The EV is electric. Parkers lists 2, 3 and 4 on the 1.6 hybrid."
+    },
+    {
+      "id": "audi-a3-2024",
+      "title": "Audi A3 powertrain expansion, 15 May 2024",
+      "url": "https://press.audi.co.uk/releases/891",
+      "note": "Audi UK names Sport, S line and Black Edition. The new 30 TFSI is a 1.5 with 116 PS in Sport or S line. The range data (https://press.audi.co.uk/assets/documents/original/35539-AudiA3S3vehicledataandinfodoc.pdf) lists Sport, S line and Black Edition on the 35 TFSI 1.5 and the 35 TDI 2.0 diesel."
+    },
+    {
+      "id": "mercedes-a-class-2024",
+      "title": "Mercedes-Benz A-Class UK price list, September 2024",
+      "url": "https://mercedes-benz-media.co.uk/assets/applications/original/46468-a-class-my8055-update-07-2408-16-v1-16-08-24-online.pdf",
+      "note": "Sport Edition, Sport Executive, AMG Line Executive, AMG Line Premium and AMG Line Premium Plus are on the 1.3 petrol. Sport Edition is the A 180 only. The 2.0 diesel is on every grade except Sport Edition. The A 250 e plug-in hybrid is the 1.3 on AMG Line Executive, AMG Line Premium and AMG Line Premium Plus. A 35 and A 45 S are the 2.0 petrol, in Executive, Premium, Premium Plus, Touring Edition, Plus and Legacy Edition."
+    },
+    {
+      "id": "vw-t-roc",
+      "title": "Volkswagen T-Roc prices and specs, Auto Express",
+      "url": "https://www.autoexpress.co.uk/volkswagen/t-roc/101646/suv/prices-specs",
+      "note": "Auto Express lists Life, Match, Style and Style Design on the 1.0 and 1.5, R-Line on the 1.5, Life, Style and R-Line on the 2.0 diesel, and Style and R-Line on the 2.0 petrol. Top Gear (https://www.topgear.com/car-reviews/volkswagen/t-roc-2017-2025/buying) names R as the 2.0 petrol and Black Edition as the R-Line derivative, which drops the 1.0. Match, Style and R-Line are also listed as 1.5 hybrid."
+    },
+    {
+      "id": "vw-tiguan-2024",
+      "title": "The new Tiguan, Volkswagen UK press pack, April 2024",
+      "url": "https://www.vwpress.co.uk/assets/documents/original/37027-NewVWTiguanPressPackApril2024.pdf",
+      "note": "Launch grades are Tiguan, Life, Match, Elegance and R-Line. The entry grade has the 1.5 only. Life and Match list a 1.5 and a 2.0, and Elegance and R-Line list a 1.5 and a 2.0, which at this date are the eTSI and the 2.0 TDI. What Car lists the later 1.5 eHybrid on R-Line. The catalog 1.4 petrol is the previous generation."
+    },
+    {
+      "id": "evoque-2024",
+      "title": "Range Rover Evoque review, Autocar, 6 November 2025",
+      "url": "https://www.autocar.co.uk/car-review/land-rover/range-rover-evoque/0",
+      "note": "2024 UK grades are S, Dynamic SE, Dynamic HSE and Autobiography. Engines still on sale include the 2.0 diesel and 2.0 petrol. The P300e is the 1.5 plug-in hybrid, priced in SE trim, stored here as Dynamic SE."
+    },
+    {
+      "id": "toyota-c-hr-2024",
+      "title": "Toyota C-HR UK brochure, September 2024",
+      "url": "https://www.toyota.co.uk/content/dam/toyota/nmsc/united-kingdom/brochure-archive/c-hr/c-hr-september-24.pdf",
+      "note": "Brochure grades are Icon, Design, Excel and GR Sport, with a 1.8 hybrid and a 2.0 hybrid. Top Gear says Icon, Design and Excel are 1.8 only, and GR Sport and Premiere Edition are 2.0 only."
     }
   ],
   "engines": {
@@ -156,6 +204,50 @@
         ],
         "Electric": [
           "Electric"
+        ]
+      }
+    },
+    "Land Rover": {
+      "Evoque": {
+        "Hybrid": [
+          "1.5"
+        ]
+      }
+    },
+    "Mercedes": {
+      "A-Class": {
+        "Hybrid": [
+          "1.3"
+        ]
+      }
+    },
+    "Toyota": {
+      "C-HR": {
+        "Hybrid": [
+          "2.0"
+        ]
+      },
+      "Corolla": {
+        "Hybrid": [
+          "2.0"
+        ]
+      }
+    },
+    "Volkswagen": {
+      "T-Roc": {
+        "Petrol": [
+          "2.0"
+        ],
+        "Hybrid": [
+          "1.5"
+        ]
+      },
+      "Tiguan": {
+        "Petrol": [
+          "1.5"
+        ],
+        "Hybrid": [
+          "1.5"
         ]
       }
     }
@@ -362,6 +454,67 @@
             "SEL"
           ]
         }
+      },
+      "T-Roc": {
+        "Petrol": {
+          "1.0": [
+            "Life",
+            "Match",
+            "Style",
+            "Style Design"
+          ],
+          "1.5": [
+            "Black Edition",
+            "Life",
+            "Match",
+            "R-Line",
+            "Style",
+            "Style Design"
+          ],
+          "2.0": [
+            "R",
+            "R-Line",
+            "Style"
+          ]
+        },
+        "Diesel": {
+          "2.0": [
+            "Life",
+            "R-Line",
+            "Style"
+          ]
+        },
+        "Hybrid": {
+          "1.5": [
+            "Match",
+            "R-Line",
+            "Style"
+          ]
+        }
+      },
+      "Tiguan": {
+        "Petrol": {
+          "1.5": [
+            "Elegance",
+            "Life",
+            "Match",
+            "R-Line",
+            "Tiguan"
+          ]
+        },
+        "Diesel": {
+          "2.0": [
+            "Elegance",
+            "Life",
+            "Match",
+            "R-Line"
+          ]
+        },
+        "Hybrid": {
+          "1.5": [
+            "R-Line"
+          ]
+        }
       }
     },
     "Hyundai": {
@@ -412,6 +565,22 @@
             "GT-Line S"
           ]
         }
+      },
+      "Niro": {
+        "Hybrid": {
+          "1.6": [
+            "2",
+            "3",
+            "4"
+          ]
+        },
+        "Electric": {
+          "Electric": [
+            "2",
+            "3",
+            "4"
+          ]
+        }
       }
     },
     "Nissan": {
@@ -457,6 +626,35 @@
             "GR Sport",
             "Icon",
             "Premiere Edition"
+          ]
+        }
+      },
+      "C-HR": {
+        "Hybrid": {
+          "1.8": [
+            "Design",
+            "Excel",
+            "Icon"
+          ],
+          "2.0": [
+            "GR Sport",
+            "Premiere Edition"
+          ]
+        }
+      },
+      "Corolla": {
+        "Hybrid": {
+          "1.8": [
+            "Design",
+            "Excel",
+            "GR Sport",
+            "Icon"
+          ],
+          "2.0": [
+            "Design",
+            "Excel",
+            "GR Sport",
+            "Icon"
           ]
         }
       }
@@ -512,6 +710,85 @@
             "GS",
             "Ultimate",
             "YES"
+          ]
+        }
+      }
+    },
+    "Audi": {
+      "A3": {
+        "Petrol": {
+          "1.5": [
+            "Black Edition",
+            "S line",
+            "Sport"
+          ]
+        },
+        "Diesel": {
+          "2.0": [
+            "Black Edition",
+            "S line",
+            "Sport"
+          ]
+        }
+      }
+    },
+    "Land Rover": {
+      "Evoque": {
+        "Petrol": {
+          "2.0": [
+            "Autobiography",
+            "Dynamic HSE",
+            "Dynamic SE",
+            "S"
+          ]
+        },
+        "Diesel": {
+          "2.0": [
+            "Autobiography",
+            "Dynamic HSE",
+            "Dynamic SE",
+            "S"
+          ]
+        },
+        "Hybrid": {
+          "1.5": [
+            "Dynamic SE"
+          ]
+        }
+      }
+    },
+    "Mercedes": {
+      "A-Class": {
+        "Petrol": {
+          "1.3": [
+            "AMG Line Executive",
+            "AMG Line Premium",
+            "AMG Line Premium Plus",
+            "Sport Edition",
+            "Sport Executive"
+          ],
+          "2.0": [
+            "Executive",
+            "Legacy Edition",
+            "Plus",
+            "Premium",
+            "Premium Plus",
+            "Touring Edition"
+          ]
+        },
+        "Diesel": {
+          "2.0": [
+            "AMG Line Executive",
+            "AMG Line Premium",
+            "AMG Line Premium Plus",
+            "Sport Executive"
+          ]
+        },
+        "Hybrid": {
+          "1.3": [
+            "AMG Line Executive",
+            "AMG Line Premium",
+            "AMG Line Premium Plus"
           ]
         }
       }
