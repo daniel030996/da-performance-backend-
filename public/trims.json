@@ -197,6 +197,54 @@
       "title": "Ford Kuga UK price list, 11 September 2026",
       "url": "https://www.ford.co.uk/content/dam/guxeu/uk/documents/price-list/cars/PL-All_New_Kuga.pdf",
       "note": "Titanium, ST-Line and ST-Line X are on the 1.5 EcoBoost. ST-Line, ST-Line X, Active and ST-Line X Black Package are on the 2.5 hybrid. This list has no diesel."
+    },
+    {
+      "id": "vauxhall-insignia",
+      "title": "Vauxhall Insignia prices and specs, Carbuyer",
+      "url": "https://www.carbuyer.co.uk/vauxhall/insignia/prices-specs",
+      "note": "Design, Design Nav, SE, SRi, Tech Line, SRi Nav, Elite and Elite Nav are listed on the 2.0 diesel. The 1.5 diesel in that list is not a catalog size, so it is not stored."
+    },
+    {
+      "id": "ford-mondeo",
+      "title": "Ford Mondeo prices and specs, Auto Express",
+      "url": "https://www.autoexpress.co.uk/ford/mondeo/prices-specs",
+      "note": "The final UK list shows Zetec Edition, Titanium Edition and ST-Line Edition on the 2.0 EcoBlue diesel. Lux pack names are not stored as trims."
+    },
+    {
+      "id": "bmw-5-g60",
+      "title": "The new BMW 5 Series Saloon",
+      "url": "https://newsroom.bmwgroup.com/emea/the-new-bmw-5-series-saloon/",
+      "note": "UK grades are M Sport and M Sport Pro. BMW UK states this generation's combustion engines as 2.0 litres. The 520i is the petrol. Top Gear notes the UK range does not offer the diesel."
+    },
+    {
+      "id": "mercedes-c-class-2024",
+      "title": "Mercedes-Benz C-Class UK price list, December 2024",
+      "url": "https://mercedes-benz-media.co.uk/assets/applications/original/46880-c-class-se-my8055-update-10-2411-27-v1-27-11-24-online.pdf",
+      "note": "C 200 is the 1.5 petrol on AMG Line, AMG Line Premium and AMG Line Premium Plus. C 300 is the 2.0 petrol on AMG Line Premium and AMG Line Premium Plus. C 220 d and C 300 d are the 2.0 diesel on those grades, with C 220 d also on AMG Line. C 300 e is the 2.0 plug-in hybrid on Urban Edition, AMG Line, AMG Line Premium and AMG Line Premium Plus."
+    },
+    {
+      "id": "audi-a4-b9",
+      "title": "Audi A4 prices and specs, Auto Express",
+      "url": "https://www.autoexpress.co.uk/audi/a4/prices-specs",
+      "note": "Sport and S line are listed on the 35 and 40 TFSI petrol and on the 30, 35 and 40 TDI diesel. Those A4 badges are the 2.0 petrol and 2.0 diesel."
+    },
+    {
+      "id": "honda-civic",
+      "title": "Honda Civic prices and specs, Carbuyer",
+      "url": "https://www.carbuyer.co.uk/honda/civic/prices-specs",
+      "note": "S, SR, Sport Line, EX and Sport Line EX are listed on the 1.0. Sport and Sport Plus are on the 1.5. Sport is also listed on the 2.0 eHEV hybrid."
+    },
+    {
+      "id": "volvo-xc40-my24",
+      "title": "Volvo XC40 UK price list, model year 2024",
+      "url": "https://filedn.com/l8OQOK51ql1J391d2ApmLb0/arq/xc40/Volvo-XC40-pricelist_UK_MY24.pdf",
+      "note": "Core, Plus and Ultimate are listed on the B3 and B4 petrol. The technical table gives both engines as 1,969cc. The diesel is not in this petrol list."
+    },
+    {
+      "id": "skoda-fabia-2024",
+      "title": "Skoda Fabia Hatch UK price list, 19 October 2024",
+      "url": "https://www.skoda.co.uk/_doc/d2106e44-71ea-4315-bac7-2c56602aef7a",
+      "note": "SE Edition is the 1.0. SE L Edition, Design Edition and Monte Carlo Edition are listed on the 1.0 TSI, and SE L, Design and Monte Carlo are also on the 1.5 TSI. The catalog had no engine sizes for the Fabia."
     }
   ],
   "engines": {
@@ -267,6 +315,11 @@
         "Hybrid": [
           "1.3"
         ]
+      },
+      "C-Class": {
+        "Hybrid": [
+          "2.0"
+        ]
       }
     },
     "Toyota": {
@@ -325,6 +378,21 @@
         ],
         "Electric": [
           "Electric"
+        ]
+      }
+    },
+    "Honda": {
+      "Civic": {
+        "Hybrid": [
+          "2.0"
+        ]
+      }
+    },
+    "Skoda": {
+      "Fabia": {
+        "Petrol": [
+          "1.0",
+          "1.5"
         ]
       }
     }
@@ -419,6 +487,14 @@
             "xLine"
           ]
         }
+      },
+      "5 Series": {
+        "Petrol": {
+          "2.0": [
+            "M Sport",
+            "M Sport Pro"
+          ]
+        }
       }
     },
     "Ford": {
@@ -509,6 +585,15 @@
             "ST-Line",
             "ST-Line X",
             "ST-Line X Black Package"
+          ]
+        }
+      },
+      "Mondeo": {
+        "Diesel": {
+          "2.0": [
+            "ST-Line Edition",
+            "Titanium Edition",
+            "Zetec Edition"
           ]
         }
       }
@@ -855,6 +940,20 @@
             "YES"
           ]
         }
+      },
+      "Insignia": {
+        "Diesel": {
+          "2.0": [
+            "Design",
+            "Design Nav",
+            "Elite",
+            "Elite Nav",
+            "SE",
+            "SRi",
+            "SRi Nav",
+            "Tech Line"
+          ]
+        }
       }
     },
     "Audi": {
@@ -877,6 +976,20 @@
       "A1": {
         "Petrol": {
           "1.0": [
+            "S line",
+            "Sport"
+          ]
+        }
+      },
+      "A4": {
+        "Petrol": {
+          "2.0": [
+            "S line",
+            "Sport"
+          ]
+        },
+        "Diesel": {
+          "2.0": [
             "S line",
             "Sport"
           ]
@@ -942,6 +1055,34 @@
             "AMG Line Premium Plus"
           ]
         }
+      },
+      "C-Class": {
+        "Petrol": {
+          "1.5": [
+            "AMG Line",
+            "AMG Line Premium",
+            "AMG Line Premium Plus"
+          ],
+          "2.0": [
+            "AMG Line Premium",
+            "AMG Line Premium Plus"
+          ]
+        },
+        "Diesel": {
+          "2.0": [
+            "AMG Line",
+            "AMG Line Premium",
+            "AMG Line Premium Plus"
+          ]
+        },
+        "Hybrid": {
+          "2.0": [
+            "AMG Line",
+            "AMG Line Premium",
+            "AMG Line Premium Plus",
+            "Urban Edition"
+          ]
+        }
       }
     },
     "Peugeot": {
@@ -1003,6 +1144,54 @@
             "SE L",
             "SE Technology",
             "SportLine"
+          ]
+        }
+      },
+      "Fabia": {
+        "Petrol": {
+          "1.0": [
+            "Design Edition",
+            "Monte Carlo Edition",
+            "SE Edition",
+            "SE L Edition"
+          ],
+          "1.5": [
+            "Design Edition",
+            "Monte Carlo Edition",
+            "SE L Edition"
+          ]
+        }
+      }
+    },
+    "Honda": {
+      "Civic": {
+        "Petrol": {
+          "1.0": [
+            "EX",
+            "S",
+            "Sport Line",
+            "Sport Line EX",
+            "SR"
+          ],
+          "1.5": [
+            "Sport",
+            "Sport Plus"
+          ]
+        },
+        "Hybrid": {
+          "2.0": [
+            "Sport"
+          ]
+        }
+      }
+    },
+    "Volvo": {
+      "XC40": {
+        "Petrol": {
+          "2.0": [
+            "Core",
+            "Plus",
+            "Ultimate"
           ]
         }
       }
