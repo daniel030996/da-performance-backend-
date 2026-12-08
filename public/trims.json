@@ -53,12 +53,110 @@
       "title": "Morgan Plus Four",
       "url": "https://en.wikipedia.org/wiki/Morgan_Plus_Four",
       "note": "UK-built roadster with a 2.0-litre petrol engine. The page does not name separate trim levels, so the trim row stays hidden."
+    },
+    {
+      "id": "vauxhall-corsa-my25",
+      "title": "Vauxhall Corsa price and specification guide, 3 December 2024",
+      "url": "https://www.vauxhall.co.uk/content/dam/vauxhall/Home/PDFs/Cars/new-corsa/price-guides/Corsa_MY25_PSG_3_December_2024_Library.pdf",
+      "note": "UK Model Year 2025 price list. Design, YES, GS and Ultimate are listed on the 1.2 petrol and on Electric. Design, GS and Ultimate are also listed on the 1.2 Hybrid e-DCT6. YES is listed on the 1.2 petrol and Electric only. The catalog 1.4 petrol and 1.3 diesel are not in this guide."
+    },
+    {
+      "id": "nissan-qashqai-j12",
+      "title": "Nissan Qashqai SUV 1.3 DiG-T (2021 on), Parkers",
+      "url": "https://www.parkers.co.uk/nissan/qashqai/suv-2021/engine-13-dig-t-petrol/specs/",
+      "note": "Parkers lists Acenta Premium, N-Connecta and Tekna on the 1.3 DiG-T. Select Car Leasing (https://www.selectcarleasing.co.uk/car-leasing/reviews/nissan/qashqai-2024) names the 2024 grades Acenta Premium, N-Connecta, N-Design, Tekna and Tekna+ and the engines as 1.3 DiG-T mild hybrid or 1.5 e-POWER, with no diesel. Trim names are stored on the 1.3, which Parkers pairs with those grades; the 1.5 is recorded as the e-POWER size."
+    },
+    {
+      "id": "kia-sportage-nq5",
+      "title": "Kia Sportage UK brochure",
+      "url": "https://www.kia.com/content/dam/kwcms/kme/uk/en/assets/static/utility/brochure/all-new-kia-sportage.pdf",
+      "note": "UK brochure grades 2, GT-Line, 3 and GT-Line S. Grade 2 is the 1.6 T-GDi petrol. GT-Line and 3 add the 1.6 petrol, 1.6 hybrid and 1.6 plug-in hybrid. GT-Line S is the 1.6 petrol 48V, hybrid or plug-in hybrid, not diesel. Parkers (https://www.parkers.co.uk/kia/sportage/suv-2022/specs/) also lists grade 2, 3, 4 and GT-Line on the 1.6 CRDi, and grade 4 on the 1.6 petrol and 1.6 hybrid. The catalog 2.0 diesel is not in this generation."
+    },
+    {
+      "id": "ford-puma-2019",
+      "title": "New Ford Puma, Ford of Europe, 7 February 2024",
+      "url": "https://www.fromtheroad.ford.com/eur/en/articles/2024/new-ford-puma",
+      "note": "Ford names Titanium, ST-Line and ST-Line X on the 1.0 EcoBoost Hybrid, plus the ST on the same 1.0. Carbuyer (https://www.carbuyer.co.uk/ford/puma) records that the earlier ST used the 1.5 EcoBoost, which was then dropped."
+    },
+    {
+      "id": "toyota-yaris-2024",
+      "title": "Toyota Yaris UK brochure, March 2024",
+      "url": "https://www.toyota.co.uk/content/dam/toyota/nmsc/united-kingdom/brochure-downloads/TGB_Yaris%20MC24_Brochure_March_2024.pdf",
+      "note": "Brochure grades Icon, Design, Excel, GR Sport and Premiere Edition, all Hybrid Electric 1.5 petrol. The catalog 1.0 and 1.5 petrol are not in this brochure."
+    },
+    {
+      "id": "nissan-juke-f16",
+      "title": "Nissan Juke facelift, Auto Express, 15 February 2024",
+      "url": "https://www.autoexpress.co.uk/nissan/juke/362302/new-nissan-juke-facelift-goes-upmarket-take-best-selling-ford-puma",
+      "note": "Auto Express names Acenta Premium, N-Connecta, Tekna, N-Sport and Tekna+ and says the 1.0 petrol is unchanged. Parkers (https://www.parkers.co.uk/nissan/juke/suv-2019/specs/) also lists Acenta on the 1.0 DiG-T. Nissan UK (https://www.nissan.co.uk/vehicles/new-vehicles/juke/powertrain-comparaison.html) lists the hybrid thermal engine at 1,598cc, and the February 2024 Nissan release says that hybrid is offered from Acenta Premium."
+    },
+    {
+      "id": "vauxhall-astra-2024",
+      "title": "Vauxhall Astra price and specification guide, 3 April 2024",
+      "url": "https://www.vauxhall.co.uk/content/dam/vauxhall/Home/PDFs/Cars/astra/price_guides/Astra_PSG_3_April_2024_Library.pdf",
+      "note": "UK price list. Design, GS and Ultimate are on the 1.2 petrol, the 1.2 Hybrid e-DCT6 and Electric. GS, Ultimate and GSe are on the 1.6 plug-in hybrid. The catalog 1.4 and 1.6 petrol and 1.6 and 2.0 diesel are not in this guide."
+    },
+    {
+      "id": "hyundai-tucson-2024",
+      "title": "Hyundai Tucson UK prices and specifications, 3 April 2024",
+      "url": "https://www.hyundai.news/uk/articles/press-releases/hyundai-announces-prices-and-specifications-for-new-tucson-april-2024.html",
+      "note": "Hyundai UK names Advance, Premium, N Line, N Line S and Ultimate on the 1.6 T-GDi petrol. Advance, Premium and N Line are also listed with the 1.6 hybrid and 1.6 plug-in hybrid. Parkers (https://www.parkers.co.uk/hyundai/tucson/suv-2021/specs/) lists SE Connect on the earlier 1.6 T-GDi of this generation. The press range is petrol; the catalog diesels are not given trims."
     }
   ],
   "engines": {
     "Morgan": {
       "Plus Four": {
-        "Petrol": ["2.0"]
+        "Petrol": [
+          "2.0"
+        ]
+      }
+    },
+    "Hyundai": {
+      "Tucson": {
+        "Hybrid": [
+          "1.6"
+        ]
+      }
+    },
+    "Kia": {
+      "Sportage": {
+        "Hybrid": [
+          "1.6"
+        ]
+      }
+    },
+    "Nissan": {
+      "Juke": {
+        "Hybrid": [
+          "1.6"
+        ]
+      },
+      "Qashqai": {
+        "Hybrid": [
+          "1.5"
+        ]
+      }
+    },
+    "Vauxhall": {
+      "Astra": {
+        "Petrol": [
+          "1.2"
+        ],
+        "Hybrid": [
+          "1.2",
+          "1.6"
+        ],
+        "Electric": [
+          "Electric"
+        ]
+      },
+      "Corsa": {
+        "Hybrid": [
+          "1.2"
+        ],
+        "Electric": [
+          "Electric"
+        ]
       }
     }
   },
@@ -66,70 +164,355 @@
     "BMW": {
       "1 Series": {
         "Petrol": {
-          "1.5": ["Luxury", "M Sport", "SE", "Sport"],
-          "2.0": ["128ti", "Luxury", "M135i", "M Sport", "SE", "Sport"]
+          "1.5": [
+            "Luxury",
+            "M Sport",
+            "SE",
+            "Sport"
+          ],
+          "2.0": [
+            "128ti",
+            "Luxury",
+            "M135i",
+            "M Sport",
+            "SE",
+            "Sport"
+          ]
         },
         "Diesel": {
-          "1.5": ["Luxury", "M Sport", "SE", "Sport"],
-          "2.0": ["Luxury", "M Sport", "SE", "Sport"]
+          "1.5": [
+            "Luxury",
+            "M Sport",
+            "SE",
+            "Sport"
+          ],
+          "2.0": [
+            "Luxury",
+            "M Sport",
+            "SE",
+            "Sport"
+          ]
         }
       },
       "3 Series": {
         "Petrol": {
-          "2.0": ["M Sport", "M Sport Pro", "SE", "Sport"],
-          "3.0": ["M Sport", "M Sport Pro", "SE", "Sport"]
+          "2.0": [
+            "M Sport",
+            "M Sport Pro",
+            "SE",
+            "Sport"
+          ],
+          "3.0": [
+            "M Sport",
+            "M Sport Pro",
+            "SE",
+            "Sport"
+          ]
         },
         "Diesel": {
-          "2.0": ["M Sport", "M Sport Pro", "SE", "Sport"],
-          "3.0": ["M Sport", "M Sport Pro", "SE", "Sport"]
+          "2.0": [
+            "M Sport",
+            "M Sport Pro",
+            "SE",
+            "Sport"
+          ],
+          "3.0": [
+            "M Sport",
+            "M Sport Pro",
+            "SE",
+            "Sport"
+          ]
         }
       }
     },
     "Ford": {
       "Fiesta": {
         "Petrol": {
-          "1.0": ["Active", "Active X", "ST-Line", "Titanium", "Vignale"],
-          "1.5": ["Performance Edition", "ST", "ST-2", "ST-3"]
+          "1.0": [
+            "Active",
+            "Active X",
+            "ST-Line",
+            "Titanium",
+            "Vignale"
+          ],
+          "1.5": [
+            "Performance Edition",
+            "ST",
+            "ST-2",
+            "ST-3"
+          ]
         }
       },
       "Focus": {
         "Petrol": {
-          "1.0": ["Active", "Active X", "ST-Line", "ST-Line X", "Titanium", "Vignale", "Zetec"],
-          "1.5": ["Active", "Active X", "ST-Line", "ST-Line X", "Titanium", "Vignale", "Zetec"]
+          "1.0": [
+            "Active",
+            "Active X",
+            "ST-Line",
+            "ST-Line X",
+            "Titanium",
+            "Vignale",
+            "Zetec"
+          ],
+          "1.5": [
+            "Active",
+            "Active X",
+            "ST-Line",
+            "ST-Line X",
+            "Titanium",
+            "Vignale",
+            "Zetec"
+          ]
         },
         "Diesel": {
-          "1.5": ["Active", "Active X", "ST-Line", "ST-Line X", "Titanium", "Vignale", "Zetec"],
-          "2.0": ["Active", "Active X", "ST", "ST-Line", "ST-Line X", "Titanium", "Vignale", "Zetec"]
+          "1.5": [
+            "Active",
+            "Active X",
+            "ST-Line",
+            "ST-Line X",
+            "Titanium",
+            "Vignale",
+            "Zetec"
+          ],
+          "2.0": [
+            "Active",
+            "Active X",
+            "ST",
+            "ST-Line",
+            "ST-Line X",
+            "Titanium",
+            "Vignale",
+            "Zetec"
+          ]
+        }
+      },
+      "Puma": {
+        "Petrol": {
+          "1.0": [
+            "ST",
+            "ST-Line",
+            "ST-Line X",
+            "Titanium"
+          ],
+          "1.5": [
+            "ST"
+          ]
         }
       }
     },
     "Tesla": {
       "Model 3": {
         "Electric": {
-          "Electric": ["Long Range", "Performance", "Rear-Wheel Drive", "Standard Range Plus"]
+          "Electric": [
+            "Long Range",
+            "Performance",
+            "Rear-Wheel Drive",
+            "Standard Range Plus"
+          ]
         }
       },
       "Model Y": {
         "Electric": {
-          "Electric": ["Long Range", "Performance", "Rear-Wheel Drive"]
+          "Electric": [
+            "Long Range",
+            "Performance",
+            "Rear-Wheel Drive"
+          ]
         }
       }
     },
     "Volkswagen": {
       "Golf": {
         "Petrol": {
-          "1.0": ["Life", "R-Line", "Style"],
-          "1.5": ["Life", "R-Line", "Style"],
-          "2.0": ["GTI", "GTI Clubsport", "R"]
+          "1.0": [
+            "Life",
+            "R-Line",
+            "Style"
+          ],
+          "1.5": [
+            "Life",
+            "R-Line",
+            "Style"
+          ],
+          "2.0": [
+            "GTI",
+            "GTI Clubsport",
+            "R"
+          ]
         },
         "Diesel": {
-          "2.0": ["GTD", "Life", "R-Line", "Style"]
+          "2.0": [
+            "GTD",
+            "Life",
+            "R-Line",
+            "Style"
+          ]
         }
       },
       "Polo": {
         "Petrol": {
-          "1.0": ["R-Line", "SE", "SEL"],
-          "1.2": ["R-Line", "SE", "SEL"]
+          "1.0": [
+            "R-Line",
+            "SE",
+            "SEL"
+          ],
+          "1.2": [
+            "R-Line",
+            "SE",
+            "SEL"
+          ]
+        }
+      }
+    },
+    "Hyundai": {
+      "Tucson": {
+        "Petrol": {
+          "1.6": [
+            "Advance",
+            "N Line",
+            "N Line S",
+            "Premium",
+            "SE Connect",
+            "Ultimate"
+          ]
+        },
+        "Hybrid": {
+          "1.6": [
+            "Advance",
+            "N Line",
+            "Premium"
+          ]
+        }
+      }
+    },
+    "Kia": {
+      "Sportage": {
+        "Petrol": {
+          "1.6": [
+            "2",
+            "3",
+            "4",
+            "GT-Line",
+            "GT-Line S"
+          ]
+        },
+        "Diesel": {
+          "1.6": [
+            "2",
+            "3",
+            "4",
+            "GT-Line"
+          ]
+        },
+        "Hybrid": {
+          "1.6": [
+            "3",
+            "4",
+            "GT-Line",
+            "GT-Line S"
+          ]
+        }
+      }
+    },
+    "Nissan": {
+      "Juke": {
+        "Petrol": {
+          "1.0": [
+            "Acenta",
+            "Acenta Premium",
+            "N-Connecta",
+            "N-Sport",
+            "Tekna",
+            "Tekna+"
+          ]
+        },
+        "Hybrid": {
+          "1.6": [
+            "Acenta Premium",
+            "N-Connecta",
+            "N-Sport",
+            "Tekna",
+            "Tekna+"
+          ]
+        }
+      },
+      "Qashqai": {
+        "Petrol": {
+          "1.3": [
+            "Acenta Premium",
+            "N-Connecta",
+            "N-Design",
+            "Tekna",
+            "Tekna+"
+          ]
+        }
+      }
+    },
+    "Toyota": {
+      "Yaris": {
+        "Hybrid": {
+          "1.5": [
+            "Design",
+            "Excel",
+            "GR Sport",
+            "Icon",
+            "Premiere Edition"
+          ]
+        }
+      }
+    },
+    "Vauxhall": {
+      "Astra": {
+        "Petrol": {
+          "1.2": [
+            "Design",
+            "GS",
+            "Ultimate"
+          ]
+        },
+        "Hybrid": {
+          "1.2": [
+            "Design",
+            "GS",
+            "Ultimate"
+          ],
+          "1.6": [
+            "GS",
+            "GSe",
+            "Ultimate"
+          ]
+        },
+        "Electric": {
+          "Electric": [
+            "Design",
+            "GS",
+            "Ultimate"
+          ]
+        }
+      },
+      "Corsa": {
+        "Petrol": {
+          "1.2": [
+            "Design",
+            "GS",
+            "Ultimate",
+            "YES"
+          ]
+        },
+        "Hybrid": {
+          "1.2": [
+            "Design",
+            "GS",
+            "Ultimate"
+          ]
+        },
+        "Electric": {
+          "Electric": [
+            "Design",
+            "GS",
+            "Ultimate",
+            "YES"
+          ]
         }
       }
     }
