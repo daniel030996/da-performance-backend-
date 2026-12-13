@@ -419,6 +419,42 @@
       "title": "Citroen C3 Origin UK prices",
       "url": "https://www.citroen.co.uk/content/dam/citroen/uk/b2c/tools/brochure/pdf/brochures/new-brochures/cars/c3/C3-price-and-specification-guide.pdf",
       "note": "Plus and Max are on the PureTech, 1,199cc. You is also a grade on that engine, but the published name ends with an exclamation mark, so it is left out of the trim list."
+    },
+    {
+      "id": "suzuki-swift-2024",
+      "title": "Suzuki Swift UK prices, 2024",
+      "url": "https://media.suzuki.co.uk/assets/applications/original/6713-new-swift-hybrid-pricing-summary-uk-march-2024.pdf",
+      "note": "The 2024 Swift is Motion and Ultra on the 1.2 mild hybrid. The January 2024 range list also has SZ-L, SZ-T and SZ5 on the 1.2, and Sport on the 1.4."
+    },
+    {
+      "id": "suzuki-vitara-2024",
+      "title": "Suzuki UK price list, January 2024",
+      "url": "https://media.suzuki.co.uk/assets/applications/original/6681-suzuki-uk-price-list-q1-2024.pdf",
+      "note": "Go, SZ-T and SZ5 are the 1.4 mild hybrid. SZ-T and SZ5 are also the 1.5 full hybrid."
+    },
+    {
+      "id": "skoda-kodiaq-2024",
+      "title": "Skoda Kodiaq UK price list, 19 September 2024",
+      "url": "https://res.cloudinary.com/ho5waxsnl/image/upload/q_auto/opp301aovuqd5p2dx2g5d3oolbbi.pdf",
+      "note": "SE, SE L and SportLine are listed on the 1.5 petrol, the 1.5 plug-in hybrid and the 2.0 diesel. The catalog 1.4 and 2.0 petrol are not in this list."
+    },
+    {
+      "id": "skoda-superb-2024",
+      "title": "Skoda Superb UK price list, 1 April 2024",
+      "url": "https://www.skoda.co.uk/_doc/8db7a881-8116-4b2a-9848-47cfcb6ee0ea",
+      "note": "SE Technology and SE L are the 1.5 petrol and the 2.0 diesel. Laurin & Klement is the 2.0 petrol and the 2.0 diesel. The estate lists also put SE Technology, SE L and Laurin & Klement on the 1.5 plug-in hybrid."
+    },
+    {
+      "id": "kia-ev6",
+      "title": "Kia EV6 UK price guide",
+      "url": "https://www.kia.com/uk/new-cars/ev6/pricing/",
+      "note": "Air, GT-Line and GT-Line S are the electric grades. Heat Pump is a pack on GT-Line S, not a separate grade."
+    },
+    {
+      "id": "mg-hs-2024",
+      "title": "MG HS prices, MG Motor UK and Fleet News, July 2024",
+      "url": "https://www.fleetnews.co.uk/news/mg-hs",
+      "note": "SE and Trophy are both listed on the 1.5 petrol and the 1.5 plug-in hybrid."
     }
   ],
   "engines": {
@@ -614,6 +650,19 @@
           "1.0",
           "1.5"
         ]
+      },
+      "Kodiaq": {
+        "Petrol": [
+          "1.5"
+        ],
+        "Hybrid": [
+          "1.5"
+        ]
+      },
+      "Superb": {
+        "Hybrid": [
+          "1.5"
+        ]
       }
     },
     "Seat": {
@@ -687,6 +736,13 @@
       "XC60": {
         "Hybrid": [
           "2.0"
+        ]
+      }
+    },
+    "Suzuki": {
+      "Vitara": {
+        "Hybrid": [
+          "1.5"
         ]
       }
     }
@@ -1161,6 +1217,15 @@
         "Petrol": {
           "1.5": [
             "2",
+            "GT-Line",
+            "GT-Line S"
+          ]
+        }
+      },
+      "EV6": {
+        "Electric": {
+          "Electric": [
+            "Air",
             "GT-Line",
             "GT-Line S"
           ]
@@ -1688,6 +1753,54 @@
             "SE L"
           ]
         }
+      },
+      "Kodiaq": {
+        "Petrol": {
+          "1.5": [
+            "SE",
+            "SE L",
+            "SportLine"
+          ]
+        },
+        "Diesel": {
+          "2.0": [
+            "SE",
+            "SE L",
+            "SportLine"
+          ]
+        },
+        "Hybrid": {
+          "1.5": [
+            "SE",
+            "SE L",
+            "SportLine"
+          ]
+        }
+      },
+      "Superb": {
+        "Petrol": {
+          "1.5": [
+            "SE L",
+            "SE Technology"
+          ],
+          "2.0": [
+            "Laurin & Klement"
+          ]
+        },
+        "Diesel": {
+          "2.0": [
+            "Laurin & Klement",
+            "SE L",
+            "SE Technology"
+          ]
+        },
+        "Hybrid": {
+          "1.5": [
+            "Laurin & Klement",
+            "SE L",
+            "SE Technology"
+          ]
+        }
       }
     },
     "Honda": {
@@ -1949,6 +2062,51 @@
           "1.5": [
             "SE",
             "Trophy"
+          ]
+        }
+      },
+      "HS": {
+        "Petrol": {
+          "1.5": [
+            "SE",
+            "Trophy"
+          ]
+        },
+        "Hybrid": {
+          "1.5": [
+            "SE",
+            "Trophy"
+          ]
+        }
+      }
+    },
+    "Suzuki": {
+      "Swift": {
+        "Petrol": {
+          "1.2": [
+            "Motion",
+            "SZ-L",
+            "SZ-T",
+            "SZ5",
+            "Ultra"
+          ],
+          "1.4": [
+            "Sport"
+          ]
+        }
+      },
+      "Vitara": {
+        "Petrol": {
+          "1.4": [
+            "Go",
+            "SZ-T",
+            "SZ5"
+          ]
+        },
+        "Hybrid": {
+          "1.5": [
+            "SZ-T",
+            "SZ5"
           ]
         }
       }
