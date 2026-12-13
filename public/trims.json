@@ -329,6 +329,54 @@
       "title": "Fiat 500 prices and specs, Auto Express",
       "url": "https://www.autoexpress.co.uk/depth-reviews/355360/fiat-500-review/prices-specs",
       "note": "Pop and Dolcevita are on the 1.2 and the 1.0 mild hybrid. Icon and Dolcevita Plus are on the 1.0. The 1.0 is 999cc. Part-leather is a pack, not a separate grade."
+    },
+    {
+      "id": "vw-passat-2024",
+      "title": "The new Passat, Volkswagen UK press pack, April 2024",
+      "url": "https://www.vwpress.co.uk/assets/documents/original/37031-NewVWPassatpresspackApril2024.pdf",
+      "note": "Life, Elegance and R-Line launch on the 1.5 TSI. The catalog 1.4 and 2.0 petrol and the diesels are not in this launch list."
+    },
+    {
+      "id": "toyota-rav4-2023",
+      "title": "Toyota RAV4 UK price list, 31 October 2023",
+      "url": "https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/231031-RAV4.pdf",
+      "note": "Icon, Design, Excel and GR Sport are each the 2.5 hybrid. The later 2024 list keeps Design, Excel and GR Sport on that engine."
+    },
+    {
+      "id": "dacia-duster-2024",
+      "title": "Dacia Duster UK brochure, 2024",
+      "url": "https://www.daciadusterexplorers.co.uk/media/duster2024brochure.pdf",
+      "note": "Essential is the TCe 100, 999cc. Expression, Journey and Extreme are the TCe 130, 1,199cc, and the Hybrid 140, 1,598cc."
+    },
+    {
+      "id": "peugeot-308-2024",
+      "title": "Peugeot 308 UK price list, 1 April 2024",
+      "url": "https://autocatalogarchive.com/wp-content/uploads/2024/05/Peugeot-308-2024-UK.pdf",
+      "note": "Allure and GT are listed on the 1.2 PureTech and the 1.5 BlueHDi. GT is also listed on Electric. The hybrid rows do not state a capacity."
+    },
+    {
+      "id": "honda-jazz-2024",
+      "title": "Honda Jazz e:HEV UK price list, April 2024",
+      "url": "https://www.honda.co.uk/content/dam/local/uk/brochures/cars/april-2024-101ki/Jazz%20Hybrid%20Price%20list.pdf",
+      "note": "Elegance, Advance and Advance Sport are the 1.5 i-MMD hybrid."
+    },
+    {
+      "id": "skoda-kamiq-2024",
+      "title": "Skoda Kamiq UK specifications, 26 January 2024",
+      "url": "https://www.skoda.co.uk/news/details/order-books-open-for-new-skoda-scala-and-kaniq-models-ahead-of-uk-introduction",
+      "note": "SE, SE L and Monte Carlo are priced on the 1.0 TSI and the 1.5 TSI."
+    },
+    {
+      "id": "hyundai-i20",
+      "title": "Hyundai i20 prices and specs, Auto Express",
+      "url": "https://www.autoexpress.co.uk/hyundai/i20/89473/hatchback/prices-specs",
+      "note": "SE Connect and N Line are listed on the 1.0 T-GDi. The catalog 1.2 is not in that list."
+    },
+    {
+      "id": "audi-q3",
+      "title": "Audi Q3 prices and specs, Carbuyer",
+      "url": "https://www.carbuyer.co.uk/audi/q3/prices-specs",
+      "note": "Sport, S line and Black Edition are listed on the 1.5 TFSI, the 2.0 TFSI and the 2.0 TDI. Black Edition is also listed on the 1.5 e-Hybrid. The catalog 1.4 petrol is not named as 1.4 in this list."
     }
   ],
   "engines": {
@@ -465,6 +513,11 @@
           "1.0",
           "1.5"
         ]
+      },
+      "Passat": {
+        "Petrol": [
+          "1.5"
+        ]
       }
     },
     "BMW": {
@@ -483,6 +536,11 @@
     },
     "Peugeot": {
       "208": {
+        "Electric": [
+          "Electric"
+        ]
+      },
+      "308": {
         "Electric": [
           "Electric"
         ]
@@ -539,6 +597,26 @@
     },
     "Renault": {
       "Captur": {
+        "Hybrid": [
+          "1.6"
+        ]
+      }
+    },
+    "Audi": {
+      "Q3": {
+        "Petrol": [
+          "1.5"
+        ],
+        "Hybrid": [
+          "1.5"
+        ]
+      }
+    },
+    "Dacia": {
+      "Duster": {
+        "Petrol": [
+          "1.2"
+        ],
         "Hybrid": [
           "1.6"
         ]
@@ -883,6 +961,15 @@
             "Style"
           ]
         }
+      },
+      "Passat": {
+        "Petrol": {
+          "1.5": [
+            "Elegance",
+            "Life",
+            "R-Line"
+          ]
+        }
       }
     },
     "Hyundai": {
@@ -934,6 +1021,14 @@
             "N Line",
             "N Line S",
             "Ultimate"
+          ]
+        }
+      },
+      "i20": {
+        "Petrol": {
+          "1.0": [
+            "N Line",
+            "SE Connect"
           ]
         }
       }
@@ -1122,6 +1217,16 @@
             "Pure"
           ]
         }
+      },
+      "RAV4": {
+        "Hybrid": {
+          "2.5": [
+            "Design",
+            "Excel",
+            "GR Sport",
+            "Icon"
+          ]
+        }
       }
     },
     "Vauxhall": {
@@ -1247,6 +1352,32 @@
             "Sport"
           ]
         }
+      },
+      "Q3": {
+        "Petrol": {
+          "1.5": [
+            "Black Edition",
+            "S line",
+            "Sport"
+          ],
+          "2.0": [
+            "Black Edition",
+            "S line",
+            "Sport"
+          ]
+        },
+        "Diesel": {
+          "2.0": [
+            "Black Edition",
+            "S line",
+            "Sport"
+          ]
+        },
+        "Hybrid": {
+          "1.5": [
+            "Black Edition"
+          ]
+        }
       }
     },
     "Land Rover": {
@@ -1356,6 +1487,25 @@
           ]
         }
       },
+      "308": {
+        "Petrol": {
+          "1.2": [
+            "Allure",
+            "GT"
+          ]
+        },
+        "Diesel": {
+          "1.5": [
+            "Allure",
+            "GT"
+          ]
+        },
+        "Electric": {
+          "Electric": [
+            "GT"
+          ]
+        }
+      },
       "2008": {
         "Petrol": {
           "1.2": [
@@ -1430,6 +1580,20 @@
             "SE L Edition"
           ]
         }
+      },
+      "Kamiq": {
+        "Petrol": {
+          "1.0": [
+            "Monte Carlo",
+            "SE",
+            "SE L"
+          ],
+          "1.5": [
+            "Monte Carlo",
+            "SE",
+            "SE L"
+          ]
+        }
       }
     },
     "Honda": {
@@ -1452,6 +1616,15 @@
             "Sport"
           ]
         }
+      },
+      "Jazz": {
+        "Hybrid": {
+          "1.5": [
+            "Advance",
+            "Advance Sport",
+            "Elegance"
+          ]
+        }
       }
     },
     "Volvo": {
@@ -1471,6 +1644,25 @@
           "1.0": [
             "Essential",
             "Expression"
+          ]
+        }
+      },
+      "Duster": {
+        "Petrol": {
+          "1.0": [
+            "Essential"
+          ],
+          "1.2": [
+            "Expression",
+            "Extreme",
+            "Journey"
+          ]
+        },
+        "Hybrid": {
+          "1.6": [
+            "Expression",
+            "Extreme",
+            "Journey"
           ]
         }
       }
