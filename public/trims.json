@@ -563,6 +563,42 @@
       "title": "Hyundai Ioniq prices and specs, Auto Express",
       "url": "https://www.autoexpress.co.uk/hyundai/ioniq/prices-specs",
       "note": "SE Connect, Premium and Premium SE are the 1.6 hybrid. This list does not cover the electric Ioniq."
+    },
+    {
+      "id": "audi-a6-pricelist",
+      "title": "Audi A6 and S6 pricing and specification",
+      "url": "https://press.audi.co.uk/assets/documents/original/17389-AudiUK00018496AudiA6andS6Pricingand.pdf",
+      "note": "SE Executive, S line and Black Edition are the 2.0 petrol and the 2.0 diesel. S line and Black Edition are also the 3.0 diesel. The 1.8 petrol is not in the catalog."
+    },
+    {
+      "id": "audi-q5-whatcar",
+      "title": "Audi Q5 models and specifications, What Car",
+      "url": "https://www.whatcar.com/new-car-deals/audi/q5/suv/versions",
+      "note": "S line and Black Edition are the 2.0 petrol. Sport, S line and Black Edition are the 2.0 diesel. Sport is the 2.0 plug-in hybrid."
+    },
+    {
+      "id": "bmw-2-series-2024",
+      "title": "Updated 2024 BMW 2 Series, Auto Express",
+      "url": "https://www.autoexpress.co.uk/bmw/2-series/363424/updated-2024-bmw-2-series-arrives-all-new-interior-and-tech",
+      "note": "The 220i and 230i share a 2.0 petrol and the M240i is a 3.0 petrol."
+    },
+    {
+      "id": "hyundai-santa-fe-2024",
+      "title": "Hyundai Santa Fe pricing, April 2024",
+      "url": "https://www.hyundai.news/newsroom/dam/uk/models/20240418_santa_fe_pricing_specs/hyundai-santa-fe-pricing-0424.pdf",
+      "note": "Premium, Ultimate and Calligraphy are the 1.6 hybrid and the 1.6 plug-in hybrid."
+    },
+    {
+      "id": "range-rover-sport-carwow",
+      "title": "Range Rover Sport specifications, Carwow",
+      "url": "https://www.carwow.co.uk/land-rover/range-rover-sport/specifications",
+      "note": "S, SE, Battersea Edition, Dynamic SE and Autobiography are the 3.0 diesel. SE, Battersea Edition, Dynamic SE, Autobiography and Twenty Edition are the 3.0 hybrid. Battersea Edition and Autobiography are the 3.0 petrol. Autobiography, Twenty Edition and SV Ultimate Edition are the 4.4 petrol."
+    },
+    {
+      "id": "bmw-2-series-whatcar",
+      "title": "BMW 2 Series 220i M Sport, What Car",
+      "url": "https://www.whatcar.com/bmw/2-series/coupe/20-220i-m-sport-coupe-2dr-petrol-auto-euro-6-ss-184-ps/version",
+      "note": "The 220i M Sport is a 2.0 petrol, and What Car says M Sport is the only UK trim."
     }
   ],
   "engines": {
@@ -585,6 +621,11 @@
         ]
       },
       "Ioniq": {
+        "Hybrid": [
+          "1.6"
+        ]
+      },
+      "Santa Fe": {
         "Hybrid": [
           "1.6"
         ]
@@ -687,6 +728,18 @@
       "Defender": {
         "Hybrid": [
           "2.0"
+        ]
+      },
+      "Range Rover Sport": {
+        "Petrol": [
+          "3.0",
+          "4.4"
+        ],
+        "Diesel": [
+          "3.0"
+        ],
+        "Hybrid": [
+          "3.0"
         ]
       }
     },
@@ -909,6 +962,11 @@
           "1.6",
           "2.0"
         ]
+      },
+      "Q5": {
+        "Hybrid": [
+          "2.0"
+        ]
       }
     },
     "Dacia": {
@@ -1069,6 +1127,16 @@
             "M Sport",
             "M Sport Pro",
             "xLine"
+          ]
+        }
+      },
+      "2 Series": {
+        "Petrol": {
+          "2.0": [
+            "M Sport"
+          ],
+          "3.0": [
+            "M Sport"
           ]
         }
       }
@@ -1416,6 +1484,15 @@
             "Premium",
             "Premium SE",
             "SE Connect"
+          ]
+        }
+      },
+      "Santa Fe": {
+        "Hybrid": {
+          "1.6": [
+            "Calligraphy",
+            "Premium",
+            "Ultimate"
           ]
         }
       }
@@ -1876,6 +1953,46 @@
             "Sport"
           ]
         }
+      },
+      "A6": {
+        "Petrol": {
+          "2.0": [
+            "Black Edition",
+            "S line",
+            "SE Executive"
+          ]
+        },
+        "Diesel": {
+          "2.0": [
+            "Black Edition",
+            "S line",
+            "SE Executive"
+          ],
+          "3.0": [
+            "Black Edition",
+            "S line"
+          ]
+        }
+      },
+      "Q5": {
+        "Petrol": {
+          "2.0": [
+            "Black Edition",
+            "S line"
+          ]
+        },
+        "Diesel": {
+          "2.0": [
+            "Black Edition",
+            "S line",
+            "Sport"
+          ]
+        },
+        "Hybrid": {
+          "2.0": [
+            "Sport"
+          ]
+        }
       }
     },
     "Land Rover": {
@@ -1922,6 +2039,37 @@
         "Hybrid": {
           "2.0": [
             "S"
+          ]
+        }
+      },
+      "Range Rover Sport": {
+        "Petrol": {
+          "3.0": [
+            "Autobiography",
+            "Battersea Edition"
+          ],
+          "4.4": [
+            "Autobiography",
+            "SV Ultimate Edition",
+            "Twenty Edition"
+          ]
+        },
+        "Diesel": {
+          "3.0": [
+            "Autobiography",
+            "Battersea Edition",
+            "Dynamic SE",
+            "S",
+            "SE"
+          ]
+        },
+        "Hybrid": {
+          "3.0": [
+            "Autobiography",
+            "Battersea Edition",
+            "Dynamic SE",
+            "SE",
+            "Twenty Edition"
           ]
         }
       }
