@@ -418,7 +418,7 @@
       "id": "citroen-c3-origin",
       "title": "Citroen C3 Origin UK prices",
       "url": "https://www.citroen.co.uk/content/dam/citroen/uk/b2c/tools/brochure/pdf/brochures/new-brochures/cars/c3/C3-price-and-specification-guide.pdf",
-      "note": "Plus and Max are on the PureTech, 1,199cc. You is also a grade on that engine, but the published name ends with an exclamation mark, so it is left out of the trim list."
+      "note": "Plus and Max are on the PureTech, 1,199cc. The entry grade is published as YOU!. The exclamation mark is dropped here, so the stored name is You."
     },
     {
       "id": "suzuki-swift-2024",
@@ -473,6 +473,48 @@
       "title": "CUPRA Born UK price list, 2024",
       "url": "https://cupramedia.co.uk/assets/documents/original/4182-CUPCFPRD12162859CUPRABornPriceList2024.pdf",
       "note": "V1, V2, V3 and VZ are the electric grades."
+    },
+    {
+      "id": "vauxhall-grandland-2024",
+      "title": "Vauxhall Grandland price guide, 3 April 2024",
+      "url": "https://www.vauxhall.co.uk/content/dam/vauxhall/Home/PDFs/Cars/grandland/price-guides/Grandland_PSG_3_April_2024_Library.pdf",
+      "note": "Design, GS and Ultimate are on the 1.2 petrol and the 1.2 hybrid. GS and Ultimate are on the 1.6 plug-in hybrid. Ultimate is on the 1.5 diesel. The December 2024 electric guide lists Design, GS and Ultimate on Electric."
+    },
+    {
+      "id": "vauxhall-crossland-2023",
+      "title": "Vauxhall Crossland price guide, 8 September 2023",
+      "url": "https://www.vauxhall.co.uk/content/dam/vauxhall/Home/PDFs/Cars/crossland/price-guides/Crossland_PSG_8_September_2023_Library.pdf",
+      "note": "Design, GS and Ultimate are the 1.2 petrol. This guide has no diesel."
+    },
+    {
+      "id": "nissan-x-trail",
+      "title": "Nissan X-Trail specifications, Carwow",
+      "url": "https://www.carwow.co.uk/nissan/x-trail/specifications",
+      "note": "Acenta Premium, N-Connecta and Tekna are listed with the 1.5 e-POWER hybrid. The catalog 1.3 petrol and 1.7 diesel are not in that list."
+    },
+    {
+      "id": "kia-rio-stonic-2024",
+      "title": "Kia UK price list, 1 July 2024",
+      "url": "https://www.kiapressoffice.com/assets/applications/original/25103-kia-price-list-1st-july-2024.pdf",
+      "note": "Rio 2 and GT-Line are the 1.0 T-GDi. Kia UK also names Rio 3 and GT-Line S on the 1.0 mild hybrid. Stonic 2, 3, GT-Line, GT-Line S and Shadow are the 1.0, and the current Kia UK guide also lists Pure on that engine."
+    },
+    {
+      "id": "skoda-karoq-2024",
+      "title": "Skoda Karoq Edition grades, Skoda UK",
+      "url": "https://www.skoda.co.uk/news/details/more-kit-even-better-value-skoda-enhances-specifications-for-karoq-with-new-editions-models",
+      "note": "SE Edition and SE L Edition are the 1.0. All three grades are the 1.5. SportLine Edition is also the 2.0 petrol. SE L Edition and SportLine Edition are the 2.0 diesel."
+    },
+    {
+      "id": "seat-arona-2024",
+      "title": "SEAT Arona UK price list, 2024",
+      "url": "https://seatmedia.co.uk/assets/applications/original/35841-sea-cf-prd-12078370-seat-arona-price-list.pdf",
+      "note": "SE, SE Technology, FR, FR Limited Edition, FR Sport, XPERIENCE and XPERIENCE Lux are the 1.0. FR and FR Sport are also the 1.5."
+    },
+    {
+      "id": "peugeot-5008-2024",
+      "title": "Peugeot 5008 UK price list, 1 April 2024",
+      "url": "https://www.peugeot.co.uk/content/dam/peugeot/uk/b2c/buy/price-and-spec-guides/pdfs/5008-suv-price-spec-guide.pdf",
+      "note": "Active, Allure and GT are on the 1.5 BlueHDi. The hybrid rows do not state a capacity."
     }
   ],
   "engines": {
@@ -505,6 +547,16 @@
         "Petrol": [
           "1.5"
         ]
+      },
+      "Rio": {
+        "Petrol": [
+          "1.0"
+        ]
+      },
+      "Stonic": {
+        "Petrol": [
+          "1.0"
+        ]
       }
     },
     "Nissan": {
@@ -521,6 +573,11 @@
       "Micra": {
         "Electric": [
           "Electric"
+        ]
+      },
+      "X-Trail": {
+        "Hybrid": [
+          "1.5"
         ]
       }
     },
@@ -548,6 +605,23 @@
       "Mokka": {
         "Electric": [
           "Electric"
+        ]
+      },
+      "Crossland": {
+        "Petrol": [
+          "1.2"
+        ]
+      },
+      "Grandland": {
+        "Petrol": [
+          "1.2"
+        ],
+        "Hybrid": [
+          "1.2",
+          "1.6"
+        ],
+        "Diesel": [
+          "1.5"
         ]
       }
     },
@@ -653,6 +727,11 @@
         "Electric": [
           "Electric"
         ]
+      },
+      "5008": {
+        "Diesel": [
+          "1.5"
+        ]
       }
     },
     "Honda": {
@@ -681,6 +760,16 @@
         "Hybrid": [
           "1.5"
         ]
+      },
+      "Karoq": {
+        "Petrol": [
+          "1.0",
+          "1.5",
+          "2.0"
+        ],
+        "Diesel": [
+          "2.0"
+        ]
       }
     },
     "Seat": {
@@ -691,6 +780,12 @@
       },
       "Ateca": {
         "Petrol": [
+          "1.5"
+        ]
+      },
+      "Arona": {
+        "Petrol": [
+          "1.0",
           "1.5"
         ]
       }
@@ -1266,6 +1361,28 @@
             "GT-Line S"
           ]
         }
+      },
+      "Rio": {
+        "Petrol": {
+          "1.0": [
+            "2",
+            "3",
+            "GT-Line",
+            "GT-Line S"
+          ]
+        }
+      },
+      "Stonic": {
+        "Petrol": {
+          "1.0": [
+            "2",
+            "3",
+            "GT-Line",
+            "GT-Line S",
+            "Pure",
+            "Shadow"
+          ]
+        }
       }
     },
     "Nissan": {
@@ -1332,6 +1449,15 @@
             "Advance",
             "Engage",
             "Evolve"
+          ]
+        }
+      },
+      "X-Trail": {
+        "Hybrid": {
+          "1.5": [
+            "Acenta Premium",
+            "N-Connecta",
+            "Tekna"
           ]
         }
       }
@@ -1470,6 +1596,47 @@
         "Petrol": {
           "1.2": [
             "Design",
+            "GS",
+            "Ultimate"
+          ]
+        },
+        "Electric": {
+          "Electric": [
+            "Design",
+            "GS",
+            "Ultimate"
+          ]
+        }
+      },
+      "Crossland": {
+        "Petrol": {
+          "1.2": [
+            "Design",
+            "GS",
+            "Ultimate"
+          ]
+        }
+      },
+      "Grandland": {
+        "Petrol": {
+          "1.2": [
+            "Design",
+            "GS",
+            "Ultimate"
+          ]
+        },
+        "Diesel": {
+          "1.5": [
+            "Ultimate"
+          ]
+        },
+        "Hybrid": {
+          "1.2": [
+            "Design",
+            "GS",
+            "Ultimate"
+          ],
+          "1.6": [
             "GS",
             "Ultimate"
           ]
@@ -1739,6 +1906,15 @@
             "GT"
           ]
         }
+      },
+      "5008": {
+        "Diesel": {
+          "1.5": [
+            "Active",
+            "Allure",
+            "GT"
+          ]
+        }
       }
     },
     "Skoda": {
@@ -1835,6 +2011,28 @@
             "Laurin & Klement",
             "SE L",
             "SE Technology"
+          ]
+        }
+      },
+      "Karoq": {
+        "Petrol": {
+          "1.0": [
+            "SE Edition",
+            "SE L Edition"
+          ],
+          "1.5": [
+            "SE Edition",
+            "SE L Edition",
+            "SportLine Edition"
+          ],
+          "2.0": [
+            "SportLine Edition"
+          ]
+        },
+        "Diesel": {
+          "2.0": [
+            "SE L Edition",
+            "SportLine Edition"
           ]
         }
       }
@@ -2004,6 +2202,23 @@
             "XPERIENCE Lux"
           ]
         }
+      },
+      "Arona": {
+        "Petrol": {
+          "1.0": [
+            "FR",
+            "FR Limited Edition",
+            "FR Sport",
+            "SE",
+            "SE Technology",
+            "XPERIENCE",
+            "XPERIENCE Lux"
+          ],
+          "1.5": [
+            "FR",
+            "FR Sport"
+          ]
+        }
       }
     },
     "Fiat": {
@@ -2050,7 +2265,8 @@
         "Petrol": {
           "1.2": [
             "Max",
-            "Plus"
+            "Plus",
+            "You"
           ]
         }
       }
