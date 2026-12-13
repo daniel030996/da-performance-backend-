@@ -9,7 +9,7 @@ const ASSET = {
   catalog: "/catalog.json?v=d499b031ae54",
   faults: "/legacy-faults.json?v=2bf6839cea7d",
   safety: "/safety.json?v=040ee3004748",
-  trims: "/trims.json?v=11d969a1f8b7",
+  trims: "/trims.json?v=d50c9a7b9aa1",
   obd: '/obd/'
 };
 const OBD_V = "f374cf23185e";

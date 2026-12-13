@@ -515,6 +515,54 @@
       "title": "Peugeot 5008 UK price list, 1 April 2024",
       "url": "https://www.peugeot.co.uk/content/dam/peugeot/uk/b2c/buy/price-and-spec-guides/pdfs/5008-suv-price-spec-guide.pdf",
       "note": "Active, Allure and GT are on the 1.5 BlueHDi. The hybrid rows do not state a capacity."
+    },
+    {
+      "id": "honda-cr-v-2024",
+      "title": "Honda CR-V review, What Car",
+      "url": "https://www.whatcar.com/honda/cr-v/hatchback/review",
+      "note": "The e:HEV Elegance is the 2.0 hybrid. Other grades are not given a capacity here."
+    },
+    {
+      "id": "bmw-x3-carwow",
+      "title": "BMW X3 specifications, Carwow",
+      "url": "https://www.carwow.co.uk/bmw/x3/specifications",
+      "note": "xLine, M Sport and M Sport Pro each list a 2.0 petrol, a 2.0 diesel and a 2.0 hybrid."
+    },
+    {
+      "id": "audi-q2-pricelist",
+      "title": "Audi Q2 pricing and specification",
+      "url": "https://press.audi.co.uk/assets/documents/original/20277-AudiUK00017544AudiQ2PricingandSpecification.pdf",
+      "note": "SE and Sport are the 1.0. SE, Sport, S line and Edition #1 are the 1.4. S line and Edition #1 are the 2.0 petrol. SE, Sport and S line are the 1.6 diesel. Sport, S line and Edition #1 are the 2.0 diesel."
+    },
+    {
+      "id": "renault-megane-etech",
+      "title": "Renault Megane E-Tech electric price cut, Renault UK",
+      "url": "https://www.press.renault.co.uk/releases/3136",
+      "note": "evolution, techno and iconic are the electric Megane."
+    },
+    {
+      "id": "ford-ka-plus",
+      "title": "Ford Ka+ brochure",
+      "url": "https://www.ford.co.uk/content/dam/guxeu/uk/documents/brochures/cars/BRO-New_KA_Plus.pdf",
+      "note": "Studio, Zetec and Active are the 1.2 petrol. Zetec and Active are also the 1.5 diesel."
+    },
+    {
+      "id": "mercedes-e-class-2024",
+      "title": "Mercedes-Benz E-Class UK brochure, July 2024 production",
+      "url": "https://autocatalogarchive.com/wp-content/uploads/2024/09/Mercedes-Clase-E-2024-UK.pdf",
+      "note": "The E300e plug-in hybrid is 1,999cc and the E300de is 1,993cc. Both are listed as Urban Edition, AMG Line Premium, AMG Line Premium Plus and Exclusive Premium. Auto Express lists the E200 AMG Line as 1,991cc petrol."
+    },
+    {
+      "id": "land-rover-defender-autoexpress",
+      "title": "Land Rover Defender prices and specs, Auto Express",
+      "url": "https://www.autoexpress.co.uk/land-rover/defender/prices-specs",
+      "note": "S and SE are the 2.0 diesel, the 3.0 diesel and the 2.0 petrol. S is also the 2.0 plug-in hybrid."
+    },
+    {
+      "id": "hyundai-ioniq-autoexpress",
+      "title": "Hyundai Ioniq prices and specs, Auto Express",
+      "url": "https://www.autoexpress.co.uk/hyundai/ioniq/prices-specs",
+      "note": "SE Connect, Premium and Premium SE are the 1.6 hybrid. This list does not cover the electric Ioniq."
     }
   ],
   "engines": {
@@ -532,6 +580,11 @@
         ]
       },
       "Kona": {
+        "Hybrid": [
+          "1.6"
+        ]
+      },
+      "Ioniq": {
         "Hybrid": [
           "1.6"
         ]
@@ -630,6 +683,11 @@
         "Hybrid": [
           "1.5"
         ]
+      },
+      "Defender": {
+        "Hybrid": [
+          "2.0"
+        ]
       }
     },
     "Mercedes": {
@@ -700,12 +758,25 @@
         "Hybrid": [
           "1.5"
         ]
+      },
+      "X3": {
+        "Hybrid": [
+          "2.0"
+        ]
       }
     },
     "Ford": {
       "Kuga": {
         "Hybrid": [
           "2.5"
+        ]
+      },
+      "Ka": {
+        "Petrol": [
+          "1.2"
+        ],
+        "Diesel": [
+          "1.5"
         ]
       }
     },
@@ -814,6 +885,11 @@
         "Hybrid": [
           "1.6"
         ]
+      },
+      "Megane": {
+        "Electric": [
+          "Electric"
+        ]
       }
     },
     "Audi": {
@@ -823,6 +899,15 @@
         ],
         "Hybrid": [
           "1.5"
+        ]
+      },
+      "Q2": {
+        "Petrol": [
+          "2.0"
+        ],
+        "Diesel": [
+          "1.6",
+          "2.0"
         ]
       }
     },
@@ -963,6 +1048,29 @@
             "M Sport Pro"
           ]
         }
+      },
+      "X3": {
+        "Petrol": {
+          "2.0": [
+            "M Sport",
+            "M Sport Pro",
+            "xLine"
+          ]
+        },
+        "Diesel": {
+          "2.0": [
+            "M Sport",
+            "M Sport Pro",
+            "xLine"
+          ]
+        },
+        "Hybrid": {
+          "2.0": [
+            "M Sport",
+            "M Sport Pro",
+            "xLine"
+          ]
+        }
       }
     },
     "Ford": {
@@ -1062,6 +1170,21 @@
             "ST-Line Edition",
             "Titanium Edition",
             "Zetec Edition"
+          ]
+        }
+      },
+      "Ka": {
+        "Petrol": {
+          "1.2": [
+            "Active",
+            "Studio",
+            "Zetec"
+          ]
+        },
+        "Diesel": {
+          "1.5": [
+            "Active",
+            "Zetec"
           ]
         }
       }
@@ -1284,6 +1407,15 @@
           "1.5": [
             "N Line",
             "Premium"
+          ]
+        }
+      },
+      "Ioniq": {
+        "Hybrid": {
+          "1.6": [
+            "Premium",
+            "Premium SE",
+            "SE Connect"
           ]
         }
       }
@@ -1714,6 +1846,36 @@
             "Black Edition"
           ]
         }
+      },
+      "Q2": {
+        "Petrol": {
+          "1.0": [
+            "SE",
+            "Sport"
+          ],
+          "1.4": [
+            "Edition #1",
+            "S line",
+            "SE",
+            "Sport"
+          ],
+          "2.0": [
+            "Edition #1",
+            "S line"
+          ]
+        },
+        "Diesel": {
+          "1.6": [
+            "S line",
+            "SE",
+            "Sport"
+          ],
+          "2.0": [
+            "Edition #1",
+            "S line",
+            "Sport"
+          ]
+        }
       }
     },
     "Land Rover": {
@@ -1737,6 +1899,29 @@
         "Hybrid": {
           "1.5": [
             "Dynamic SE"
+          ]
+        }
+      },
+      "Defender": {
+        "Petrol": {
+          "2.0": [
+            "S",
+            "SE"
+          ]
+        },
+        "Diesel": {
+          "2.0": [
+            "S",
+            "SE"
+          ],
+          "3.0": [
+            "S",
+            "SE"
+          ]
+        },
+        "Hybrid": {
+          "2.0": [
+            "S"
           ]
         }
       }
@@ -1827,6 +2012,29 @@
             "AMG Line Executive",
             "AMG Line Premium",
             "AMG Line Premium Plus"
+          ]
+        }
+      },
+      "E-Class": {
+        "Petrol": {
+          "2.0": [
+            "AMG Line"
+          ]
+        },
+        "Diesel": {
+          "2.0": [
+            "AMG Line Premium",
+            "AMG Line Premium Plus",
+            "Exclusive Premium",
+            "Urban Edition"
+          ]
+        },
+        "Hybrid": {
+          "2.0": [
+            "AMG Line Premium",
+            "AMG Line Premium Plus",
+            "Exclusive Premium",
+            "Urban Edition"
           ]
         }
       }
@@ -2066,6 +2274,13 @@
             "Elegance"
           ]
         }
+      },
+      "CR-V": {
+        "Hybrid": {
+          "2.0": [
+            "Elegance"
+          ]
+        }
       }
     },
     "Volvo": {
@@ -2149,6 +2364,15 @@
           "1.6": [
             "esprit Alpine",
             "evolution",
+            "techno"
+          ]
+        }
+      },
+      "Megane": {
+        "Electric": {
+          "Electric": [
+            "evolution",
+            "iconic",
             "techno"
           ]
         }
