@@ -293,6 +293,42 @@
       "title": "Peugeot 3008 UK price list, 1 April 2024",
       "url": "https://www.peugeot.co.uk/content/dam/peugeot/uk/b2c/buy/price-and-spec-guides/pdfs/3008-suv-price-spec-guide.pdf",
       "note": "Active, Allure and GT are listed on the 1.2 PureTech and the 1.5 BlueHDi. Plug-in rows in this stock list do not state a capacity, so they are not stored."
+    },
+    {
+      "id": "mini-hatch-2024",
+      "title": "MINI Cooper prices and specs, Auto Express",
+      "url": "https://www.autoexpress.co.uk/mini/cooper/prices-specs",
+      "note": "One is the 1.5 in Classic. Cooper C is the 1.5 in Classic, Exclusive and Sport. Cooper S is the 2.0 in those three grades. John Cooper Works is the 2.0 with no separate equipment grade on this list. Level packs are not stored as trims."
+    },
+    {
+      "id": "nissan-micra",
+      "title": "Nissan Micra prices and specs, Auto Express",
+      "url": "https://www.autoexpress.co.uk/nissan/micra/prices-specs",
+      "note": "Visia, Visia+, Acenta, N-Connecta and Tekna are on the 1.0, and Acenta, N-Connecta, Tekna and Visia+ are also on the 0.9. N-Sport is the 1.0. The new electric Micra lists Engage, Advance and Evolve."
+    },
+    {
+      "id": "vw-t-cross-2024",
+      "title": "The new T-Cross, Volkswagen UK press pack, April 2024",
+      "url": "https://www.vwpress.co.uk/assets/documents/original/37029-NewVWTCrosspresspackApril2024.pdf",
+      "note": "Life and Match are the 1.0. Style and R-Line are the 1.0 and the 1.5. The catalog had no engine sizes for the T-Cross."
+    },
+    {
+      "id": "toyota-aygo-x",
+      "title": "Toyota UK price list, Aygo X",
+      "url": "https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/260401-Toyota-Media-Site-Price-List.pdf",
+      "note": "The current UK car is the Aygo X, stored under the catalog name Aygo. Pure, Edge, Exclusive and JBL Special Edition are the 1.0 petrol. The catalog had no engine sizes."
+    },
+    {
+      "id": "renault-captur-2024",
+      "title": "New Renault Captur, Renault UK, 2024",
+      "url": "https://www.press.renault.co.uk/releases/3149",
+      "note": "evolution, techno and esprit Alpine are the grades. The 1.0 TCe 90 is on evolution and techno. Motor Trader lists the 1.6 E-Tech hybrid on all three grades, and esprit Alpine only as the hybrid."
+    },
+    {
+      "id": "fiat-500",
+      "title": "Fiat 500 prices and specs, Auto Express",
+      "url": "https://www.autoexpress.co.uk/depth-reviews/355360/fiat-500-review/prices-specs",
+      "note": "Pop and Dolcevita are on the 1.2 and the 1.0 mild hybrid. Icon and Dolcevita Plus are on the 1.0. The 1.0 is 999cc. Part-leather is a pack, not a separate grade."
     }
   ],
   "engines": {
@@ -336,6 +372,11 @@
       "Qashqai": {
         "Hybrid": [
           "1.5"
+        ]
+      },
+      "Micra": {
+        "Electric": [
+          "Electric"
         ]
       }
     },
@@ -395,6 +436,11 @@
         "Hybrid": [
           "2.0"
         ]
+      },
+      "Aygo": {
+        "Petrol": [
+          "1.0"
+        ]
       }
     },
     "Volkswagen": {
@@ -411,6 +457,12 @@
           "1.5"
         ],
         "Hybrid": [
+          "1.5"
+        ]
+      },
+      "T-Cross": {
+        "Petrol": [
+          "1.0",
           "1.5"
         ]
       }
@@ -463,6 +515,32 @@
       "Leon": {
         "Hybrid": [
           "1.4"
+        ]
+      }
+    },
+    "Fiat": {
+      "500": {
+        "Petrol": [
+          "1.0"
+        ]
+      }
+    },
+    "Mini": {
+      "John Cooper Works": {
+        "Petrol": [
+          "2.0"
+        ]
+      },
+      "One": {
+        "Petrol": [
+          "1.5"
+        ]
+      }
+    },
+    "Renault": {
+      "Captur": {
+        "Hybrid": [
+          "1.6"
         ]
       }
     }
@@ -791,6 +869,20 @@
             "R-Line"
           ]
         }
+      },
+      "T-Cross": {
+        "Petrol": {
+          "1.0": [
+            "Life",
+            "Match",
+            "R-Line",
+            "Style"
+          ],
+          "1.5": [
+            "R-Line",
+            "Style"
+          ]
+        }
       }
     },
     "Hyundai": {
@@ -953,6 +1045,31 @@
             "Tekna"
           ]
         }
+      },
+      "Micra": {
+        "Petrol": {
+          "0.9": [
+            "Acenta",
+            "N-Connecta",
+            "Tekna",
+            "Visia+"
+          ],
+          "1.0": [
+            "Acenta",
+            "N-Connecta",
+            "N-Sport",
+            "Tekna",
+            "Visia",
+            "Visia+"
+          ]
+        },
+        "Electric": {
+          "Electric": [
+            "Advance",
+            "Engage",
+            "Evolve"
+          ]
+        }
       }
     },
     "Toyota": {
@@ -993,6 +1110,16 @@
             "Excel",
             "GR Sport",
             "Icon"
+          ]
+        }
+      },
+      "Aygo": {
+        "Petrol": {
+          "1.0": [
+            "Edge",
+            "Exclusive",
+            "JBL Special Edition",
+            "Pure"
           ]
         }
       }
@@ -1357,6 +1484,21 @@
             "techno"
           ]
         }
+      },
+      "Captur": {
+        "Petrol": {
+          "1.0": [
+            "evolution",
+            "techno"
+          ]
+        },
+        "Hybrid": {
+          "1.6": [
+            "esprit Alpine",
+            "evolution",
+            "techno"
+          ]
+        }
       }
     },
     "Seat": {
@@ -1377,6 +1519,45 @@
           "1.4": [
             "FR",
             "FR Sport"
+          ]
+        }
+      }
+    },
+    "Fiat": {
+      "500": {
+        "Petrol": {
+          "1.0": [
+            "Dolcevita",
+            "Dolcevita Plus",
+            "Icon",
+            "Pop"
+          ],
+          "1.2": [
+            "Dolcevita",
+            "Pop"
+          ]
+        }
+      }
+    },
+    "Mini": {
+      "Cooper": {
+        "Petrol": {
+          "1.5": [
+            "Classic",
+            "Exclusive",
+            "Sport"
+          ],
+          "2.0": [
+            "Classic",
+            "Exclusive",
+            "Sport"
+          ]
+        }
+      },
+      "One": {
+        "Petrol": {
+          "1.5": [
+            "Classic"
           ]
         }
       }
