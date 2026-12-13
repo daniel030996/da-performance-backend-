@@ -455,6 +455,24 @@
       "title": "MG HS prices, MG Motor UK and Fleet News, July 2024",
       "url": "https://www.fleetnews.co.uk/news/mg-hs",
       "note": "SE and Trophy are both listed on the 1.5 petrol and the 1.5 plug-in hybrid."
+    },
+    {
+      "id": "seat-ateca-2024",
+      "title": "SEAT Ateca UK price list, April 2024",
+      "url": "https://seatmedia.co.uk/assets/applications/original/35838-the-seat-ateca-pricing-specification-april-2024.pdf",
+      "note": "SE and SE Technology are the 1.0 and the 1.5. FR, FR Sport, XPERIENCE and XPERIENCE Lux are the 1.5. This list has no diesel."
+    },
+    {
+      "id": "hyundai-i30-2024",
+      "title": "Hyundai i30 UK prices, April 2024",
+      "url": "https://www.hyundai.news/newsroom/dam/uk/press-kits/hyundai-uk-i30-tech-spec-pricing-model-year-2023-0424.pdf",
+      "note": "SE Connect, N Line and Premium are on the 1.0 T-GDi. N Line and Premium are also on the 1.5 T-GDi. The catalog 1.6 diesel is not in this list."
+    },
+    {
+      "id": "cupra-born-2024",
+      "title": "CUPRA Born UK price list, 2024",
+      "url": "https://cupramedia.co.uk/assets/documents/original/4182-CUPCFPRD12162859CUPRABornPriceList2024.pdf",
+      "note": "V1, V2, V3 and VZ are the electric grades."
     }
   ],
   "engines": {
@@ -669,6 +687,11 @@
       "Leon": {
         "Hybrid": [
           "1.4"
+        ]
+      },
+      "Ateca": {
+        "Petrol": [
+          "1.5"
         ]
       }
     },
@@ -1153,6 +1176,19 @@
           "1.0": [
             "N Line",
             "SE Connect"
+          ]
+        }
+      },
+      "i30": {
+        "Petrol": {
+          "1.0": [
+            "N Line",
+            "Premium",
+            "SE Connect"
+          ],
+          "1.5": [
+            "N Line",
+            "Premium"
           ]
         }
       }
@@ -1952,6 +1988,22 @@
             "XCELLENCE Lux"
           ]
         }
+      },
+      "Ateca": {
+        "Petrol": {
+          "1.0": [
+            "SE",
+            "SE Technology"
+          ],
+          "1.5": [
+            "FR",
+            "FR Sport",
+            "SE",
+            "SE Technology",
+            "XPERIENCE",
+            "XPERIENCE Lux"
+          ]
+        }
       }
     },
     "Fiat": {
@@ -2025,6 +2077,16 @@
             "VZ1",
             "VZ2",
             "VZ3"
+          ]
+        }
+      },
+      "Born": {
+        "Electric": {
+          "Electric": [
+            "V1",
+            "V2",
+            "V3",
+            "VZ"
           ]
         }
       }
