@@ -8,8 +8,12 @@ The live site is the Render web service `da-performance-dvla-api` (https://da-pe
 
 | Route | Purpose |
 |---|---|
-| `GET /` | Ask Toby (`public/index.html`) |
-| `GET /privacy` | Redirects to the privacy policy |
+| `GET /` | Ask Toby (`public/index.html`). Styles and scripts are served minified from `/assets/<name>.<hash>.<ext>` with a long immutable cache. HTML stays `no-cache`. |
+| `GET /privacy` | Privacy policy |
+| `GET /faults/<make>` | Crawlable common-fault page for a make |
+| `GET /faults/<make>/<model>` | Same for a popular (researched) model |
+| `GET /sitemap.xml` | Generated at startup, with that day’s `lastmod`, including the fault pages |
+| `GET /favicon.ico` | Icon built from the existing 32×32 favicon |
 | `GET /log.js` | Anonymous search logging used by the page |
 | `GET /health` | `{"ok":true}` |
 | `GET /api/site-hash` | `{sha256, bytes, files}` of the page shell and the assets split out of it (app script, catalog, legacy faults, safety rules, OBD shards, styles, privacy, robots, sitemap). `public/data/` is not part of the hash. |
@@ -18,17 +22,18 @@ The live site is the Render web service `da-performance-dvla-api` (https://da-pe
 | `GET /api/log?since=<id>&limit=1000` | Read log entries. Needs `Authorization: Bearer $LOG_READ_TOKEN` |
 | `POST /api/log-fault` | Append a fault entry `{description, make, model, year, fuel, engine, timestamp}` (legacy `{vehicle, problem, time}` still accepted). Not used by the pages. |
 | `GET /api/fault-log?limit=100` | Last logged faults. Needs `Authorization: Bearer $LOG_READ_TOKEN` |
+| `GET /api/not-found?limit=100` | Recent unknown-path hits (path, timestamp, user agent). Same bearer token. Not public. |
 | `GET /data/…` | Fault JSON used by the page |
 
 ## Environment variables (set on the host, never committed)
 
 - `DVLA_API_KEY` (required — the process exits if it is missing), `DVLA_API_URL` (optional)
 - `REDIS_URL` — Key Value URL for the search log and fault log. If unset, memory / a local file is used and entries are lost on restart.
-- `LOG_READ_TOKEN` — bearer token for `GET /api/log` and `GET /api/fault-log`
+- `LOG_READ_TOKEN` — bearer token for `GET /api/log`, `GET /api/fault-log` and `GET /api/not-found`
 - `ALLOWED_ORIGINS` — comma-separated browser origins allowed to call the API (for example `https://da-performance-dvla-api.onrender.com`). Requests with no Origin, such as curl, are still allowed.
 - `PORT` — set by the host
 
-Redis keys stay `da:search-log` and `da:fault-log`.
+Redis keys stay `da:search-log` and `da:fault-log`. Unknown paths are kept separately in `da:not-found-log` (or memory when Redis is unset).
 
 ## Local run
 

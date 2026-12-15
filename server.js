@@ -16,6 +16,7 @@ const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
 const compression = require("compression");
+const seo = require("./seo");
 
 const app = express();
 app.disable("x-powered-by");
@@ -30,6 +31,8 @@ const LOG_READ_TOKEN = process.env.LOG_READ_TOKEN || "";
 const REDIS_URL = process.env.REDIS_URL || "";
 const LOG_STREAM = "da:search-log";
 const LOG_MAX_ENTRIES = 50000;
+const NOT_FOUND_STREAM = "da:not-found-log";
+const NOT_FOUND_MAX = 2000;
 const SITE_HASH_FILES = [
   "public/index.html",
   "public/app.js",
@@ -83,9 +86,10 @@ function siteHash() {
 
 // ---------------------------------------------------------------------------
 // Security headers
-// CSP allows this origin, inline handlers (onclick/onchange) and the JSON-LD block.
-// Fault and OBD data are fetched from this origin. 'unsafe-inline' stays so those
-// handlers and the structured-data script keep working.
+// Scripts and styles are same-origin files. Event handlers live in app.js, so
+// script-src does not need 'unsafe-inline' or 'unsafe-eval'. The JSON-LD block
+// is data for crawlers; it does not need to execute. Gauge colours are set from
+// script via CSS variables, not style attributes.
 // ---------------------------------------------------------------------------
 app.use(
   helmet({
@@ -99,11 +103,11 @@ app.use(
       useDefaults: false,
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://cdn.tailwindcss.com"],
-        styleSrc: ["'self'", "'unsafe-inline'", "https://cdn.tailwindcss.com"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'"],
         imgSrc: ["'self'", "data:", "https:"],
-        fontSrc: ["'self'", "data:", "https://cdn.tailwindcss.com"],
-        connectSrc: ["'self'", "https://da-performance-dvla-api.onrender.com", "https://cdn.tailwindcss.com"],
+        fontSrc: ["'self'", "data:"],
+        connectSrc: ["'self'", "https://da-performance-dvla-api.onrender.com"],
         objectSrc: ["'none'"],
         baseUri: ["'self'"],
         formAction: ["'self'"],
@@ -113,6 +117,14 @@ app.use(
     },
   })
 );
+
+app.use((_req, res, next) => {
+  res.setHeader(
+    "Permissions-Policy",
+    "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=(), browsing-topics=()"
+  );
+  next();
+});
 
 // Optional: restrict which other sites may call this API, e.g.
 // ALLOWED_ORIGINS=https://da-performance-dvla-api.onrender.com
@@ -134,6 +146,109 @@ app.use(
 );
 
 // ---------------------------------------------------------------------------
+// Hashed, minified front-end assets. HTML stays short-cached and points at
+// these names. Built once at startup; a minify failure falls back to the source.
+// ---------------------------------------------------------------------------
+let assets = null;
+
+function assetUrl(kind, fallback) {
+  return assets && assets[kind] ? assets[kind].url : fallback;
+}
+
+function applyAssetUrls(html) {
+  return String(html)
+    .replaceAll('href="/styles.css"', `href="${assetUrl("css", "/styles.css")}"`)
+    .replaceAll('src="/app.js"', `src="${assetUrl("app", "/app.js")}"`)
+    .replaceAll('src="/log.js"', `src="${assetUrl("log", "/log.js")}"`);
+}
+
+function sendPage(res, html) {
+  res.set("Cache-Control", "no-cache");
+  res.type("html").send(applyAssetUrls(html));
+}
+
+async function minifyAsset(name, source) {
+  if (name.endsWith(".css")) {
+    const CleanCSS = require("clean-css");
+    const result = new CleanCSS({ level: 1, rebase: false }).minify(source);
+    if (result.errors && result.errors.length) throw new Error(result.errors[0]);
+    return result.styles || source;
+  }
+  const terser = require("terser");
+  const result = await terser.minify(source, {
+    compress: { inline: false, reduce_funcs: false, keep_fnames: true, passes: 2 },
+    mangle: false,
+    format: { comments: false },
+  });
+  if (!result || !result.code) throw new Error("empty minify output");
+  return result.code;
+}
+
+async function prepareAssets() {
+  const specs = [
+    ["app", "app", "public/app.js", "text/javascript; charset=utf-8"],
+    ["log", "log", "public/log.js", "text/javascript; charset=utf-8"],
+    ["css", "styles", "public/styles.css", "text/css; charset=utf-8"],
+  ];
+  const built = {};
+  for (const [key, name, rel, type] of specs) {
+    const source = fs.readFileSync(path.join(__dirname, rel), "utf8");
+    let code = source;
+    try {
+      code = await minifyAsset(rel, source);
+    } catch (err) {
+      console.error("Asset minify failed, serving source", rel, err.message);
+      code = source;
+    }
+    const hash = crypto.createHash("sha256").update(code).digest("hex").slice(0, 10);
+    const ext = rel.endsWith(".css") ? "css" : "js";
+    built[key] = { url: `/assets/${name}.${hash}.${ext}`, code, type };
+  }
+  assets = built;
+}
+
+function cssHref() {
+  return assetUrl("css", "/styles.css");
+}
+
+seo.init(path.join(__dirname, "public", "data", "index.json"));
+
+app.get("/", (_req, res) => {
+  sendPage(res, fs.readFileSync(path.join(__dirname, "public", "index.html"), "utf8"));
+});
+
+app.get("/sitemap.xml", (_req, res) => {
+  res.set("Cache-Control", "no-cache");
+  res.type("application/xml").send(seo.sitemapXml());
+});
+
+app.get("/assets/:name", (req, res) => {
+  const name = String(req.params.name || "");
+  const hit = assets && Object.values(assets).find((item) => item.url.endsWith("/" + name));
+  if (!hit || !/^[a-z]+\.[a-f0-9]{10}\.(js|css)$/.test(name)) {
+    return sendHtmlNotFound(req, res);
+  }
+  res.set("Cache-Control", "public, max-age=31536000, immutable");
+  res.type(hit.type).send(hit.code);
+});
+
+app.get("/faults/:make/:model", (req, res) => {
+  const page = seo.renderModel(req.params.make, req.params.model, cssHref());
+  if (!page) return sendHtmlNotFound(req, res);
+  if (`${req.params.make}/${req.params.model}` !== page.canonicalSlug) {
+    return res.redirect(301, "/faults/" + page.canonicalSlug);
+  }
+  sendPage(res, page.html);
+});
+
+app.get("/faults/:make", (req, res) => {
+  const page = seo.renderMake(req.params.make, cssHref());
+  if (!page) return sendHtmlNotFound(req, res);
+  if (req.params.make !== page.canonicalSlug) return res.redirect(301, "/faults/" + page.canonicalSlug);
+  sendPage(res, page.html);
+});
+
+// ---------------------------------------------------------------------------
 // Fault data: public/data/ served at /data/ (JSON, compressed, short cache + ETag)
 // File names are not versioned, so clients revalidate after 5 minutes.
 // ---------------------------------------------------------------------------
@@ -153,7 +268,10 @@ app.use(
       res.setHeader("Cache-Control", `public, max-age=${DATA_MAX_AGE}`);
     },
   }),
-  (_req, res) => res.status(404).json({ error: "Not found" })
+  (req, res) => {
+    noteNotFound(req);
+    res.status(404).json({ error: "Not found" });
+  }
 );
 
 // ---------------------------------------------------------------------------
@@ -445,6 +563,7 @@ app.post("/api/vehicle", express.json({ limit: "10kb" }), async (req, res) => {
 let redis = null;
 let redisReady = false;
 const memLog = []; // fallback only: lost on restart/spin-down
+const memNotFound = [];
 let memSeq = 0;
 
 if (REDIS_URL) {
@@ -501,6 +620,57 @@ async function readLog(sinceId, limit) {
     });
   }
   return memLog.filter((e) => !sinceId || idGreater(e.id, sinceId)).slice(0, limit);
+}
+
+function notFoundEntry(req) {
+  return {
+    timestamp: new Date().toISOString(),
+    path: scrub(req.path, 200) || "/",
+    userAgent: scrub(req.get("user-agent"), 180) || null,
+  };
+}
+
+function noteNotFound(req) {
+  const entry = notFoundEntry(req);
+  console.warn("404", entry.path);
+  appendNotFound(entry).catch((e) => console.error("404 log failed", e.message));
+}
+
+function sendHtmlNotFound(req, res) {
+  noteNotFound(req);
+  res.status(404);
+  sendPage(res, seo.renderNotFound(cssHref()));
+}
+
+async function appendNotFound(entry) {
+  if (redis) {
+    if (!redisReady) throw new Error("log store unavailable");
+    return redis.xAdd(NOT_FOUND_STREAM, "*", { data: JSON.stringify(entry) }, {
+      TRIM: { strategy: "MAXLEN", strategyModifier: "~", threshold: NOT_FOUND_MAX },
+    });
+  }
+  const id = `${Date.now()}-${memSeq++}`;
+  memNotFound.push({ id, ...entry });
+  if (memNotFound.length > NOT_FOUND_MAX) memNotFound.splice(0, memNotFound.length - NOT_FOUND_MAX);
+  return id;
+}
+
+async function readNotFound(limit) {
+  if (redis) {
+    if (!redisReady) throw new Error("log store unavailable");
+    const read = typeof redis.xRevRange === "function"
+      ? await redis.xRevRange(NOT_FOUND_STREAM, "+", "-", { COUNT: limit })
+      : null;
+    const rows = read
+      ? read.reverse()
+      : (await redis.xRange(NOT_FOUND_STREAM, "-", "+", { COUNT: NOT_FOUND_MAX })).slice(-limit);
+    return rows.map((r) => {
+      let e = {};
+      try { e = JSON.parse(r.message.data); } catch (_) {}
+      return { id: r.id, ...e };
+    });
+  }
+  return memNotFound.slice(-limit);
 }
 
 // ---------------------------------------------------------------------------
@@ -604,6 +774,24 @@ app.get("/api/log", async (req, res) => {
     });
   } catch (e) {
     console.error("Search log read failed", e.message);
+    return res.status(503).json({ error: "Log store unavailable" });
+  }
+});
+
+// GET /api/not-found?limit=100   (Authorization: Bearer <LOG_READ_TOKEN>)
+app.get("/api/not-found", async (req, res) => {
+  if (!requireLogToken(req, res)) return;
+  const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 100, 1), 1000);
+  try {
+    const entries = await readNotFound(limit);
+    res.set("Cache-Control", "no-store");
+    return res.json({
+      store: redis ? "keyvalue" : "memory",
+      count: entries.length,
+      entries,
+    });
+  } catch (e) {
+    console.error("404 log read failed", e.message);
     return res.status(503).json({ error: "Log store unavailable" });
   }
 });
@@ -769,8 +957,16 @@ app.get("/api/fault-log", async (req, res) => {
 });
 
 app.get("/privacy", (_req, res) => {
-  res.set("Cache-Control", "no-cache");
-  res.sendFile(path.join(__dirname, "public", "privacy.html"));
+  sendPage(res, fs.readFileSync(path.join(__dirname, "public", "privacy.html"), "utf8"));
+});
+
+// Unknown /api and /data paths stay JSON. Everything else gets the branded page.
+app.use((req, res) => {
+  if (req.path === "/api" || req.path.startsWith("/api/") || req.path === "/data" || req.path.startsWith("/data/")) {
+    noteNotFound(req);
+    return res.status(404).json({ error: "Not found" });
+  }
+  return sendHtmlNotFound(req, res);
 });
 
 // JSON errors for oversized / malformed bodies; never expose stack traces.
@@ -787,4 +983,11 @@ app.use((err, _req, res, next) => {
   return res.status(status && status >= 400 && status < 600 ? status : 500).json({ error: "Server error" });
 });
 
-app.listen(PORT, "0.0.0.0", () => console.log(`Ask Toby listening on ${PORT}`));
+prepareAssets()
+  .catch((err) => {
+    console.error("Asset build failed", err.message);
+    assets = null;
+  })
+  .then(() => {
+    app.listen(PORT, "0.0.0.0", () => console.log(`Ask Toby listening on ${PORT}`));
+  });

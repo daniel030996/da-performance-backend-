@@ -21,6 +21,7 @@
 <meta name="twitter:description" content="A mate who knows cars. Likely faults, with garage and DIY cost ranges. Guidance only, not a professional diagnosis." />
 <meta name="twitter:image" content="https://asktoby.co.uk/logo-og.png" />
 <meta name="twitter:image:alt" content="Ask Toby, a UK car fault guide" />
+<link rel="icon" href="/favicon.ico" sizes="any" />
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -83,47 +84,47 @@
     <section class="panel finder" aria-label="Look up a car">
       <p class="kicker">Start here</p>
       <h1>What’s the car doing?</h1>
-      <p class="lede">Pop the registration in. If you haven’t got it, pick the make and model, or read an OBD code.</p>
+      <p class="lede">Pop the registration in. I’ll fill in the make, year, fuel and engine size, then you pick the model. No plate? Choose the make yourself, or read an OBD code.</p>
       <div class="modes" role="tablist" aria-label="How to identify the car">
-        <button type="button" role="tab" id="tab-plate" class="mode-tab is-on" aria-selected="true" aria-controls="mode-plate" tabindex="0" onclick="setMode('plate')">Registration</button>
-        <button type="button" role="tab" id="tab-manual" class="mode-tab" aria-selected="false" aria-controls="mode-manual" tabindex="-1" onclick="setMode('manual')">Make &amp; model</button>
-        <button type="button" role="tab" id="tab-obd" class="mode-tab" aria-selected="false" aria-controls="mode-obd" tabindex="-1" onclick="setMode('obd')">OBD code</button>
+        <button type="button" role="tab" id="tab-plate" class="mode-tab is-on" aria-selected="true" aria-controls="mode-plate" tabindex="0">Registration</button>
+        <button type="button" role="tab" id="tab-manual" class="mode-tab" aria-selected="false" aria-controls="mode-manual" tabindex="-1">Make &amp; model</button>
+        <button type="button" role="tab" id="tab-obd" class="mode-tab" aria-selected="false" aria-controls="mode-obd" tabindex="-1">OBD code</button>
       </div>
 
       <div id="mode-plate" role="tabpanel" aria-labelledby="tab-plate">
-        <form id="plate-form" onsubmit="plateLookup(); return false;">
+        <form id="plate-form">
           <label class="stack" for="reg">UK registration</label>
           <input id="reg" name="registration" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="8" placeholder="AB12 CDE" aria-describedby="reg-hint lookup-status" />
-          <p id="reg-hint" class="hint">I’ll ask the DVLA. The first time after the site’s been idle can take about a minute while the free server wakes up.</p>
+          <p id="reg-hint" class="hint">UK plate, like AB12 CDE. I’ll ask the DVLA, then you only need to pick the model. Press Enter to look it up.</p>
           <button type="submit" class="btn" id="plate-submit">Look up the car</button>
         </form>
       </div>
 
       <div id="mode-manual" class="hidden" role="tabpanel" aria-labelledby="tab-manual" hidden>
         <div class="picks">
-          <label class="pick"><span>Year</span><select id="year" onchange="onYearChange()"><option value="">Select</option></select></label>
-          <label class="pick"><span>Make</span><select id="make" onchange="onMakeChange()"><option value="">Select</option></select></label>
-          <label class="pick"><span>Model</span><select id="model" onchange="onModelChange()"><option value="">Select</option></select></label>
-          <label class="pick"><span>Fuel</span><select id="fuel" onchange="onFuelChange()"><option value="">Select</option></select></label>
-          <label class="pick"><span>Engine</span><select id="engine" onchange="onEngineChange()"><option value="">Select</option></select></label>
-          <label class="pick hidden" id="trim-pick" hidden><span>Trim</span><select id="trim" aria-describedby="trim-note" onchange="onTrimChange()"><option value="">Select</option></select></label>
+          <label class="pick"><span>Year</span><select id="year"><option value="">Select</option></select></label>
+          <label class="pick"><span>Make</span><select id="make"><option value="">Select</option></select></label>
+          <label class="pick"><span>Model</span><select id="model"><option value="">Select</option></select></label>
+          <label class="pick"><span>Fuel</span><select id="fuel"><option value="">Select</option></select></label>
+          <label class="pick"><span>Engine</span><select id="engine"><option value="">Select</option></select></label>
+          <label class="pick hidden" id="trim-pick" hidden><span>Trim</span><select id="trim" aria-describedby="trim-note"><option value="">Select</option></select></label>
         </div>
-        <p id="trim-note" class="honest">BHP and ECU software aren’t listed. A registration check only returns what DVLA publishes — make, year, fuel, engine size and colour — and it doesn’t include the model. Trim is shown only when a published UK line-up names it for that engine. Leaving it blank does not change the fault list.</p>
-        <button type="button" class="btn" onclick="confirmManual()">Use this car</button>
+        <p id="trim-note" class="honest">BHP and ECU software aren’t listed. A registration check fills in the make, year, fuel and engine size. DVLA doesn’t include the model, so you pick that here. Trim is shown only when a published UK line-up names it for that engine. Leaving it blank does not change the fault list.</p>
+        <button type="button" class="btn" id="manual-submit">Use this car</button>
       </div>
 
       <div id="mode-obd" class="hidden" role="tabpanel" aria-labelledby="tab-obd" hidden>
-        <form id="obd-form" onsubmit="lookupOBD(); return false;">
+        <form id="obd-form">
           <label class="stack" for="obd-code">OBD code</label>
           <input id="obd-code" name="obd" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="7" placeholder="P0420" aria-describedby="obd-hint lookup-status" />
-          <p id="obd-hint" class="hint">The letter and four characters from a scanner, like P0420 or B0001.</p>
-          <button type="submit" class="btn">Explain the code</button>
+          <p id="obd-hint" class="hint">The letter and four characters from a scanner, like P0420 or B0001. Press Enter to look it up.</p>
+          <button type="submit" class="btn" id="obd-submit">Explain the code</button>
         </form>
         <div id="obd-result" class="hidden"></div>
       </div>
 
       <div id="lookup-status" class="status" role="status" hidden></div>
-      <button type="button" class="btn btn-reset hidden" id="new-search" hidden onclick="newSearch()">New search</button>
+      <button type="button" class="btn btn-reset hidden" id="new-search" hidden>New search</button>
     </section>
 
     <section class="results-col" aria-label="Faults">
@@ -135,21 +136,21 @@
         </div>
         <label class="stack" for="problem">What’s it doing?</label>
         <textarea id="problem" rows="3" placeholder="Knocking over bumps, a warning light, won’t start when hot…" aria-describedby="result-status"></textarea>
-        <button type="button" class="btn" id="diagnose-btn" onclick="diagnose()">Ask Toby</button>
+        <button type="button" class="btn" id="diagnose-btn">Ask Toby</button>
         <div id="result-status" class="status" role="status" hidden></div>
       </div>
 
       <div id="intro" class="panel intro">
         <h2>How this works</h2>
         <ol>
-          <li><strong>Tell me the car</strong> — registration is the quick way. Make and model is there if DVLA doesn’t know the model, which it usually doesn’t.</li>
+          <li><strong>Tell me the car</strong> — a registration fills in what DVLA knows. You pick the model. Make and model is there if you don’t have the plate.</li>
           <li><strong>Describe the fault</strong> — a noise, a smell, a light, and when it happens.</li>
           <li><strong>Read the short list</strong> — ranked guesses, with a garage price and a DIY price. Brakes, steering and airbags are marked as a garage job.</li>
         </ol>
       </div>
 
       <div id="output" class="hidden" aria-live="polite"></div>
-      <button type="button" class="linkish" onclick="showHistory()">Searches on this device</button>
+      <button type="button" class="linkish" id="history-btn">Searches on this device</button>
       <div id="garage-history" class="hidden"></div>
     </section>
   </div>
@@ -171,7 +172,7 @@
       <li>Repair and DIY costs are estimates and will vary by vehicle, garage and location.</li>
       <li>Only attempt DIY work if you’re competent and it’s safe to do so.</li>
     </ul>
-    <button type="button" class="btn" onclick="daAckDisclaimer()">I understand</button>
+    <button type="button" class="btn" id="ack-disclaimer">I understand</button>
   </div>
 </div>
 <script src="/app.js" defer></script>

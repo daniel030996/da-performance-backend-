@@ -29,6 +29,50 @@ function isValidUkPlate(registration) {
   if (!/^[A-Z0-9]{2,7}$/.test(registration)) return false;
   return UK_PLATE_PATTERNS.some(function (re) { return re.test(registration); });
 }
+function formatRegInput(value) {
+  const compact = normalisePlate(value).replace(/[^A-Z0-9]/g, '').slice(0, 7);
+  if (/^[A-Z]{2}\d{2}[A-Z]{0,3}$/.test(compact) && compact.length > 4) {
+    return compact.slice(0, 4) + ' ' + compact.slice(4);
+  }
+  return compact;
+}
+function ccToLitres(engineSize) {
+  const match = String(engineSize || '').replace(/,/g, '').match(/(\d+(?:\.\d+)?)/);
+  if (!match) return '';
+  const n = Number(match[1]);
+  if (!Number.isFinite(n) || n <= 0) return '';
+  const litres = n >= 50 ? n / 1000 : n;
+  const rounded = Math.round(litres * 10) / 10;
+  if (!Number.isFinite(rounded) || rounded <= 0 || rounded > 12) return '';
+  return rounded.toFixed(1);
+}
+function matchEngineSize(options, litres) {
+  const target = Number(litres);
+  if (!Number.isFinite(target)) return '';
+  let best = '';
+  let bestDiff = 0.16;
+  (options || []).forEach(function (opt) {
+    if (/electric/i.test(String(opt))) return;
+    const n = parseFloat(opt);
+    if (!Number.isFinite(n)) return;
+    const diff = Math.abs(n - target);
+    if (diff < bestDiff - 1e-9 || (Math.abs(diff - bestDiff) < 1e-9 && (best === '' || n < parseFloat(best)))) {
+      best = String(opt);
+      bestDiff = diff;
+    }
+  });
+  return best;
+}
+function platePrefill(data) {
+  const rawMake = data && data.make ? String(data.make) : '';
+  const make = daResolveMake(rawMake) || '';
+  const yearNum = Number(data && data.year);
+  const newest = new Date().getFullYear() + 1;
+  const year = Number.isInteger(yearNum) && yearNum >= 1980 && yearNum <= newest ? String(yearNum) : '';
+  let fuelRaw = String(data && data.fuel || '');
+  if (/HEAVY\s*OIL/i.test(fuelRaw)) fuelRaw = 'Diesel';
+  return { make: make, rawMake: rawMake, year: year, fuel: daFuel(fuelRaw), litres: ccToLitres(data && data.engineSize), matched: !!make };
+}
 function loadJson(url) {
   return fetch(url).then(function (r) {
     if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -311,6 +355,7 @@ function updateNewSearch() {
   btn.hidden = !show;
 }
 function newSearch() {
+  plateHint = null;
   clearField('year');
   clearField('make');
   clearField('model');
@@ -344,7 +389,14 @@ function onMakeChange() {
   clearField('engine');
   clearField('trim');
   clearSearchResults();
+  if (plateHint && plateHint.make && make === plateHint.make) setHintYear();
   updateNewSearch();
+}
+function hintedFuel() {
+  if (!plateHint || !plateHint.fuel) return '';
+  const make = document.getElementById('make').value;
+  if (plateHint.make && make && make !== plateHint.make) return '';
+  return plateHint.fuel;
 }
 function onFuelChange() {
   const make = document.getElementById('make').value;
@@ -353,8 +405,17 @@ function onFuelChange() {
   const sizes = enginesFor(make, model, fuel);
   const engSel = document.getElementById('engine');
   fillSelect(engSel, sizes.map(function (size) { return { value: size, label: engineLabel(size) }; }), sizes.length ? 'Select' : 'Not listed');
-  if (engSel && engSel.options.length === 2) engSel.selectedIndex = 1;
-  else if (engSel) engSel.value = '';
+  let picked = false;
+  if (fuel === 'Electric') {
+    const elec = sizes.find(function (size) { return /electric/i.test(String(size)); });
+    if (elec && engSel) { engSel.value = elec; picked = true; }
+  }
+  if (!picked && plateHint && plateHint.litres && (!plateHint.make || plateHint.make === make)) {
+    const match = matchEngineSize(sizes, plateHint.litres);
+    if (match && engSel) { engSel.value = match; picked = true; }
+  }
+  if (!picked && engSel && engSel.options.length === 2) engSel.selectedIndex = 1;
+  else if (!picked && engSel) engSel.value = '';
   const trim = document.getElementById('trim');
   if (trim) trim.value = '';
   refreshTrims();
@@ -381,7 +442,12 @@ function onModelChange() {
   fillSelect(document.getElementById('engine'), []);
   setTrimOptions([]);
   clearSearchResults();
-  if (fuelSel && fuelSel.options.length === 2) { fuelSel.selectedIndex = 1; onFuelChange(); }
+  if (plateHint && plateHint.make && make === plateHint.make) setHintYear();
+  const prefer = hintedFuel();
+  if (prefer && fuelSel && Array.from(fuelSel.options).some(function (o) { return o.value === prefer; })) {
+    fuelSel.value = prefer;
+    onFuelChange();
+  } else if (fuelSel && fuelSel.options.length === 2) { fuelSel.selectedIndex = 1; onFuelChange(); }
   else {
     if (fuelSel) fuelSel.value = '';
     updateNewSearch();
@@ -405,6 +471,115 @@ function askApi(path) {
 }
 function askEsc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+let plateHint = null;
+let plateBusy = false;
+let diagnoseBusy = false;
+let obdBusy = false;
+function focusEl(id) {
+  const el = document.getElementById(id);
+  if (!el || typeof el.focus !== 'function') return false;
+  if (el.closest && el.closest('[hidden]')) return false;
+  el.focus();
+  return true;
+}
+function focusNextOpen() {
+  const fuel = document.getElementById('fuel');
+  const engine = document.getElementById('engine');
+  const trimPick = document.getElementById('trim-pick');
+  const trim = document.getElementById('trim');
+  if (fuel && !fuel.value) return focusEl('fuel');
+  if (engine && !engine.value && engine.options && engine.options.length > 1) return focusEl('engine');
+  if (trimPick && !trimPick.hidden && trim && !trim.value) return focusEl('trim');
+  return false;
+}
+function scrollToEl(el) {
+  if (!el || typeof el.scrollIntoView !== 'function') return;
+  let reduce = false;
+  try { reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' });
+}
+function askListen(id, type, fn) {
+  const el = document.getElementById(id);
+  if (!el || typeof el.addEventListener !== 'function') return;
+  el.addEventListener(type, fn);
+}
+function prefillSummary(plan) {
+  const who = [plan.year, plan.make || plan.rawMake].filter(Boolean).join(' ');
+  const extra = [];
+  if (plan.fuel) extra.push(plan.fuel.toLowerCase());
+  if (plan.litres && plan.fuel !== 'Electric') extra.push('about ' + plan.litres + 'L');
+  const detail = extra.length ? ' (' + extra.join(', ') + ')' : '';
+  if (!plan.matched) {
+    return 'DVLA found ' + (who || 'that car') + detail + '. That make isn’t in the list, so choose the closest make and model.';
+  }
+  return 'Found ' + (who || 'the car') + detail + '. Choose the model, then describe the fault.';
+}
+function ensureMakesListed() {
+  const sel = document.getElementById('make');
+  if (sel && sel.options.length < 2 && Object.keys(vehicleData).length) populateMakes();
+}
+function setHintYear() {
+  const yearSel = document.getElementById('year');
+  if (!yearSel || !plateHint || !plateHint.year) return;
+  const match = Array.from(yearSel.options).some(function (o) {
+    return o.value === plateHint.year || String(o.textContent) === plateHint.year;
+  });
+  if (match) yearSel.value = plateHint.year;
+}
+function applyPlateHint() {
+  if (!plateHint) return;
+  ensureMakesListed();
+  const makeSel = document.getElementById('make');
+  const modelSel = document.getElementById('model');
+  if (plateHint.make && makeSel) {
+    makeSel.value = plateHint.make;
+    onMakeChange();
+    if (modelSel && modelSel.options.length === 2) {
+      modelSel.selectedIndex = 1;
+      onModelChange();
+      if (!focusNextOpen()) focusEl('manual-submit');
+    } else {
+      focusEl('model');
+      scrollToEl(modelSel);
+    }
+  } else {
+    setHintYear();
+    focusEl('make');
+    scrollToEl(makeSel);
+  }
+}
+function applySearchLink() {
+  let params;
+  try { params = new URLSearchParams(location.search || ''); } catch (e) { return; }
+  const makeQ = params.get('make');
+  if (!makeQ) return;
+  ensureCatalog().then(function () {
+    ensureMakesListed();
+    const make = daResolveMake(makeQ);
+    if (!make) {
+      setMode('manual');
+      askStatus('error', 'That make isn’t in the list. Choose the closest one.');
+      focusEl('make');
+      return;
+    }
+    setMode('manual');
+    const makeSel = document.getElementById('make');
+    if (makeSel) makeSel.value = make;
+    onMakeChange();
+    const modelQ = params.get('model');
+    const model = modelQ ? daResolveModel(make, modelQ) : '';
+    const modelSel = document.getElementById('model');
+    if (model && modelSel) {
+      modelSel.value = model;
+      onModelChange();
+      askStatus('ok', 'Make and model filled in. Add the year if you know it, then describe the fault.');
+      if (!focusNextOpen()) focusEl('manual-submit');
+    } else {
+      askStatus('ok', make + ' is selected. Choose the model, then describe the fault.');
+      focusEl('model');
+    }
+  }).catch(function () {});
 }
 function askStatus(kind, message, target) {
   const el = document.getElementById(target || 'lookup-status');
@@ -437,28 +612,30 @@ function askSafetyHtml(kind) {
   return '<p class="safety"><strong>See a professional.</strong> ' + (copy[kind] || 'This needs a garage.') + '</p>';
 }
 async function plateLookup() {
+  if (plateBusy) return;
   const box = document.getElementById('reg');
   const reg = box.value.trim().toUpperCase();
   const compact = normalisePlate(reg);
   if (!reg) {
-    askStatus('error', 'Pop the registration in first.');
+    askStatus('error', 'Pop the registration in first, like AB12 CDE, then press Look up the car.');
     box.setAttribute('aria-invalid', 'true');
     box.focus();
     return;
   }
   if (!isValidUkPlate(compact)) {
-    askStatus('error', 'That doesn’t look like a UK registration. Try it like AB12 CDE, with no dashes or symbols.');
+    askStatus('error', 'That doesn’t look like a UK registration. Use letters and numbers only, like AB12 CDE, and try again.');
     box.setAttribute('aria-invalid', 'true');
     box.focus();
     return;
   }
+  plateBusy = true;
   box.removeAttribute('aria-invalid');
   const btn = document.getElementById('plate-submit');
   const original = btn ? btn.textContent : 'Look up the car';
   if (btn) { btn.textContent = 'Asking the DVLA…'; btn.disabled = true; }
-  askStatus('wait', 'Checking that registration. If this site has been idle, the free server can take about a minute to wake up.');
+  askStatus('wait', 'Checking that registration with the DVLA…');
   const slow = setTimeout(() => {
-    askStatus('wait', 'Still waiting. The free host is probably waking up — give it up to a minute, then it should answer.');
+    askStatus('wait', 'Still checking that registration. Give it a few more seconds.');
   }, 8000);
   try {
     const controller = new AbortController();
@@ -478,11 +655,11 @@ async function plateLookup() {
           ? 'That’s the daily lookup limit. Try again tomorrow.'
           : 'That’s the limit of 10 lookups a minute. Wait a minute and try again.');
       } else if (res.status === 404 || /not found/i.test(msg)) {
-        askStatus('error', 'DVLA doesn’t have a vehicle on that registration. Check the plate and try again.');
+        askStatus('error', 'DVLA doesn’t have that registration. Check the plate for a mistyped letter, then try again.');
       } else if (res.status === 400) {
-        askStatus('error', 'That doesn’t look like a UK registration. Try it like AB12 CDE, with no dashes or symbols.');
+        askStatus('error', 'That doesn’t look like a UK registration. Use letters and numbers only, like AB12 CDE, and try again.');
       } else if (res.status === 502 || res.status === 503 || res.status === 504) {
-        askStatus('error', 'The lookup didn’t answer. If the site has been idle, the free server can take about a minute to wake up. Wait a moment and try again.');
+        askStatus('error', 'The DVLA lookup didn’t answer. Wait a moment and try the registration again.');
       } else {
         askStatus('error', 'The lookup didn’t go through. Wait a moment and try again.');
       }
@@ -490,8 +667,10 @@ async function plateLookup() {
       return;
     }
     box.removeAttribute('aria-invalid');
-    const name = [data.make, data.model, data.year].filter(Boolean).join(' ') || 'Unknown vehicle';
-    window.daVehicle = { make: data.make || '', model: data.model || '', fuel: data.fuel || '', source: 'plate' };
+    try { await ensureCatalog(); } catch (e) {}
+    const plan = platePrefill(data);
+    plateHint = plan;
+    const name = [plan.make || data.make, data.model, data.year].filter(Boolean).join(' ') || 'Unknown vehicle';
     const rows = [
       data.make && 'Make: ' + data.make,
       data.year && 'Year: ' + data.year,
@@ -500,21 +679,24 @@ async function plateLookup() {
       data.colour && 'Colour: ' + data.colour,
       data.registration && 'Reg: ' + data.registration
     ].filter(Boolean);
+    try { await ensureTrims(); } catch (e) {}
+    setMode('manual');
+    applyPlateHint();
     const sec = document.getElementById('vehicle-section');
     sec.classList.remove('hidden');
     document.getElementById('vehicle-name').textContent = name;
     document.getElementById('vehicle-extra').innerHTML = rows.map(r => '<p>' + askEsc(r) + '</p>').join('')
-      + '<p class="honest">DVLA doesn’t send the model, BHP or ECU. Switch to Make &amp; model if you know the model — the fault list is sharper with it.</p>';
-    askStatus('ok', 'Found it. Tell me what the car is doing.');
-    sec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    setTimeout(() => document.getElementById('problem').focus(), 300);
+      + '<p class="honest">DVLA doesn’t send the model. Choose it in the list — the rest is filled in from the registration.</p>';
+    window.daVehicle = { make: plan.make || data.make || '', model: data.model || '', fuel: plan.fuel || data.fuel || '', source: 'plate' };
+    askStatus('ok', prefillSummary(plan));
   } catch (e) {
-    if (e.name === 'AbortError') askStatus('error', 'That took too long. The free server may still be waking up — wait a minute and try once more.');
-    else if (!navigator.onLine) askStatus('error', 'You look offline. Check the connection and try again.');
-    else askStatus('error', 'Couldn’t reach the server. If the site has been idle, the free host can take about a minute to wake up.');
+    if (e.name === 'AbortError') askStatus('error', 'That took too long. Wait a moment and try the registration once more.');
+    else if (typeof navigator !== 'undefined' && navigator.onLine === false) askStatus('error', 'You look offline. Check the connection and try again.');
+    else askStatus('error', 'Couldn’t reach the lookup. Check your connection and try again.');
     box.setAttribute('aria-invalid', 'true');
   } finally {
     clearTimeout(slow);
+    plateBusy = false;
     if (btn) { btn.textContent = original; btn.disabled = false; }
     updateNewSearch();
   }
@@ -541,7 +723,7 @@ function confirmVehicle() {
 function confirmManual() {
   const make = document.getElementById('make').value;
   const model = document.getElementById('model').value;
-  if (!make || !model) { askStatus('error', 'Pick a make and a model first.'); return; }
+  if (!make || !model) { askStatus('error', 'Choose a make and a model, then press Use this car.'); focusEl(make ? 'model' : 'make'); return; }
   askStatus('', '');
   const year = document.getElementById('year').value;
   const trimPick = document.getElementById('trim-pick');
@@ -552,8 +734,8 @@ function confirmManual() {
   window.daVehicle = lookupVehicle(make, model, fuel);
   showVehicle((make + ' ' + model + ' ' + year).replace(/\s+/g, ' ').trim(), extra);
   const sec = document.getElementById('vehicle-section');
-  if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  setTimeout(() => document.getElementById('problem').focus(), 200);
+  scrollToEl(sec);
+  setTimeout(() => focusEl('problem'), 200);
   updateNewSearch();
 }
 
@@ -852,6 +1034,11 @@ function daRank(cands, problem, cats) {
 function daShow(s) {
   return daEsc(String(s == null ? '' : s).replace(/DA[-\s]?PERFORMANCE/gi, 'Ask Toby'));
 }
+function daSourceNote(sources) {
+  const internal = /original|pre-existing|carried over|vehiclefaults|da[\s-]?performance|ask toby/i;
+  const external = (sources || []).map(function (s) { return String(s || '').trim(); }).filter(function (s) { return s && !internal.test(s); });
+  return external.length ? 'Based on published UK reports' : '';
+}
 function daRender(causes, info) {
   const out = document.getElementById('output');
   const intro = document.getElementById('intro');
@@ -879,7 +1066,7 @@ function daRender(causes, info) {
     const badge = c.type === 'model-specific' ? 'This model' : c.type === 'make-specific' ? 'This make' : c.type === 'general' ? 'Common fault' : '';
     const diff = c.difficulty || daDiffFromCost(c.cost);
     const like = Math.max(0, Math.min(100, Math.round(Number(c.like) || 0)));
-    const src = (c.sources && c.sources.length) ? c.sources.slice(0, 2).map(daShow).join('; ') : '';
+    const src = (c.type !== 'general' || c.sourced) ? daSourceNote(c.sources) : '';
     const cat = DA_CAT_LABEL[c.category] || '';
     const meta = [i === 0 ? 'Most likely' : ('Rank ' + (i + 1)), badge, cat].filter(Boolean).join(' · ');
     const notDiy = /^not diy/i.test(String(c.diy || '')) || !!kind && /^not diy/i.test(String(c.diy || ''));
@@ -888,18 +1075,23 @@ function daRender(causes, info) {
     html += '<article class="fault' + (kind ? ' is-safety' : '') + (i === 0 ? ' is-top' : '') + '">'
       + '<div class="fault-top"><span class="rank">' + (i + 1) + '</span>'
       + '<div class="fault-title"><h3>' + daShow(c.title) + '</h3><p class="fine">' + daShow(meta) + '</p></div>'
-      + '<div class="gauge" style="--pct:' + like + '" role="img" aria-label="' + like + ' percent match"><span class="gauge-face"><span class="gauge-num">' + like + '%</span><span class="fine">match</span></span></div></div>'
+      + '<div class="gauge" data-pct="' + like + '" role="img" aria-label="Common: ' + like + '%"><span class="gauge-face"><span class="gauge-num">' + like + '%</span><span class="fine">Common</span></span></div></div>'
       + (c.warning ? '<p class="safety"><strong>' + daShow(L[c.safety] || 'See a professional.') + '</strong> ' + daShow(c.warning) + '</p>' : (kind ? askSafetyHtml(kind) : ''))
       + (c.applies ? '<p class="applies">' + daShow(c.applies) + '</p>' : '')
       + '<p class="fix">' + daShow(c.fix) + '</p>'
       + '<div class="costs"><div><span>Garage</span><strong>' + daShow(c.cost || '—') + '</strong></div>'
       + '<div><span>DIY</span><strong>' + (hideDiyPrice ? daShow(diyText) : daShow(diyText)) + '</strong></div></div>'
       + '<p class="fine"><span class="diff-meter" aria-hidden="true">' + [1, 2, 3, 4, 5].map(function (n) { return '<i' + (n <= diff ? ' class="on"' : '') + '></i>'; }).join('') + '</span> Difficulty: ' + daShow(DA_DIFF[diff] || '') + (c.difficulty ? '' : ' (estimated)') + '</p>'
-      + (src && (c.type !== 'general' || c.sourced) ? '<p class="fine">Source: ' + src + '</p>' : '')
+      + (src ? '<p class="fine">' + daShow(src) + '</p>' : '')
       + '</article>';
   });
   if (causes.some(daIsRecall)) html += '<p class="fine">' + daOglHtml() + '</p>';
   out.innerHTML = html;
+  if (typeof out.querySelectorAll === 'function') {
+    out.querySelectorAll('.gauge').forEach(function (gauge) {
+      if (gauge.style && gauge.style.setProperty) gauge.style.setProperty('--pct', gauge.getAttribute('data-pct') || '0');
+    });
+  }
   out.classList.remove('hidden');
 }
 // Legacy embedded fallback (used if /data cannot be loaded). Category-aware; uses vehicleFaults[make] where it has data.
@@ -993,12 +1185,14 @@ function legacyCauses(problem, make, fuel) {
 async function diagnose() {
   const problem = document.getElementById('problem').value.trim().toLowerCase();
   const problemBox = document.getElementById('problem');
+  if (diagnoseBusy) return;
   if (!problem) {
-    askStatus('error', 'Tell me what the car is doing — a noise, a warning light, or when it happens.', 'result-status');
+    askStatus('error', 'Tell me what the car is doing — a noise, a warning light, or when it happens — then press Ask Toby.', 'result-status');
     problemBox.setAttribute('aria-invalid', 'true');
-    problemBox.focus();
+    if (problemBox.focus) problemBox.focus();
     return;
   }
+  diagnoseBusy = true;
   problemBox.removeAttribute('aria-invalid');
   askStatus('wait', 'Checking the fault list…', 'result-status');
   await Promise.all([
@@ -1008,7 +1202,7 @@ async function diagnose() {
   ]);
   const veh = daCurrentVehicle();
   const cats = daCategories(problem);
-  const btn = document.querySelector('button[onclick="diagnose()"]');
+  const btn = document.getElementById('diagnose-btn');
   const orig = btn ? btn.textContent : '';
   if (btn) { btn.textContent = 'Asking Toby…'; btn.disabled = true; }
   let causes = null, note = '';
@@ -1040,31 +1234,36 @@ async function diagnose() {
   const urgentNow = daUrgentMatches(problem);
   daRender(causes, { vehicle: veh.name || '', cats, note, urgent: urgentNow.length ? urgentNow[0].banner : '' });
   askStatus('', '', 'result-status');
+  diagnoseBusy = false;
   if (btn) { btn.textContent = orig || 'Ask Toby'; btn.disabled = false; }
   const vName = daSafeVehicleLabel(document.getElementById('vehicle-name').textContent);
   if (vName) saveToHistory({ vehicle: vName, problem: problem, time: Date.now() });
-  const out = document.getElementById('output');
-  if (out) out.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  scrollToEl(document.getElementById('output'));
   updateNewSearch();
 }
 if (typeof document !== 'undefined') daInitDisclaimer();
 async function lookupOBD() {
+  if (obdBusy) return;
   const input = document.getElementById('obd-code');
   const code = input.value.trim().toUpperCase().replace(/[\s-]+/g, '');
   if (code !== input.value) input.value = code;
   if (!code) {
-    askStatus('error', 'Type a code, like P0420.');
+    askStatus('error', 'Type a code, like P0420, then press Explain the code.');
     input.setAttribute('aria-invalid', 'true');
     input.focus();
     return;
   }
   if (!/^[PCBU][0-9A-F]{4}$/.test(code)) {
-    askStatus('error', 'OBD codes look like P0420: the letter P, B, C or U, then four characters (digits, or A–F).');
+    askStatus('error', 'OBD codes look like P0420: the letter P, B, C or U, then four characters (digits, or A–F). Check it and try again.');
     input.setAttribute('aria-invalid', 'true');
     input.focus();
     return;
   }
+  obdBusy = true;
   input.removeAttribute('aria-invalid');
+  const obdBtn = document.getElementById('obd-submit');
+  const obdLabel = obdBtn ? obdBtn.textContent : '';
+  if (obdBtn) { obdBtn.disabled = true; obdBtn.textContent = 'Looking it up…'; }
   askStatus('wait', 'Looking up ' + code + '…');
   let codes = null;
   try {
@@ -1072,8 +1271,12 @@ async function lookupOBD() {
     codes = await ensureObdShard(code.slice(0, 3));
   } catch (e) {
     askStatus('error', 'The code list didn’t load. Check your connection and try again.');
+    obdBusy = false;
+    if (obdBtn) { obdBtn.disabled = false; obdBtn.textContent = obdLabel || 'Explain the code'; }
     return;
   }
+  obdBusy = false;
+  if (obdBtn) { obdBtn.disabled = false; obdBtn.textContent = obdLabel || 'Explain the code'; }
   askStatus('', '');
     const box = document.getElementById('obd-result');
   const known = Object.prototype.hasOwnProperty.call(codes, code);
@@ -1081,7 +1284,8 @@ async function lookupOBD() {
   if (!known) {
     box.innerHTML = '<div class="obd-card"><p class="empty-title">I don’t have ' + askEsc(code) + ' on file.</p><p>Check the letter and four digits. Or describe the symptom and I’ll rank likely faults instead.</p></div>';
     box.classList.remove('hidden');
-    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    scrollToEl(box);
+    updateNewSearch();
     return;
   }
   const obdSafe = typeof daObdSafety === 'function' ? daObdSafety(code, d) : null;
@@ -1091,7 +1295,8 @@ async function lookupOBD() {
     + '<p>' + askEsc(d.advice) + '</p>'
     + '<p class="fine">Code meanings are general. They are not a diagnosis for this car.</p></div>';
   box.classList.remove('hidden');
-  box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  scrollToEl(box);
+  updateNewSearch();
 }
 
 function saveToHistory(entry) {
@@ -1168,5 +1373,35 @@ if (modeTabs) {
   });
 }
 
+function wireUi() {
+  askListen('tab-plate', 'click', function () { setMode('plate'); });
+  askListen('tab-manual', 'click', function () { setMode('manual'); });
+  askListen('tab-obd', 'click', function () { setMode('obd'); });
+  askListen('plate-form', 'submit', function (e) { e.preventDefault(); plateLookup(); });
+  askListen('reg', 'input', function () {
+    const box = document.getElementById('reg');
+    if (!box) return;
+    const next = formatRegInput(box.value);
+    if (next !== box.value) box.value = next;
+  });
+  askListen('obd-form', 'submit', function (e) { e.preventDefault(); lookupOBD(); });
+  askListen('year', 'change', function () {
+    onYearChange();
+    const make = document.getElementById('make');
+    if (make && !make.value) focusEl('make');
+  });
+  askListen('make', 'change', function () { onMakeChange(); focusEl('model'); });
+  askListen('model', 'change', function () { onModelChange(); if (!focusNextOpen()) focusEl('manual-submit'); });
+  askListen('fuel', 'change', function () { onFuelChange(); if (!focusNextOpen()) focusEl('manual-submit'); });
+  askListen('engine', 'change', function () { onEngineChange(); if (!focusNextOpen()) focusEl('manual-submit'); });
+  askListen('trim', 'change', function () { onTrimChange(); });
+  askListen('new-search', 'click', function () { newSearch(); });
+  askListen('manual-submit', 'click', function () { confirmManual(); });
+  askListen('diagnose-btn', 'click', function () { diagnose(); });
+  askListen('history-btn', 'click', function () { showHistory(); });
+  askListen('ack-disclaimer', 'click', function () { if (typeof daAckDisclaimer === 'function') daAckDisclaimer(); });
+}
 populateYears();
 warmAssets();
+wireUi();
+if (typeof URLSearchParams === 'function' && typeof location !== 'undefined' && location.search) applySearchLink();

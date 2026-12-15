@@ -11,10 +11,12 @@
     "node": ">=18"
   },
   "dependencies": {
+    "clean-css": "^5.3.3",
     "compression": "^1.8.2",
     "cors": "^2.8.5",
     "express": "^4.19.2",
     "helmet": "^8.3.0",
-    "redis": "^4.7.0"
+    "redis": "^4.7.0",
+    "terser": "^5.36.0"
   }
 }

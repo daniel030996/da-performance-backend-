@@ -65,13 +65,13 @@ function siteHashLocal() {
 before(async () => {
   child = spawn(process.execPath, ["server.js"], {
     cwd: root,
-    env: { ...process.env, PORT: String(port), DVLA_API_KEY: "test-key", REDIS_URL: "" },
+    env: { ...process.env, PORT: String(port), DVLA_API_KEY: "test-key", REDIS_URL: "", LOG_READ_TOKEN: "test-log-token" },
     stdio: ["ignore", "pipe", "pipe"],
   });
   let log = "";
   child.stdout.on("data", (b) => { log += b; });
   child.stderr.on("data", (b) => { log += b; });
-  const deadline = Date.now() + 8000;
+  const deadline = Date.now() + 20000;
   while (Date.now() < deadline) {
     try {
       const res = await request("GET", "/health");
@@ -137,11 +137,34 @@ test("home shell is small and points at the split assets", async () => {
   assert.ok(res.body.length < 40000, "index.html should stay a small shell");
   assert.match(html, /rel="canonical" href="https:\/\/asktoby\.co\.uk\/"/);
   assert.match(html, /application\/ld\+json/);
-  assert.match(html, /src="\/app\.js"/);
-  assert.match(html, /<button type="button" class="btn btn-reset hidden" id="new-search" hidden onclick="newSearch\(\)">New search<\/button>/);
+  assert.match(html, /src="\/assets\/app\.[a-f0-9]{10}\.js"/);
+  assert.match(html, /href="\/assets\/styles\.[a-f0-9]{10}\.css"/);
+  assert.match(html, /src="\/assets\/log\.[a-f0-9]{10}\.js"/);
+  assert.match(html, /id="new-search"[^>]*>New search</);
+  assert.doesNotMatch(html, /onclick=/);
+  assert.doesNotMatch(html, /wake up/);
   assert.doesNotMatch(html, /const vehicleData/);
   assert.doesNotMatch(html, /P0010/);
-  assert.match(res.headers["content-security-policy"], /connect-src 'self'/);
+  assert.equal(res.headers["cache-control"], "no-cache");
+  const csp = res.headers["content-security-policy"];
+  assert.match(csp, /connect-src 'self'/);
+  assert.match(csp, /script-src 'self'/);
+  assert.doesNotMatch(csp, /unsafe-eval/);
+  assert.doesNotMatch(csp, /unsafe-inline/);
+  assert.doesNotMatch(csp, /tailwindcss/);
+  assert.match(res.headers["permissions-policy"], /camera=\(\)/);
+  assert.match(res.headers["permissions-policy"], /microphone=\(\)/);
+  const script = html.match(/src="(\/assets\/app\.[a-f0-9]{10}\.js)"/);
+  const js = await request("GET", script[1]);
+  assert.equal(js.status, 200);
+  assert.match(js.headers["cache-control"], /immutable/);
+  assert.ok(js.body.length < fs.statSync(path.join(root, "public/app.js")).size);
+  assert.match(js.body.toString("utf8"), /function plateLookup/);
+  const cssHref = html.match(/href="(\/assets\/styles\.[a-f0-9]{10}\.css)"/);
+  const css = await request("GET", cssHref[1]);
+  assert.equal(css.status, 200);
+  assert.match(css.headers["cache-control"], /immutable/);
+  assert.match(css.body.toString("utf8"), /--hazard/);
   const gzip = await request("GET", "/", { headers: { "Accept-Encoding": "gzip" } });
   assert.equal(gzip.headers["content-encoding"], "gzip");
 });
@@ -214,7 +237,13 @@ test("privacy, robots and sitemap", async () => {
   assert.match(robots.body.toString("utf8"), /Sitemap: https:\/\/asktoby\.co\.uk\/sitemap\.xml/);
   assert.match(robots.body.toString("utf8"), /Disallow: \/api\//);
   const sitemap = await request("GET", "/sitemap.xml");
-  assert.match(sitemap.body.toString("utf8"), /https:\/\/asktoby\.co\.uk\/privacy/);
+  const xml = sitemap.body.toString("utf8");
+  const today = new Date().toISOString().slice(0, 10);
+  assert.match(xml, /https:\/\/asktoby\.co\.uk\/privacy/);
+  assert.match(xml, new RegExp("<lastmod>" + today + "</lastmod>"));
+  assert.match(xml, /https:\/\/asktoby\.co\.uk\/faults\/ford</);
+  assert.match(xml, /https:\/\/asktoby\.co\.uk\/faults\/ford\/focus/);
+  assert.equal(sitemap.headers["cache-control"], "no-cache");
 });
 
 test("sorting is natural and trims follow the engine", () => {
@@ -276,7 +305,45 @@ test("sorting is natural and trims follow the engine", () => {
   assert.equal(Object.prototype.hasOwnProperty.call(looked, "trim"), false);
   assert.equal(sandbox.engineLabel("1.0"), "1.0L");
   assert.equal(sandbox.engineLabel("Electric"), "Electric");
+  sandbox.askLoadCatalog({
+    Ford: { Focus: { Petrol: ["1.0", "1.6"] } },
+    Mercedes: { "A-Class": { Petrol: ["1.3"] } },
+    Vauxhall: { Corsa: { Diesel: ["1.6"] } },
+  });
+  assert.equal(sandbox.formatRegInput("ab12cde"), "AB12 CDE");
+  assert.equal(sandbox.formatRegInput("AB12 CDE"), "AB12 CDE");
+  assert.equal(sandbox.formatRegInput("A1BCD"), "A1BCD");
+  assert.equal(sandbox.ccToLitres("1598cc"), "1.6");
+  assert.equal(sandbox.ccToLitres("999cc"), "1.0");
+  assert.equal(sandbox.ccToLitres("1968cc"), "2.0");
+  assert.equal(sandbox.matchEngineSize(["1.0", "1.6", "2.0"], "1.6"), "1.6");
+  assert.equal(sandbox.matchEngineSize(["1.0", "2.0"], "1.6"), "");
+  assert.equal(sandbox.daResolveMake("ford"), "Ford");
+  assert.equal(sandbox.daResolveMake("MERCEDES-BENZ"), "Mercedes");
+  assert.equal(sandbox.daResolveMake("Not A Real Make"), null);
+  const plan = sandbox.platePrefill({ make: "FORD", year: 2018, fuel: "PETROL", engineSize: "999cc" });
+  assert.equal(plan.matched, true);
+  assert.equal(plan.make, "Ford");
+  assert.equal(plan.year, "2018");
+  assert.equal(plan.fuel, "Petrol");
+  assert.equal(plan.litres, "1.0");
+  const heavy = sandbox.platePrefill({ make: "VAUXHALL", year: 2016, fuel: "HEAVY OIL", engineSize: "1598cc" });
+  assert.equal(heavy.fuel, "Diesel");
+  assert.equal(heavy.litres, "1.6");
+  const missed = sandbox.platePrefill({ make: "NOTAMAKER", year: 2014, fuel: "PETROL", engineSize: "1400cc" });
+  assert.equal(missed.matched, false);
+  assert.equal(missed.make, "");
+  assert.equal(sandbox.daSourceNote(["Original Ask Toby vehicleFaults data (pre-existing entry, carried over unchanged)"]), "");
+  assert.equal(sandbox.daSourceNote(["Original DA PERFORMANCE vehicleFaults data (pre-existing entry, carried over unchanged)"]), "");
+  assert.equal(sandbox.daSourceNote(["Volvo TSB RTJ-17498"]), "Based on published UK reports");
+  assert.match(appSource(), /Common: /);
+  assert.doesNotMatch(appSource(), /percent match/);
+  assert.doesNotMatch(appSource(), /free server/);
 });
+
+function appSource() {
+  return fs.readFileSync(path.join(root, "public/app.js"), "utf8");
+}
 
 function trimNameProblem(name) {
   if (typeof name !== "string") return "not a string";
@@ -590,4 +657,66 @@ test("new search resets the form and earlier choices clear what follows", () => 
 test("health check", async () => {
   const res = await request("GET", "/health");
   assert.deepEqual(JSON.parse(res.body.toString("utf8")), { ok: true });
+});
+
+test("favicon, branded 404, fault pages and the private 404 log", async () => {
+  const ico = await request("GET", "/favicon.ico");
+  assert.equal(ico.status, 200);
+  assert.equal(ico.body.readUInt16LE(0), 0);
+  assert.equal(ico.body.readUInt16LE(2), 1);
+  assert.ok(ico.body.length > 32);
+
+  const missing = await request("GET", "/no-such-page");
+  assert.equal(missing.status, 404);
+  const missingHtml = missing.body.toString("utf8");
+  assert.match(missing.headers["content-type"], /text\/html/);
+  assert.match(missingHtml, /That page isn’t here/);
+  assert.match(missingHtml, /href="\/"/);
+  assert.match(missingHtml, /Ask Toby/);
+  assert.doesNotMatch(missingHtml, /Cannot GET/);
+
+  const apiMissing = await request("GET", "/api/no-such");
+  assert.equal(apiMissing.status, 404);
+  assert.deepEqual(JSON.parse(apiMissing.body.toString("utf8")), { error: "Not found" });
+  assert.match(apiMissing.headers["content-type"], /json/);
+
+  const denied = await request("GET", "/api/not-found");
+  assert.equal(denied.status, 401);
+  const allowed = await request("GET", "/api/not-found", {
+    headers: { Authorization: "Bearer test-log-token" },
+  });
+  assert.equal(allowed.status, 200);
+  assert.equal(allowed.headers["cache-control"], "no-store");
+  const log = JSON.parse(allowed.body.toString("utf8"));
+  assert.equal(log.store, "memory");
+  assert.ok(log.entries.some((entry) => entry.path === "/no-such-page" && entry.timestamp && entry.userAgent !== undefined));
+  assert.ok(log.entries.every((entry) => !("ip" in entry)));
+
+  const make = await request("GET", "/faults/ford");
+  assert.equal(make.status, 200);
+  const makeHtml = make.body.toString("utf8");
+  assert.match(makeHtml, /<title>Ford common faults — Ask Toby<\/title>/);
+  assert.match(makeHtml, /name="description" content="[^"]+Ford/);
+  assert.match(makeHtml, /rel="canonical" href="https:\/\/asktoby\.co\.uk\/faults\/ford"/);
+  assert.match(makeHtml, /Common: /);
+  assert.match(makeHtml, /href="\/faults\/ford\/focus"/);
+  assert.match(makeHtml, /href="\/\?make=Ford"/);
+  assert.doesNotMatch(makeHtml, /vehicleFaults|carried over|pre-existing entry/);
+  assert.ok(makeHtml.length < 80000, "fault page should stay light");
+
+  const model = await request("GET", "/faults/Ford/Focus");
+  assert.equal(model.status, 301);
+  assert.equal(model.headers.location, "/faults/ford/focus");
+  const focus = await request("GET", "/faults/ford/focus");
+  assert.equal(focus.status, 200);
+  const focusHtml = focus.body.toString("utf8");
+  assert.match(focusHtml, /<title>Ford Focus common faults — Ask Toby<\/title>/);
+  assert.match(focusHtml, /rel="canonical" href="https:\/\/asktoby\.co\.uk\/faults\/ford\/focus"/);
+  assert.match(focusHtml, /href="\/\?make=Ford&amp;model=Focus"/);
+  assert.match(focusHtml, /Common: /);
+  assert.doesNotMatch(focusHtml, /vehicleFaults|carried over/);
+
+  const unknownMake = await request("GET", "/faults/not-a-make");
+  assert.equal(unknownMake.status, 404);
+  assert.match(unknownMake.body.toString("utf8"), /That page isn’t here/);
 });
