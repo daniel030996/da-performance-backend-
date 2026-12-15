@@ -138,6 +138,7 @@ test("home shell is small and points at the split assets", async () => {
   assert.match(html, /rel="canonical" href="https:\/\/asktoby\.co\.uk\/"/);
   assert.match(html, /application\/ld\+json/);
   assert.match(html, /src="\/app\.js"/);
+  assert.match(html, /<button type="button" class="btn btn-reset hidden" id="new-search" hidden onclick="newSearch\(\)">New search<\/button>/);
   assert.doesNotMatch(html, /const vehicleData/);
   assert.doesNotMatch(html, /P0010/);
   assert.match(res.headers["content-security-policy"], /connect-src 'self'/);
@@ -335,6 +336,255 @@ test("trim names are real labels, not codes or sentence scraps", () => {
   assert.ok(body.trims.Kia.Sportage.Petrol["1.6"].includes("GT-Line"));
   assert.ok(body.trims.Ford.Puma.Petrol["1.0"].includes("Titanium"));
   assert.deepEqual(body.trims.Ford.Puma.Petrol["1.5"], ["ST"]);
+});
+
+function searchControl(className) {
+  const classes = new Set(String(className || "").split(/\s+/).filter(Boolean));
+  const node = {
+    value: "",
+    hidden: classes.has("hidden"),
+    textContent: "",
+    className: className || "",
+    options: [],
+    attributes: {},
+    focused: false,
+    scrolled: null,
+    appendChild(child) { node.options.push(child); },
+    setAttribute(name, value) { node.attributes[name] = value; },
+    removeAttribute(name) { delete node.attributes[name]; },
+    focus() { node.focused = true; },
+    scrollIntoView(opts) { node.scrolled = opts; },
+    addEventListener() {},
+    querySelector() { return null; },
+    querySelectorAll() { return []; },
+  };
+  node.classList = {
+    add(...names) {
+      names.forEach((name) => classes.add(name));
+      node.className = Array.from(classes).join(" ");
+      if (classes.has("hidden")) node.hidden = true;
+    },
+    remove(...names) {
+      names.forEach((name) => classes.delete(name));
+      node.className = Array.from(classes).join(" ");
+      if (!classes.has("hidden")) node.hidden = false;
+    },
+    toggle(name, on) {
+      const next = on == null ? !classes.has(name) : !!on;
+      if (next) classes.add(name);
+      else classes.delete(name);
+      node.className = Array.from(classes).join(" ");
+      node.hidden = classes.has("hidden");
+      return next;
+    },
+    contains(name) { return classes.has(name); },
+  };
+  let html = "";
+  Object.defineProperty(node, "innerHTML", {
+    get() { return html; },
+    set(value) {
+      html = String(value);
+      node.options = [];
+    },
+  });
+  Object.defineProperty(node, "selectedIndex", {
+    get() {
+      const index = node.options.findIndex((option) => option.value === node.value);
+      return index < 0 ? 0 : index;
+    },
+    set(index) {
+      if (node.options[index]) node.value = node.options[index].value;
+    },
+  });
+  return node;
+}
+
+test("new search resets the form and earlier choices clear what follows", () => {
+  const ids = ["year", "make", "model", "fuel", "engine", "trim", "trim-pick", "reg", "problem", "new-search", "vehicle-name", "vehicle-extra", "vehicle-section", "output", "intro", "lookup-status", "result-status", "garage-history", "mode-plate", "mode-manual", "mode-obd", "obd-code"];
+  const els = {};
+  ids.forEach((id) => { els[id] = searchControl(id === "new-search" || id === "trim-pick" || id === "output" || id === "vehicle-section" ? "hidden" : ""); });
+  els["mode-manual"].hidden = true;
+  els["mode-manual"].classList.add("hidden");
+  els["mode-obd"].hidden = true;
+  els["mode-obd"].classList.add("hidden");
+  const finder = searchControl("finder");
+  const sandbox = {
+    console,
+    Intl,
+    fetch: () => Promise.reject(new Error("offline")),
+    requestIdleCallback() {},
+    setTimeout,
+    clearTimeout,
+    location: { hostname: "asktoby.co.uk" },
+    window: {},
+    document: {
+      createElement() { return { value: "", textContent: "" }; },
+      getElementById(id) { return els[id] || null; },
+      querySelector(sel) {
+        if (sel === ".finder") return finder;
+        if (sel === ".modes") return { addEventListener() {}, querySelectorAll() { return []; } };
+        return null;
+      },
+      body: { children: [] },
+    },
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync(path.join(root, "public/app.js"), "utf8"), sandbox, { filename: "app.js" });
+  sandbox.askLoadCatalog({
+    Ford: {
+      Focus: { Petrol: ["1.0", "1.5"], Diesel: ["1.5"] },
+      Fiesta: { Petrol: ["1.0"] },
+    },
+    Vauxhall: { Corsa: { Petrol: ["1.2"] } },
+  }, {
+    trims: { Ford: { Focus: { Petrol: { "1.0": ["Titanium", "Zetec"], "1.5": ["ST"] } } } },
+    engines: {},
+  });
+
+  function values() {
+    return {
+      year: els.year.value,
+      make: els.make.value,
+      model: els.model.value,
+      fuel: els.fuel.value,
+      engine: els.engine.value,
+      trim: els.trim.value,
+    };
+  }
+  function showFault() {
+    els.output.classList.remove("hidden");
+    els.output.innerHTML = "<p>Worn pad</p>";
+    els["vehicle-section"].classList.remove("hidden");
+    els["vehicle-name"].textContent = "Ford Focus 2019";
+    els.intro.classList.add("hidden");
+    sandbox.window.daVehicle = { make: "Ford", model: "Focus", fuel: "Petrol", source: "manual" };
+  }
+
+  assert.equal(els["new-search"].hidden, true);
+
+  els.year.value = "2019";
+  els.make.value = "Ford";
+  sandbox.onMakeChange();
+  assert.equal(els.year.value, "");
+  assert.equal(els.model.value, "");
+  assert.equal(els.engine.value, "");
+  assert.equal(els.trim.value, "");
+  assert.equal(els["trim-pick"].hidden, true);
+  assert.equal(els["new-search"].hidden, false);
+  assert.ok(els.model.options.some((option) => option.value === "Focus"));
+  assert.equal(sandbox.window.daVehicle, null);
+
+  els.model.value = "Focus";
+  els.year.value = "2019";
+  sandbox.onModelChange();
+  assert.equal(els.year.value, "");
+  assert.equal(els.fuel.value, "");
+  assert.equal(els.engine.value, "");
+  assert.equal(els.make.value, "Ford");
+  assert.equal(els.model.value, "Focus");
+
+  els.year.value = "2019";
+  els.fuel.value = "Petrol";
+  sandbox.onFuelChange();
+  assert.equal(els.engine.value, "");
+  assert.deepEqual(els.engine.options.map((option) => option.value).filter(Boolean), ["1.0", "1.5"]);
+  assert.equal(els.year.value, "2019");
+
+  els.engine.value = "1.0";
+  sandbox.onEngineChange();
+  assert.equal(els.trim.value, "");
+  assert.equal(els["trim-pick"].hidden, false);
+  assert.ok(els.trim.options.some((option) => option.value === "Titanium"));
+
+  els.trim.value = "Titanium";
+  showFault();
+  sandbox.onTrimChange();
+  assert.deepEqual(values(), { year: "2019", make: "Ford", model: "Focus", fuel: "Petrol", engine: "1.0", trim: "Titanium" });
+  assert.equal(els.output.hidden, true);
+  assert.equal(els.output.innerHTML, "");
+  assert.equal(els["vehicle-name"].textContent, "");
+  assert.equal(els.intro.classList.contains("hidden"), false);
+  assert.equal(sandbox.window.daVehicle, null);
+
+  showFault();
+  const engineSizes = els.engine.options.map((option) => option.value);
+  els.year.value = "2018";
+  sandbox.onYearChange();
+  assert.equal(els.year.value, "2018");
+  assert.equal(els.engine.value, "");
+  assert.deepEqual(els.engine.options.map((option) => option.value), engineSizes);
+  assert.equal(els.fuel.value, "Petrol");
+  assert.equal(els.make.value, "Ford");
+  assert.equal(els.model.value, "Focus");
+  assert.equal(els["trim-pick"].hidden, true);
+  assert.equal(els["vehicle-section"].hidden, true);
+
+  els.engine.value = "1.0";
+  els.trim.value = "Titanium";
+  showFault();
+  els.engine.value = "1.5";
+  sandbox.onEngineChange();
+  assert.equal(els.trim.value, "");
+  assert.ok(els.trim.options.some((option) => option.value === "ST"));
+  assert.equal(els.output.hidden, true);
+
+  els.engine.value = "1.0";
+  els.fuel.value = "Petrol";
+  sandbox.onFuelChange();
+  assert.equal(els.engine.value, "");
+  assert.equal(els.year.value, "2018");
+
+  showFault();
+  els.model.value = "Fiesta";
+  sandbox.onModelChange();
+  assert.equal(els.year.value, "");
+  assert.equal(els.make.value, "Ford");
+  assert.equal(els.model.value, "Fiesta");
+  assert.equal(els.fuel.value, "Petrol");
+  assert.equal(els.engine.value, "1.0");
+  assert.equal(els["trim-pick"].hidden, true);
+  assert.equal(sandbox.window.daVehicle, null);
+
+  els.year.value = "2020";
+  els.trim.value = "Design";
+  showFault();
+  els.make.value = "Vauxhall";
+  sandbox.onMakeChange();
+  assert.deepEqual(values(), { year: "", make: "Vauxhall", model: "", fuel: "", engine: "", trim: "" });
+  assert.equal(els.output.hidden, true);
+  assert.ok(els.model.options.some((option) => option.value === "Corsa"));
+  assert.equal(els.model.options.some((option) => option.value === "Focus"), false);
+
+  els.model.value = "Corsa";
+  els.year.value = "2020";
+  els.fuel.value = "Petrol";
+  els.engine.value = "1.2";
+  els.reg.value = "AB12 CDE";
+  els.reg.attributes["aria-invalid"] = "true";
+  els.problem.value = "Knocking";
+  els["garage-history"].classList.remove("hidden");
+  els["garage-history"].innerHTML = "<p>old</p>";
+  showFault();
+  sandbox.newSearch();
+  assert.deepEqual(values(), { year: "", make: "", model: "", fuel: "", engine: "", trim: "" });
+  assert.equal(els.reg.value, "");
+  assert.equal(els.reg.attributes["aria-invalid"], undefined);
+  assert.equal(els.problem.value, "");
+  assert.equal(els["vehicle-name"].textContent, "");
+  assert.equal(els.output.innerHTML, "");
+  assert.equal(els["garage-history"].hidden, true);
+  assert.equal(els["new-search"].hidden, true);
+  assert.equal(finder.scrolled.block, "start");
+  assert.equal(els.reg.focused, true);
+
+  els["mode-plate"].hidden = true;
+  els["mode-plate"].classList.add("hidden");
+  els["mode-manual"].hidden = false;
+  els["mode-manual"].classList.remove("hidden");
+  els.make.value = "Ford";
+  sandbox.newSearch();
+  assert.equal(els.make.value, "");
+  assert.equal(els.year.focused, true);
 });
 
 test("health check", async () => {

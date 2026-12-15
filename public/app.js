@@ -248,7 +248,11 @@ function populateYears() {
   for (let i = new Date().getFullYear(); i >= 1980; i--) { const o=document.createElement('option'); o.textContent=i; sel.appendChild(o); }
 }
 function onYearChange() {
-  fillSelect(document.getElementById('make'), askSort(Object.keys(vehicleData)));
+  const engine = document.getElementById('engine');
+  if (engine) engine.value = '';
+  setTrimOptions([]);
+  clearSearchResults();
+  updateNewSearch();
 }
 function populateMakes() {
   const sel = document.getElementById('make');
@@ -260,12 +264,87 @@ function populateMakes() {
     sel.appendChild(o);
   });
 }
+function clearField(id) {
+  const sel = document.getElementById(id);
+  if (!sel) return;
+  if (id === 'year' || id === 'make') { sel.value = ''; return; }
+  if (id === 'model') fillSelect(sel, []);
+  else if (id === 'fuel') fillSelect(sel, []);
+  else if (id === 'engine') fillSelect(sel, []);
+  else if (id === 'trim') setTrimOptions([]);
+  sel.value = '';
+}
+function clearSearchResults() {
+  window.daVehicle = null;
+  const name = document.getElementById('vehicle-name');
+  const extra = document.getElementById('vehicle-extra');
+  const section = document.getElementById('vehicle-section');
+  const output = document.getElementById('output');
+  const intro = document.getElementById('intro');
+  if (name) name.textContent = '';
+  if (extra) { extra.textContent = ''; extra.innerHTML = ''; }
+  if (section && section.classList) section.classList.add('hidden');
+  if (output && output.classList) { output.classList.add('hidden'); output.innerHTML = ''; }
+  if (intro && intro.classList) intro.classList.remove('hidden');
+  askStatus('', '');
+  askStatus('', '', 'result-status');
+}
+function searchDirty() {
+  const ids = ['year', 'make', 'model', 'fuel', 'engine', 'trim', 'reg'];
+  for (let i = 0; i < ids.length; i++) {
+    const el = document.getElementById(ids[i]);
+    if (el && String(el.value || '').trim()) return true;
+  }
+  const name = document.getElementById('vehicle-name');
+  if (name && String(name.textContent || '').trim()) return true;
+  const output = document.getElementById('output');
+  if (output && output.classList && !output.classList.contains('hidden')) return true;
+  const section = document.getElementById('vehicle-section');
+  if (section && section.classList && !section.classList.contains('hidden')) return true;
+  return false;
+}
+function updateNewSearch() {
+  const btn = document.getElementById('new-search');
+  if (!btn || !btn.classList) return;
+  const show = searchDirty();
+  btn.classList.toggle('hidden', !show);
+  btn.hidden = !show;
+}
+function newSearch() {
+  clearField('year');
+  clearField('make');
+  clearField('model');
+  clearField('fuel');
+  clearField('engine');
+  clearField('trim');
+  const reg = document.getElementById('reg');
+  if (reg) { reg.value = ''; reg.removeAttribute('aria-invalid'); }
+  const problem = document.getElementById('problem');
+  if (problem) { problem.value = ''; problem.removeAttribute('aria-invalid'); }
+  const history = document.getElementById('garage-history');
+  if (history && history.classList) { history.classList.add('hidden'); history.innerHTML = ''; }
+  clearSearchResults();
+  updateNewSearch();
+  const finder = document.querySelector('.finder');
+  if (finder && finder.scrollIntoView) finder.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const plate = document.getElementById('mode-plate');
+  const manual = document.getElementById('mode-manual');
+  const obd = document.getElementById('mode-obd');
+  const open = function (panel) { return panel && !panel.hidden && !(panel.classList && panel.classList.contains('hidden')); };
+  const focusEl = open(plate) ? document.getElementById('reg') : open(manual) ? document.getElementById('year') : open(obd) ? document.getElementById('obd-code') : null;
+  if (focusEl && focusEl.focus) focusEl.focus();
+}
 function onMakeChange() {
   const make = document.getElementById('make').value;
-  fillSelect(document.getElementById('model'), modelsFor(make));
-  fillSelect(document.getElementById('fuel'), []);
-  fillSelect(document.getElementById('engine'), []);
-  setTrimOptions([]);
+  clearField('year');
+  const model = document.getElementById('model');
+  fillSelect(model, modelsFor(make));
+  if (model) model.value = '';
+  clearField('fuel');
+  clearField('engine');
+  clearField('trim');
+  clearSearchResults();
+  updateNewSearch();
 }
 function onFuelChange() {
   const make = document.getElementById('make').value;
@@ -274,20 +353,39 @@ function onFuelChange() {
   const sizes = enginesFor(make, model, fuel);
   const engSel = document.getElementById('engine');
   fillSelect(engSel, sizes.map(function (size) { return { value: size, label: engineLabel(size) }; }), sizes.length ? 'Select' : 'Not listed');
-  if (engSel.options.length === 2) engSel.selectedIndex = 1;
+  if (engSel && engSel.options.length === 2) engSel.selectedIndex = 1;
+  else if (engSel) engSel.value = '';
+  const trim = document.getElementById('trim');
+  if (trim) trim.value = '';
   refreshTrims();
+  clearSearchResults();
+  updateNewSearch();
 }
 function onEngineChange() {
+  const trim = document.getElementById('trim');
+  if (trim) trim.value = '';
   refreshTrims();
+  clearSearchResults();
+  updateNewSearch();
+}
+function onTrimChange() {
+  clearSearchResults();
+  updateNewSearch();
 }
 function onModelChange() {
   const make = document.getElementById('make').value;
   const model = document.getElementById('model').value;
+  clearField('year');
   const fuelSel = document.getElementById('fuel');
   fillSelect(fuelSel, fuelsFor(make, model));
   fillSelect(document.getElementById('engine'), []);
   setTrimOptions([]);
-  if (fuelSel.options.length === 2) { fuelSel.selectedIndex = 1; onFuelChange(); }
+  clearSearchResults();
+  if (fuelSel && fuelSel.options.length === 2) { fuelSel.selectedIndex = 1; onFuelChange(); }
+  else {
+    if (fuelSel) fuelSel.value = '';
+    updateNewSearch();
+  }
 }
 
 
@@ -296,6 +394,7 @@ function showVehicle(name, extra) {
   document.getElementById('vehicle-extra').textContent = extra || '';
   document.getElementById('vehicle-section').classList.remove('hidden');
   document.getElementById('output').classList.add('hidden');
+  updateNewSearch();
 }
 function askApi(path) {
   const host = location.hostname;
@@ -417,6 +516,7 @@ async function plateLookup() {
   } finally {
     clearTimeout(slow);
     if (btn) { btn.textContent = original; btn.disabled = false; }
+    updateNewSearch();
   }
 }
 function confirmAndFocus() {
@@ -454,6 +554,7 @@ function confirmManual() {
   const sec = document.getElementById('vehicle-section');
   if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   setTimeout(() => document.getElementById('problem').focus(), 200);
+  updateNewSearch();
 }
 
 
@@ -944,6 +1045,7 @@ async function diagnose() {
   if (vName) saveToHistory({ vehicle: vName, problem: problem, time: Date.now() });
   const out = document.getElementById('output');
   if (out) out.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  updateNewSearch();
 }
 if (typeof document !== 'undefined') daInitDisclaimer();
 async function lookupOBD() {
