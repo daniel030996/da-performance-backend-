@@ -1083,7 +1083,8 @@ function daRank(cands, problem, cats) {
     const r = e.recall || /^Recall:/.test(e.title || '');
     if (r && ++recalls > 2) continue;
     if (res.some(x => daNearDup(x.title, e.title))) continue;
-    res.push(e);
+    const pin = daUrgentPin(e, urg);
+    res.push(pin >= 0 ? Object.assign({}, e, { urgentPin: pin }) : e);
     if (res.length >= 8) break;
   }
   return daOrderByCommon(res);
@@ -1094,11 +1095,14 @@ function daShownLike(c) {
 // Highest displayed commonness first. Equal percentages keep the relevance order
 // already on the list (keyword matches, category, and the same title tie-break).
 function daOrderByCommon(list) {
-  return (list || []).map(function (item, index) {
-    return { item: item, index: index };
-  }).sort(function (a, b) {
+  const rows = (list || []).map(function (item, index) { return { item: item, index: index }; });
+  const pinned = function (r) { return !!(r.item && r.item.urgentPin != null); };
+  // Urgent-safety pinned causes stay first, in their safety order; everything else follows by displayed commonness.
+  const first = rows.filter(pinned).sort(function (a, b) { return a.item.urgentPin - b.item.urgentPin || a.index - b.index; });
+  const rest = rows.filter(function (r) { return !pinned(r); }).sort(function (a, b) {
     return daShownLike(b.item) - daShownLike(a.item) || a.index - b.index;
-  }).map(function (row) { return row.item; });
+  });
+  return first.concat(rest).map(function (row) { return row.item; });
 }
 function daShow(s) {
   return daEsc(String(s == null ? '' : s).replace(/DA[-\s]?PERFORMANCE/gi, 'Ask Toby'));
@@ -1170,7 +1174,7 @@ function legacyCauses(problem, make, fuel) {
   if (urgF.length && DA_URGENT_FALLBACK) { // urgent safety symptom offline: same pinned causes as the full database (copied from general.json at build time)
     const outU = [], seenU = new Set();
     for (const u of urgF) for (const e of (DA_URGENT_FALLBACK[u.id] || [])) if (!seenU.has(e.title) && daNeedsOk(e.needs, fuel)) { seenU.add(e.title); outU.push(e); }
-    if (outU.length) return outU;
+    if (outU.length) return outU.map(function (e, i) { return Object.assign({}, e, { urgentPin: i }); });
   }
   const cats = daCategories(problem);
   const has = c => cats.indexOf(c) >= 0;

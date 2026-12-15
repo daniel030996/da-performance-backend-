@@ -73,7 +73,11 @@ test("self-test: a model-specific entry shows up for its own first keyword", asy
         const c = cands(d, { make: mk, model, fuel: (e.fuels && e.fuels[0]) || "" });
         const q = String(e.kw[0]).toLowerCase();
         let r = rank(c, q, cats(q)); if (!r.length && cats(q).length) r = rank(c, q, []);
-        const likes = r.map(shownLike);
+        // Urgent-safety pinned causes stay first; after them the Common % never rises down the list
+        const pins = r.map((x) => x.urgentPin != null);
+        const start = pins.lastIndexOf(true) + 1;
+        assert.ok(pins.slice(start).every((p) => !p), mk + " " + model + ": pinned cause after an unpinned one");
+        const likes = r.slice(start).map(shownLike);
         for (let i = 1; i < likes.length; i++) assert.ok(likes[i] <= likes[i - 1], mk + " " + model);
         const pos = r.findIndex((x) => x.id === e.id);
         tested++; if (pos >= 0) shown++;
@@ -148,4 +152,28 @@ test("safety.json is requested under its current content hash (it is served immu
   const hash = crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT, "public/safety.json"))).digest("hex").slice(0, 12);
   const app = fs.readFileSync(path.join(ROOT, "public/app.js"), "utf8");
   assert.ok(app.includes('"/safety.json?v=' + hash + '"'), "ASSET.safety hash is stale");
+});
+
+test("urgent-safety pinned causes stay first even when they show a lower Common %", async () => {
+  const H = await page();
+  for (const [mk, model, fuel, problem] of [
+    ["Ford", "Focus", "Petrol", "brake pedal goes to the floor"],
+    ["Ford", "Focus", "Petrol", "steering feels loose and clunks"],
+    ["Ford", "Focus", "Petrol", "petrol smell and fuel leaking under car"],
+    ["Honda", "Civic", "Petrol", "steam from the bonnet"],
+  ]) {
+    const html = await ask(H, { make: mk, model, fuel, problem });
+    assert.match(html, /safety urgent/, problem + ": banner");
+    const cards = parse(html);
+    assert.ok(cards.length >= 4, problem);
+    // the first card is a pinned safety cause, as it was before the commonness ordering
+    assert.ok(cards[0].flag.includes("is-safety") || /coolant|radiator|thermostat|water pump|head gasket|brake|steering|track rod|fuel/i.test(cards[0].title), problem + ": first card " + cards[0].title);
+  }
+  const brake = parse(await ask(H, { make: "Ford", model: "Focus", fuel: "Petrol", problem: "brake pedal goes to the floor" }));
+  assert.match(brake[0].title, /^Brake fluid leak/);
+  const steer = parse(await ask(H, { make: "Ford", model: "Focus", fuel: "Petrol", problem: "steering feels loose and clunks" }));
+  assert.match(steer[0].title, /^Worn inner track rod/);
+  // a query with no urgent symptom is ordered purely by Common %, highest first
+  const plain = parse(await ask(H, { make: "BMW", model: "X2", fuel: "Diesel", problem: "clonk over bumps" }));
+  for (let i = 1; i < plain.length; i++) assert.ok(plain[i].pct <= plain[i - 1].pct);
 });
