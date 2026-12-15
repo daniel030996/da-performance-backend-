@@ -599,6 +599,12 @@
       "title": "BMW 2 Series 220i M Sport, What Car",
       "url": "https://www.whatcar.com/bmw/2-series/coupe/20-220i-m-sport-coupe-2dr-petrol-auto-euro-6-ss-184-ps/version",
       "note": "The 220i M Sport is a 2.0 petrol, and What Car says M Sport is the only UK trim."
+    },
+    {
+      "id": "ford-ranger-raptor",
+      "title": "2023 Ford Ranger Raptor 3.0 V6 UK review (PistonHeads); also en.wikipedia.org/wiki/Ford_Raptor",
+      "url": "https://www.pistonheads.com/news/ph-driven/2023-ford-ranger-raptor-3-0-v6--uk-review/46906",
+      "note": "The Ranger Raptor sold in the UK from 2023 uses the 3.0 V6 EcoBoost petrol; it is the only petrol Ranger listed, so Raptor is the only trim attached to Petrol 3.0. Diesel trims are not listed because they could not be matched to engines reliably."
     }
   ],
   "engines": {
@@ -1253,6 +1259,13 @@
           "1.5": [
             "Active",
             "Zetec"
+          ]
+        }
+      },
+      "Ranger": {
+        "Petrol": {
+          "3.0": [
+            "Raptor"
           ]
         }
       }

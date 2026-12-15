@@ -6,13 +6,13 @@ let DA_SAFETY = null;
 let DA_URGENT_FALLBACK = null;
 const DA_DISCLAIMER_KEY = 'da-disclaimer-ack-v1';
 const ASSET = {
-  catalog: "/catalog.json?v=d499b031ae54",
+  catalog: "/catalog.json?v=204a6db8a98b",
   faults: "/legacy-faults.json?v=2bf6839cea7d",
-  safety: "/safety.json?v=a5ee4b7fc0bf",
-  trims: "/trims.json?v=f653d185e4d5",
+  safety: "/safety.json?v=26deedd42534",
+  trims: "/trims.json?v=9326126441a2",
   obd: '/obd/'
 };
-const OBD_V = "f374cf23185e";
+const OBD_V = "e3d2c1ebb827";
 const UK_PLATE_PATTERNS = [
   /^[A-Z]{2}[0-9]{2}[A-Z]{3}$/,
   /^[A-Z][0-9]{1,3}[A-Z]{3}$/,

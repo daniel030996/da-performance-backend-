@@ -84,7 +84,7 @@ test("self-test: a model-specific entry shows up for its own first keyword", asy
       }
     }
   }
-  assert.equal(tested, 481);
+  assert.equal(tested, 491);
   // Relevance still selects the list. Display order is the commonness percentage, so an exact match is first only when it is also the most common.
   assert.ok(tested - shown <= 5, "never shown: " + (tested - shown));
 });
@@ -145,7 +145,7 @@ test("overheating with steam or a red gauge shows the stop-safely banner", async
   assert.match(banner(await ask(H, { make: "Honda", model: "Civic", fuel: "Petrol", problem: "brake pedal goes to the floor" })), /Stop driving now/);
   const S = JSON.parse(fs.readFileSync(path.join(ROOT, "public/safety.json"), "utf8"));
   assert.equal(S.safety.urgent.length, 9);
-  assert.ok(Array.isArray(S.urgent.overheating_steam) && S.urgent.overheating_steam.length > 0, "offline fallback entries");
+  assert.ok(Array.isArray(S.urgent.overheating) && S.urgent.overheating.length > 0, "offline fallback entries");
 });
 
 test("safety.json is requested under its current content hash (it is served immutable)", () => {
