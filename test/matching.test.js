@@ -30,22 +30,32 @@ test("text is normalised: case, hyphens, punctuation, typos and synonyms", async
 
 test("synonym and typo queries find the right faults", async () => {
   const H = await page();
+  const cardsFor = async (mk, model, fuel, problem) => parse(await ask(H, { make: mk, model, fuel, problem }));
+  const descending = (cards) => {
+    for (let i = 1; i < cards.length; i++) assert.ok(cards[i].pct <= cards[i - 1].pct);
+  };
+  const burning = await cardsFor("Peugeot", "208", "Petrol", "burning oil");
+  const oilUse = await cardsFor("Peugeot", "208", "Petrol", "oil use");
+  assert.ok(burning.some((card) => /oil consumption/i.test(card.title)));
+  assert.ok(oilUse.some((card) => /oil consumption/i.test(card.title)));
+  descending(burning);
+  descending(oilUse);
+  const shifts = await cardsFor("Land Rover", "Evoque", "Diesel", "9-speed harsh shifts");
+  assert.ok(shifts.some((card) => /9-speed/i.test(card.title)));
+  descending(shifts);
+  assert.match(titles(await ask(H, { make: "BMW", model: "3 Series", fuel: "Diesel", problem: "rattle on cold start" })).join("|"), /timing chain/i);
   const top = async (mk, model, fuel, problem) => titles(await ask(H, { make: mk, model, fuel, problem }));
-  assert.match((await top("Peugeot", "208", "Petrol", "burning oil"))[0], /oil consumption/i);
-  assert.match((await top("Peugeot", "208", "Petrol", "oil use"))[0], /oil consumption/i);
-  assert.match((await top("Land Rover", "Evoque", "Diesel", "9-speed harsh shifts"))[0], /9-speed/i);
-  assert.match((await top("BMW", "3 Series", "Diesel", "rattle on cold start")).join("|"), /timing chain/i);
   assert.deepEqual(await top("Ford", "Focus", "Petrol", "engien light on and loosing power"), await top("Ford", "Focus", "Petrol", "engine light on and losing power"));
   assert.deepEqual(await top("Ford", "Focus", "Petrol", "weird noice"), await top("Ford", "Focus", "Petrol", "weird noise"));
 });
 
-test("an exact model-specific keyword outranks legacy like scores (BMW X2 clonk over bumps)", async () => {
+test("exact model-specific matches stay in the list and cards follow commonness (BMW X2 clonk over bumps)", async () => {
   const H = await page();
-  const list = titles(await ask(H, { make: "BMW", model: "X2", fuel: "Diesel", problem: "clonk over bumps" }));
-  const bush = list.findIndex((t) => /control-arm bush/i.test(t));
-  const propshaft = list.findIndex((t) => /propshaft/i.test(t));
-  assert.equal(bush, 0);
-  assert.ok(propshaft === -1 || bush < propshaft);
+  const cards = parse(await ask(H, { make: "BMW", model: "X2", fuel: "Diesel", problem: "clonk over bumps" }));
+  const bush = cards.findIndex((card) => /control-arm bush/i.test(card.title));
+  assert.ok(bush >= 0);
+  for (let i = 1; i < cards.length; i++) assert.ok(cards[i].pct <= cards[i - 1].pct);
+  assert.ok(cards.slice(0, bush).every((card) => card.pct > cards[bush].pct));
 });
 
 test("self-test: a model-specific entry shows up for its own first keyword", async () => {
@@ -53,7 +63,8 @@ test("self-test: a model-specific entry shows up for its own first keyword", asy
   await H.run("ensureCatalog()"); await H.run("ensureFaults()"); await H.run("ensureSafety()");
   const idx = JSON.parse(fs.readFileSync(path.join(ROOT, "public/data/index.json"), "utf8"));
   const rank = H.run("daRank"), cands = H.run("daCandidates"), cats = H.run("daCategories"), load = H.run("daLoadVehicleData");
-  let tested = 0, shown = 0, top1 = 0;
+  const shownLike = H.run("daShownLike");
+  let tested = 0, shown = 0;
   for (const [mk, m] of Object.entries(idx.makes)) {
     for (const model of Object.keys(m.models)) {
       const d = await load(mk, model);
@@ -62,15 +73,16 @@ test("self-test: a model-specific entry shows up for its own first keyword", asy
         const c = cands(d, { make: mk, model, fuel: (e.fuels && e.fuels[0]) || "" });
         const q = String(e.kw[0]).toLowerCase();
         let r = rank(c, q, cats(q)); if (!r.length && cats(q).length) r = rank(c, q, []);
+        const likes = r.map(shownLike);
+        for (let i = 1; i < likes.length; i++) assert.ok(likes[i] <= likes[i - 1], mk + " " + model);
         const pos = r.findIndex((x) => x.id === e.id);
-        tested++; if (pos >= 0) shown++; if (pos === 0) top1++;
+        tested++; if (pos >= 0) shown++;
       }
     }
   }
   assert.equal(tested, 481);
-  // Before the fix 70 of 481 never appeared and 352 were first. The few left are urgent-safety pins that deliberately go first.
+  // Relevance still selects the list. Display order is the commonness percentage, so an exact match is first only when it is also the most common.
   assert.ok(tested - shown <= 5, "never shown: " + (tested - shown));
-  assert.ok(top1 >= 440, "first place: " + top1);
 });
 
 test("results have no near-duplicate titles (the gauge is 1342895's 'Common' label, left as it is)", async () => {

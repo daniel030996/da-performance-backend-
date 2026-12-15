@@ -693,6 +693,57 @@ test("new search resets the form and earlier choices clear what follows", () => 
   assert.equal(els.year.focused, true);
 });
 
+test("fault cards are ordered by commonness, then relevance", async () => {
+  const sandbox = {
+    console,
+    Intl,
+    fetch: () => Promise.reject(new Error("offline")),
+    requestIdleCallback() {},
+    setTimeout,
+    clearTimeout,
+    location: { hostname: "asktoby.co.uk" },
+    window: {},
+    document: {
+      createElement() { return { textContent: "" }; },
+      getElementById() { return { appendChild() {}, options: { length: 2 }, innerHTML: "", value: "" }; },
+      querySelector(sel) {
+        if (sel === ".modes") return { addEventListener() {}, querySelectorAll() { return []; } };
+        return null;
+      },
+      body: { children: [] },
+    },
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync(path.join(root, "public/app.js"), "utf8"), sandbox, { filename: "app.js" });
+
+  const titlesOf = (rows) => rows.map((row) => row.title).join("|");
+  const tied = sandbox.daOrderByCommon([
+    { title: "First tie", like: 40 },
+    { title: "Highest", like: 90 },
+    { title: "Second tie", like: 40.2 },
+  ]);
+  assert.equal(titlesOf(tied), "Highest|First tie|Second tie");
+  assert.equal(tied.map((row) => sandbox.daShownLike(row)).join(","), "90,40,40");
+
+  const problem = "knocking over bumps";
+  const ranked = sandbox.daRank([
+    { title: "Rare but specific", like: 15, kw: ["knock", "knock", "knock"], category: "knocking", type: "model-specific" },
+    { title: "Everyday knock", like: 70, kw: ["knock"], category: "knocking", type: "general" },
+    { title: "Also everyday", like: 70, kw: ["bump"], category: "knocking", type: "general" },
+  ], problem, sandbox.daCategories(problem));
+  assert.equal(titlesOf(ranked), "Also everyday|Everyday knock|Rare but specific");
+  const likes = ranked.map((row) => sandbox.daShownLike(row));
+  assert.equal(likes.join(","), "70,70,15");
+  for (let i = 1; i < likes.length; i++) assert.ok(likes[i] <= likes[i - 1]);
+
+  const focus = await request("GET", "/faults/ford/focus");
+  const shown = [...focus.body.toString("utf8").matchAll(/Common: (\d+)%/g)].map((match) => Number(match[1]));
+  assert.ok(shown.length >= 2);
+  for (let i = 1; i < shown.length; i++) {
+    assert.ok(shown[i] <= shown[i - 1], "SEO percentages should descend: " + shown.join(", "));
+  }
+});
+
 test("health check", async () => {
   const res = await request("GET", "/health");
   assert.deepEqual(JSON.parse(res.body.toString("utf8")), { ok: true });

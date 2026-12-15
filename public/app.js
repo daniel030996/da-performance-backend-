@@ -1079,14 +1079,26 @@ function daRank(cands, problem, cats) {
   }
   scored.sort((a, b) => b[0] - a[0] || askCmp(a[1].title, b[1].title));
   const res = []; let recalls = 0;
-  for (const [, e, s] of scored) {
+  for (const [, e] of scored) {
     const r = e.recall || /^Recall:/.test(e.title || '');
     if (r && ++recalls > 2) continue;
     if (res.some(x => daNearDup(x.title, e.title))) continue;
     res.push(e);
     if (res.length >= 8) break;
   }
-  return res;
+  return daOrderByCommon(res);
+}
+function daShownLike(c) {
+  return Math.max(0, Math.min(100, Math.round(Number(c && c.like) || 0)));
+}
+// Highest displayed commonness first. Equal percentages keep the relevance order
+// already on the list (keyword matches, category, and the same title tie-break).
+function daOrderByCommon(list) {
+  return (list || []).map(function (item, index) {
+    return { item: item, index: index };
+  }).sort(function (a, b) {
+    return daShownLike(b.item) - daShownLike(a.item) || a.index - b.index;
+  }).map(function (row) { return row.item; });
 }
 function daShow(s) {
   return daEsc(String(s == null ? '' : s).replace(/DA[-\s]?PERFORMANCE/gi, 'Ask Toby'));
@@ -1102,7 +1114,7 @@ function daRender(causes, info) {
   if (intro) intro.classList.add('hidden');
   if (!out) return;
   info = info || {};
-  causes = (causes || []).map(daSafetyOf);
+  causes = daOrderByCommon((causes || []).map(daSafetyOf));
   if (!causes.length) {
     out.innerHTML = '<div class="empty"><p class="empty-title">Nothing lined up for that.</p><p>Add when it happens — cold, accelerating, braking, turning — and any warning lights.</p></div>';
     out.classList.remove('hidden');
@@ -1122,7 +1134,7 @@ function daRender(causes, info) {
     const kind = c.safety || askSafety(c);
     const badge = c.type === 'model-specific' ? 'This model' : c.type === 'make-specific' ? 'This make' : c.type === 'general' ? 'Common fault' : '';
     const diff = c.difficulty || daDiffFromCost(c.cost);
-    const like = Math.max(0, Math.min(100, Math.round(Number(c.like) || 0)));
+    const like = daShownLike(c);
     const src = (c.type !== 'general' || c.sourced) ? daSourceNote(c.sources) : '';
     const cat = DA_CAT_LABEL[c.category] || '';
     const meta = [i === 0 ? 'Most likely' : ('Rank ' + (i + 1)), badge, cat].filter(Boolean).join(' · ');
