@@ -8,7 +8,7 @@ const DA_DISCLAIMER_KEY = 'da-disclaimer-ack-v1';
 const ASSET = {
   catalog: "/catalog.json?v=d499b031ae54",
   faults: "/legacy-faults.json?v=2bf6839cea7d",
-  safety: "/safety.json?v=040ee3004748",
+  safety: "/safety.json?v=a5ee4b7fc0bf",
   trims: "/trims.json?v=f653d185e4d5",
   obd: '/obd/'
 };
@@ -295,7 +295,7 @@ function onYearChange() {
   const engine = document.getElementById('engine');
   if (engine) engine.value = '';
   setTrimOptions([]);
-  clearSearchResults();
+  refreshShownCar();
   updateNewSearch();
 }
 function populateMakes() {
@@ -381,7 +381,6 @@ function newSearch() {
 }
 function onMakeChange() {
   const make = document.getElementById('make').value;
-  clearField('year');
   const model = document.getElementById('model');
   fillSelect(model, modelsFor(make));
   if (model) model.value = '';
@@ -419,24 +418,23 @@ function onFuelChange() {
   const trim = document.getElementById('trim');
   if (trim) trim.value = '';
   refreshTrims();
-  clearSearchResults();
+  refreshShownCar();
   updateNewSearch();
 }
 function onEngineChange() {
   const trim = document.getElementById('trim');
   if (trim) trim.value = '';
   refreshTrims();
-  clearSearchResults();
+  refreshShownCar();
   updateNewSearch();
 }
 function onTrimChange() {
-  clearSearchResults();
+  refreshShownCar();
   updateNewSearch();
 }
 function onModelChange() {
   const make = document.getElementById('make').value;
   const model = document.getElementById('model').value;
-  clearField('year');
   const fuelSel = document.getElementById('fuel');
   fillSelect(fuelSel, fuelsFor(make, model));
   fillSelect(document.getElementById('engine'), []);
@@ -720,19 +718,38 @@ function confirmVehicle() {
   document.getElementById('problem').focus();
   alert('Vehicle confirmed. Describe the fault.');
 }
-function confirmManual() {
+// The car described by the manual pickers: {make, model, fuel, name, extra}
+function manualVehicle() {
   const make = document.getElementById('make').value;
   const model = document.getElementById('model').value;
-  if (!make || !model) { askStatus('error', 'Choose a make and a model, then press Use this car.'); focusEl(make ? 'model' : 'make'); return; }
-  askStatus('', '');
   const year = document.getElementById('year').value;
   const trimPick = document.getElementById('trim-pick');
   const trim = trimPick && !trimPick.hidden ? document.getElementById('trim').value : '';
   const fuel = document.getElementById('fuel').value;
   const engine = document.getElementById('engine').value;
   const extra = [fuel, engine ? engineLabel(engine) : '', trim].filter(Boolean).join(' · ');
-  window.daVehicle = lookupVehicle(make, model, fuel);
-  showVehicle((make + ' ' + model + ' ' + year).replace(/\s+/g, ' ').trim(), extra);
+  return { make, model, fuel, extra, name: (make + ' ' + model + ' ' + year).replace(/\s+/g, ' ').trim() };
+}
+// Year, fuel, engine and trim only refine the car that is already shown, so update it (and re-run the
+// fault search if results are showing) instead of hiding everything. Make/model changes still clear.
+function refreshShownCar() {
+  const section = document.getElementById('vehicle-section');
+  const shown = window.daVehicle && window.daVehicle.source === 'manual' && section && section.classList && !section.classList.contains('hidden');
+  const v = shown ? manualVehicle() : null;
+  if (!v || !v.make || !v.model) { clearSearchResults(); return; }
+  window.daVehicle = lookupVehicle(v.make, v.model, v.fuel);
+  document.getElementById('vehicle-name').textContent = v.name;
+  document.getElementById('vehicle-extra').textContent = v.extra;
+  const out = document.getElementById('output');
+  const problem = document.getElementById('problem');
+  if (out && out.classList && !out.classList.contains('hidden') && problem && String(problem.value || '').trim()) diagnose({ refresh: true });
+}
+function confirmManual() {
+  const v = manualVehicle();
+  if (!v.make || !v.model) { askStatus('error', 'Choose a make and a model, then press Use this car.'); focusEl(v.make ? 'model' : 'make'); return; }
+  askStatus('', '');
+  window.daVehicle = lookupVehicle(v.make, v.model, v.fuel);
+  showVehicle(v.name, v.extra);
   const sec = document.getElementById('vehicle-section');
   scrollToEl(sec);
   setTimeout(() => focusEl('problem'), 200);
@@ -771,6 +788,25 @@ async function daCached(path) {
   return daCache.files[path];
 }
 const DA_MAKE_PHRASES = [['MERCEDES BENZ','Mercedes'],['MERCEDES AMG','Mercedes'],['VW','Volkswagen'],['RANGE ROVER','Land Rover'],['ROLLS ROYCE','Rolls-Royce'],['DS AUTOMOBILES','DS'],['MG MOTOR UK','MG'],['MG MOTOR','MG'],['GREAT WALL','GWM'],['SSANG YONG','SsangYong']];
+// ----- Text matching: lowercase, hyphens and punctuation to spaces, a few typos, a small synonym list -----
+// daNormBase() is used for keywords and titles; daNormText() (typos fixed, synonyms appended) for what the user typed.
+function daNormBase(s) {
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\u0027\u2019\u2018\u0060]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ').replace(/\b(\d{1,2}) ?speed\b/g, '$1 speed').replace(/\s+/g, ' ').trim();
+}
+const DA_TYPOS = [[/\bnoice(s)?\b/g, 'noise$1'], [/\b(engien|enigne|egnine)\b/g, 'engine'], [/\bloosing\b/g, 'losing']];
+const DA_SYNONYMS = [
+  [/\b(oil use|burning oil|burns oil|burnt oil|uses oil|using oil|oil burning|oil usage)\b/, 'oil consumption'],
+  [/\bcold start(s|ing)?\b|\bstart ?up\b/, 'start up']
+];
+function daNormText(s) {
+  let x = daNormBase(s);
+  DA_TYPOS.forEach(function (t) { x = x.replace(t[0], t[1]); });
+  // Keep what was typed and add a second copy with the synonyms swapped in, so both "cold start" and "start up" can match
+  let alt = x;
+  DA_SYNONYMS.forEach(function (t) { alt = alt.replace(t[0], t[1]); });
+  return alt === x ? x : x + '  ' + alt;
+}
 function daWords(s) { return String(s || '').toUpperCase().replace(/Ë/g, 'E').replace(/[^A-Z0-9]+/g, ' ').trim(); }
 // Exact make matching (no substring search): the vehicle name must START with the whole make name (or a known alias).
 function daResolveMake(raw) {
@@ -835,11 +871,11 @@ const DA_SYMPTOMS = [
   ['body', /\bdoor|\bboot\b|tailgate|water (in|inside|ingress)|damp|sunroof|\brust|mirror|bonnet/]
 ];
 const DA_CAT_LABEL = { brakes:'Brakes', ev:'EV system', hybrid:'Hybrid system', smoke:'Smoke', starting:'Starting', overheating:'Overheating', boost:'Boost/power', transmission:'Transmission', exhaust:'Exhaust/emissions', knocking:'Knocking/clunks', steering:'Steering', suspension:'Suspension', engine:'Engine', fuel:'Fuel', hvac:'Heating/air-con', vibration:'Vibration', noise:'Noises', leaks:'Leaks', wheels_tyres:'Wheels/tyres', electrical:'Electrical', warning:'Warning lights', body:'Body' };
-function daCategories(problem) { return DA_SYMPTOMS.filter(([c, rx]) => rx.test(problem)).map(([c]) => c); }
+function daCategories(problem) { const n = daNormText(problem); return DA_SYMPTOMS.filter(([c, rx]) => rx.test(problem) || rx.test(n)).map(([c]) => c); }
 function daExpandProblem(p) {
-  let x = ' ' + p + ' ';
+  let x = ' ' + daNormText(p) + ' ';
   if (DA_SYMPTOMS[0][1].test(p) && /hot/.test(p)) x += ' hot wheel wheel hot dragging ';
-  if (/won'?t start|wont start|will not start|not start|no start/.test(p)) x += " won't start no start ";
+  if (/won'?t start|wont start|will not start|not start|no start/.test(p)) x += ' wont start no start ';
   if (/limp/.test(p)) x += ' limp lack of power ';
   return x;
 }
@@ -884,7 +920,7 @@ function daSafetyOf(e) {
   c.warning = (!notDiy && DA_SAFETY.warnings_diy_kept && DA_SAFETY.warnings_diy_kept[sid]) ? DA_SAFETY.warnings_diy_kept[sid] : DA_SAFETY.warnings[sid] + (notDiy || sid === 'hv' ? '' : DA_SAFETY.diy_kept_suffix);
   return c;
 }
-function daUrgentMatches(problem) { const R = daSafetyCompile(); return R ? R.urgent.filter(u => u.q && u.q.test(problem || '')) : []; }
+function daUrgentMatches(problem) { const R = daSafetyCompile(); const n = daNormText(problem); return R ? R.urgent.filter(u => u.q && (u.q.test(problem || '') || u.q.test(n))) : []; }
 function daUrgentPin(e, urg) {
   if (!urg.length || daIsRecall(e)) return -1;
   for (let ui = 0; ui < urg.length; ui++) for (let pi = 0; pi < urg[ui].pins.length; pi++) if (urg[ui].pins[pi] && urg[ui].pins[pi].test(e.title || '')) return ui * 20 + pi;
@@ -1003,32 +1039,53 @@ function daCandidates(d, veh) {
   }
   return out;
 }
+// Words that do not tell two fault titles apart when checking for near-duplicates
+const DA_TITLE_NOISE = new Set(['worn', 'faulty', 'failing', 'failed', 'failure', 'damaged', 'broken', 'wear', 'fault', 'the', 'a', 'an', 'and', 'or', 'of', 'on', 'in', 'to']);
+function daTitleTokens(t) { return daNormBase(t).split(' ').filter(w => w && !DA_TITLE_NOISE.has(w)).map(w => w.replace(/s$/, '')); }
+// "Drop links" vs "Worn anti-roll bar drop links": the shorter title (2+ words) is contained in the longer one
+function daNearDup(a, b) {
+  const ta = daTitleTokens(a), tb = daTitleTokens(b);
+  const [small, big] = ta.length <= tb.length ? [ta, tb] : [tb, ta];
+  return small.length >= 2 && small.every(w => big.indexOf(w) >= 0);
+}
 function daRank(cands, problem, cats) {
   const px = daExpandProblem(problem);
+  const whole = daNormBase(problem);
   const primary = cats[0];
   const scored = [];
   const urg = daUrgentMatches(problem);
   for (const e of cands) {
     const pin = daUrgentPin(e, urg);
-    if (pin >= 0) { scored.push([100000 - pin * 100 + (e.like || 10), e]); continue; } // urgent safety symptom: pinned causes first
-    const inCat = cats.length ? cats.indexOf(e.category) : 0;
-    const kwHits = (e.kw || []).filter(k => k && px.includes(k.toLowerCase())).length;
-    const titleHit = problem.length > 3 && px.includes(' ' + String(e.title || '').toLowerCase() + ' ') ? 1 : 0;
-    if (cats.length && inCat < 0 && kwHits < 2) continue;
-    if (cats.length && inCat > 0 && kwHits < 1) continue;
-    if (!cats.length && kwHits === 0) continue;
     const isRecall = e.recall || /^Recall:/.test(e.title || '');
-    if (isRecall && kwHits === 0 && !/recall/.test(problem)) { if (inCat !== 0) continue; }
-    let s = (e.like || 10) * (e.condFactor || 1) + kwHits * 28 + titleHit * 40;
+    const inCat = cats.length ? cats.indexOf(e.category) : 0;
+    const kws = (e.kw || []).map(daNormBase).filter(Boolean);
+    const kwHits = kws.filter(k => px.includes(k)).length;
+    const titleHit = problem.length > 3 && px.includes(' ' + daNormBase(e.title) + ' ') ? 1 : 0;
+    // An exact model-specific keyword (a whole multi-word phrase, or the whole problem text) outranks the legacy "like" scores
+    const exact = e.type === 'model-specific' && !isRecall && kws.some(k => k === whole || (k.indexOf(' ') > 0 && px.includes(' ' + k + ' '))) ? 1 : 0;
+    let s = (e.like || 10) * (e.condFactor || 1) + kwHits * 28 + titleHit * 40 + exact * 60;
     if (e.category === primary) s += 25; else if (inCat > 0) s -= 10;
     if (e.type === 'model-specific' && !isRecall) s += 18;
     if (e.type === 'make-specific') s += 10;
     if (isRecall) s -= 10;
-    scored.push([s, e]);
+    if (pin >= 0) { scored.push([100000 - pin * 100 + (e.like || 10), e, s]); continue; } // urgent safety symptom: pinned causes first
+    if (!exact) {
+      if (cats.length && inCat < 0 && kwHits < 2) continue;
+      if (cats.length && inCat > 0 && kwHits < 1) continue;
+      if (!cats.length && kwHits === 0) continue;
+      if (isRecall && kwHits === 0 && !/recall/.test(problem)) { if (inCat !== 0) continue; }
+    }
+    scored.push([exact ? 10000 + s : s, e, s]);
   }
   scored.sort((a, b) => b[0] - a[0] || askCmp(a[1].title, b[1].title));
   const res = []; let recalls = 0;
-  for (const [s, e] of scored) { const r = e.recall || /^Recall:/.test(e.title || ''); if (r && ++recalls > 2) continue; res.push(e); if (res.length >= 8) break; }
+  for (const [, e, s] of scored) {
+    const r = e.recall || /^Recall:/.test(e.title || '');
+    if (r && ++recalls > 2) continue;
+    if (res.some(x => daNearDup(x.title, e.title))) continue;
+    res.push(e);
+    if (res.length >= 8) break;
+  }
   return res;
 }
 function daShow(s) {
@@ -1182,7 +1239,8 @@ function legacyCauses(problem, make, fuel) {
     {title:"More information needed", like:20, fix:"Add when it happens (cold/hot, accelerating, braking, turning), any warning lights, and what you hear/smell/feel.", cost:"—", diy:"—"},
     {title:"Basic checks first", like:15, fix:"Check fluid levels, listen for the noise location, note any recent work, and scan for fault codes.", cost:"£50–£120", diy:"£0–£20"}];
 }
-async function diagnose() {
+async function diagnose(opts) {
+  const refresh = !!(opts && opts.refresh === true);
   const problem = document.getElementById('problem').value.trim().toLowerCase();
   const problemBox = document.getElementById('problem');
   if (diagnoseBusy) return;
@@ -1237,8 +1295,8 @@ async function diagnose() {
   diagnoseBusy = false;
   if (btn) { btn.textContent = orig || 'Ask Toby'; btn.disabled = false; }
   const vName = daSafeVehicleLabel(document.getElementById('vehicle-name').textContent);
-  if (vName) saveToHistory({ vehicle: vName, problem: problem, time: Date.now() });
-  scrollToEl(document.getElementById('output'));
+  if (vName && !refresh) saveToHistory({ vehicle: vName, problem: problem, time: Date.now() });
+  if (!refresh) scrollToEl(document.getElementById('output'));
   updateNewSearch();
 }
 if (typeof document !== 'undefined') daInitDisclaimer();

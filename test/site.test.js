@@ -532,7 +532,7 @@ test("new search resets the form and earlier choices clear what follows", () => 
   els.year.value = "2019";
   els.make.value = "Ford";
   sandbox.onMakeChange();
-  assert.equal(els.year.value, "");
+  assert.equal(els.year.value, "2019", "Year is the first field and survives a Make change");
   assert.equal(els.model.value, "");
   assert.equal(els.engine.value, "");
   assert.equal(els.trim.value, "");
@@ -544,7 +544,7 @@ test("new search resets the form and earlier choices clear what follows", () => 
   els.model.value = "Focus";
   els.year.value = "2019";
   sandbox.onModelChange();
-  assert.equal(els.year.value, "");
+  assert.equal(els.year.value, "2019", "Year survives a Model change");
   assert.equal(els.fuel.value, "");
   assert.equal(els.engine.value, "");
   assert.equal(els.make.value, "Ford");
@@ -567,24 +567,31 @@ test("new search resets the form and earlier choices clear what follows", () => 
   showFault();
   sandbox.onTrimChange();
   assert.deepEqual(values(), { year: "2019", make: "Ford", model: "Focus", fuel: "Petrol", engine: "1.0", trim: "Titanium" });
-  assert.equal(els.output.hidden, true);
-  assert.equal(els.output.innerHTML, "");
-  assert.equal(els["vehicle-name"].textContent, "");
-  assert.equal(els.intro.classList.contains("hidden"), false);
-  assert.equal(sandbox.window.daVehicle, null);
+  // Trim only refines the car: the car and its results stay, with the new detail shown
+  assert.equal(els.output.classList.contains("hidden"), false);
+  assert.equal(els.output.innerHTML, "<p>Worn pad</p>");
+  assert.equal(els["vehicle-name"].textContent, "Ford Focus 2019");
+  assert.equal(els["vehicle-extra"].textContent, "Petrol · 1.0L · Titanium");
+  assert.equal(els.intro.classList.contains("hidden"), true);
+  assert.equal(sandbox.window.daVehicle.make, "Ford");
+  assert.equal(sandbox.window.daVehicle.model, "Focus");
+  assert.equal(sandbox.window.daVehicle.fuel, "Petrol");
+  assert.equal(sandbox.window.daVehicle.source, "manual");
 
   showFault();
   const engineSizes = els.engine.options.map((option) => option.value);
   els.year.value = "2018";
   sandbox.onYearChange();
   assert.equal(els.year.value, "2018");
+  assert.equal(els["vehicle-name"].textContent, "Ford Focus 2018");
+  assert.equal(els["vehicle-section"].classList.contains("hidden"), false);
+  assert.equal(els.output.classList.contains("hidden"), false);
   assert.equal(els.engine.value, "");
   assert.deepEqual(els.engine.options.map((option) => option.value), engineSizes);
   assert.equal(els.fuel.value, "Petrol");
   assert.equal(els.make.value, "Ford");
   assert.equal(els.model.value, "Focus");
   assert.equal(els["trim-pick"].hidden, true);
-  assert.equal(els["vehicle-section"].hidden, true);
 
   els.engine.value = "1.0";
   els.trim.value = "Titanium";
@@ -593,7 +600,39 @@ test("new search resets the form and earlier choices clear what follows", () => 
   sandbox.onEngineChange();
   assert.equal(els.trim.value, "");
   assert.ok(els.trim.options.some((option) => option.value === "ST"));
+  assert.equal(els.output.classList.contains("hidden"), false);
+  assert.equal(els["vehicle-extra"].textContent, "Petrol · 1.5L");
+
+  // With a problem typed and results showing, changing fuel / engine / trim / year re-runs the search quietly
+  const reruns = [];
+  sandbox.diagnose = (opts) => { reruns.push(opts); };
+  els.problem.value = "knocking over bumps";
+  els.engine.value = "1.0";
+  sandbox.onEngineChange();
+  els.trim.value = "Titanium";
+  sandbox.onTrimChange();
+  els.year.value = "2017";
+  sandbox.onYearChange();
+  els.fuel.value = "Petrol";
+  sandbox.onFuelChange();
+  assert.equal(reruns.length, 4);
+  assert.ok(reruns.every((opts) => opts && opts.refresh === true));
+  // ...but not when the results are hidden, or when no problem has been typed
+  reruns.length = 0;
+  els.output.classList.add("hidden");
+  sandbox.onTrimChange();
+  els.output.classList.remove("hidden");
+  els.problem.value = "";
+  sandbox.onTrimChange();
+  assert.equal(reruns.length, 0);
+  // A car that came from a plate lookup is still cleared as before
+  sandbox.window.daVehicle = { make: "Ford", model: "Focus", fuel: "Petrol", source: "plate" };
+  els.problem.value = "knocking";
+  sandbox.onTrimChange();
+  assert.equal(sandbox.window.daVehicle, null);
   assert.equal(els.output.hidden, true);
+  els.problem.value = "";
+  els.year.value = "2018";
 
   els.engine.value = "1.0";
   els.fuel.value = "Petrol";
@@ -604,7 +643,7 @@ test("new search resets the form and earlier choices clear what follows", () => 
   showFault();
   els.model.value = "Fiesta";
   sandbox.onModelChange();
-  assert.equal(els.year.value, "");
+  assert.equal(els.year.value, "2018");
   assert.equal(els.make.value, "Ford");
   assert.equal(els.model.value, "Fiesta");
   assert.equal(els.fuel.value, "Petrol");
@@ -617,7 +656,7 @@ test("new search resets the form and earlier choices clear what follows", () => 
   showFault();
   els.make.value = "Vauxhall";
   sandbox.onMakeChange();
-  assert.deepEqual(values(), { year: "", make: "Vauxhall", model: "", fuel: "", engine: "", trim: "" });
+  assert.deepEqual(values(), { year: "2020", make: "Vauxhall", model: "", fuel: "", engine: "", trim: "" });
   assert.equal(els.output.hidden, true);
   assert.ok(els.model.options.some((option) => option.value === "Corsa"));
   assert.equal(els.model.options.some((option) => option.value === "Focus"), false);

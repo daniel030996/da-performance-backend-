@@ -18,7 +18,7 @@ The live site is the Render web service `da-performance-dvla-api` (https://da-pe
 | `GET /health` | `{"ok":true}` |
 | `GET /api/site-hash` | `{sha256, bytes, files}` of the page shell and the assets split out of it (app script, catalog, legacy faults, safety rules, OBD shards, styles, privacy, robots, sitemap). `public/data/` is not part of the hash. |
 | `POST /api/vehicle` | `{registration}` → DVLA Vehicle Enquiry (make, year, fuel, engine size, colour). DVLA does not return the model, BHP or ECU. |
-| `POST /api/log` | Anonymous search log `{type, make, model, query, matchedFault}`. Registrations, emails and phone numbers are stripped. Plate lookups store no query text. |
+| `POST /api/log` | Anonymous search log `{type, make, model, query, matchedFault, count}` (`count` is the number of results shown, a whole number 0 to 50, optional). Registrations, VINs, NI numbers, postcodes, emails and phone numbers are stripped (see `scrub.js`). Plate lookups store no query text. |
 | `GET /api/log?since=<id>&limit=1000` | Read log entries. Needs `Authorization: Bearer $LOG_READ_TOKEN` |
 | `POST /api/log-fault` | Append a fault entry `{description, make, model, year, fuel, engine, timestamp}` (legacy `{vehicle, problem, time}` still accepted). Not used by the pages. |
 | `GET /api/fault-log?limit=100` | Last logged faults. Needs `Authorization: Bearer $LOG_READ_TOKEN` |

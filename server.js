@@ -1,6 +1,6 @@
 // Ask Toby
 // - POST /api/vehicle : DVLA Vehicle Enquiry proxy (key only from DVLA_API_KEY env var, never sent to the browser)
-// - POST /api/log     : anonymous search/diagnosis log (no reg plates stored)
+// - POST /api/log     : anonymous search/diagnosis log (no reg plates stored; optional result count)
 // - GET  /api/log     : read log entries (requires LOG_READ_TOKEN bearer token)
 // - POST /api/log-fault : append a fault entry (Redis list da:fault-log, last 10,000; JSON file fallback)
 // - GET  /api/fault-log : last 100 faults (?limit=N, max 10,000); requires LOG_READ_TOKEN
@@ -674,22 +674,10 @@ async function readNotFound(limit) {
 }
 
 // ---------------------------------------------------------------------------
-// Privacy: strip anything that looks like a UK registration or contact detail
+// Privacy: strip anything that looks like a UK registration, VIN, NI number, postcode or contact detail
+// (see scrub.js)
 // ---------------------------------------------------------------------------
-const REG_PATTERNS = [
-  /\b[A-Z]{2}[0-9]{2}\s?[A-Z]{3}\b/gi, // current:  AB12 CDE
-  /\b[A-Z][0-9]{1,3}\s?[A-Z]{3}\b/gi, // prefix:   A123 BCD
-  /\b[A-Z]{3}\s?[0-9]{1,3}[A-Z]\b/gi, // suffix:   ABC 123D
-];
-function scrub(value, max) {
-  if (value === undefined || value === null) return null;
-  let s = String(value).replace(/[\u0000-\u001f\u007f]/g, " ").trim();
-  s = s.replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, "[email]");
-  s = s.replace(/\+?\d[\d\s-]{8,}\d/g, "[number]");
-  for (const re of REG_PATTERNS) s = s.replace(re, "[reg]");
-  s = s.replace(/\s+/g, " ").slice(0, max);
-  return s || null;
-}
+const { scrub } = require("./scrub");
 
 const TYPES = new Set(["diagnosis", "obd", "plate"]);
 
@@ -710,7 +698,9 @@ app.post(
     if (!body || typeof body !== "object") return res.status(400).json({ error: "Invalid body" });
 
     const type = TYPES.has(body.type) ? body.type : "diagnosis";
-    let query = scrub(body.query, 500);
+    // A well-formed OBD code (e.g. P17BF) is kept as typed: it is not a plate or postcode
+    const rawQuery = typeof body.query === "string" ? body.query.trim() : "";
+    let query = type === "obd" && /^[PBCU][0-9A-F]{4}$/i.test(rawQuery) ? rawQuery.toUpperCase() : scrub(body.query, 500);
     if (type === "plate") query = null; // never log a plate search's text
     if (type === "obd" && query && !/^[PBCU][0-9A-F]{4}$/i.test(query)) query = scrub(query, 10);
 
@@ -725,6 +715,8 @@ app.post(
       query,
       matchedFault: scrub(body.matchedFault, 160),
     };
+    // Number of results shown (whole number 0-50 only; anything else is dropped)
+    if (Number.isInteger(body.count) && body.count >= 0 && body.count <= 50) entry.count = body.count;
     try {
       const id = await appendLog(entry);
       return res.status(201).json({ ok: true, id });

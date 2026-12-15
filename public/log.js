@@ -2,7 +2,7 @@
  * Wraps the page's existing diagnose(), lookupOBD() and plateLookup() functions
  * and sends an anonymous, fire-and-forget log entry to the backend.
  * Browser history is stored by the page (ask-toby-history, falling back to da-history).
- * Registration plates are never sent.
+ * Registration plates are never sent: the typed text has any UK plate stripped before it leaves the page.
  * The API host name below is the live Render service. Do not rename it here:
  * other copies of the page post their logs to that host. */
 (function () {
@@ -26,6 +26,20 @@
         mode: sameOrigin ? 'same-origin' : 'cors'
       }).catch(function () {});
     } catch (e) { /* never break the page */ }
+  }
+
+  // Older and current UK plate formats, with or without spaces or dashes: AB12CDE, AB12 CDE, AB 12 CDE, AB-12-CDE, A123 BCD, ABC 123D.
+  // Ordinary words that fit the shape ("at 70 mph", "E350 CDI") are left alone. Keep in step with scrub.js on the server.
+  var NOT_TAIL = /^(six|five|four|seven|eight|nine|ten|the|and|for|low|jet|bus|van|new|old|can|may|not|has|was|are|one|two|all|its|car|any|off|out|set|key|max|top|hot|wet|dry|gas|oil|air|fan|box|mph|kph|kmh|rpm|mpg|psi|bar|min|sec|hrs|deg|mil|per|ish|tdi|cdi|tsi|tfsi|gti|gtd|amg|suv|mpv|vti|hdi|dci|gdi|crd|vvt|ecu|dpf|egr|abs|esp|srs|led|bhp|kwh)$/i;
+  var NOT_HEAD = /^(six|five|four|seven|eight|nine|ten|the|and|for|low|jet|bus|van|new|old|can|may|not|has|was|are|one|two|all|its|car|any|off|out|set|key|max|top|hot|wet|dry|gas|oil|air|fan|box|bmw|kia|byd|gwm|daf|vag|crv|hrv|at|in|on|up|to|by|of|or|if|is|it|be|as|so|no|my|me|we|he|do|go|an|am|us|tdi|cdi|tsi|gti|amg|dci|hdi|ecu|dpf|egr|abs|esp|srs|led|bhp|mph|rpm|psi|kph|min|sec)$/i;
+  function stripPlates(s) {
+    return String(s || '')
+      .replace(/\b([A-Z]{2})([\s-]?)(\d{2})[\s-]?([A-Z]{3})\b/gi, function (m, head, gap, d, tail) {
+        return gap && (NOT_HEAD.test(head) || NOT_TAIL.test(tail)) ? m : '[reg]';
+      })
+      .replace(/\b[A-Z]\d{1,3}[\s-]?([A-Z]{3})\b/gi, function (m, tail) { return NOT_TAIL.test(tail) ? m : '[reg]'; })
+      .replace(/\b([A-Z]{3})[\s-]?\d{1,3}[A-Z]\b/gi, function (m, head) { return NOT_HEAD.test(head) ? m : '[reg]'; })
+      .replace(/\s+/g, ' ').trim();
   }
 
   function text(id) {
@@ -63,12 +77,21 @@
   function firstCauseTitle() {
     var out = document.getElementById('output');
     if (!out || out.classList.contains('hidden')) return null;
-    var p = out.querySelector('p.font-semibold');
+    // Result cards are <article class="fault"> with the title in <h3> inside .fault-title (older markup: p.font-semibold)
+    var p = out.querySelector('.fault-title h3') || out.querySelector('p.font-semibold');
     if (!p) return null;
     var t = (p.firstChild && p.firstChild.nodeType === 3 ? p.firstChild.nodeValue : p.textContent) || '';
     t = t.trim();
     if (!t || /^more information needed$/i.test(t)) return null;
     return t;
+  }
+
+  // How many result cards are showing (null when none)
+  function resultCount() {
+    var out = document.getElementById('output');
+    if (!out || out.classList.contains('hidden') || !out.querySelectorAll) return null;
+    var n = out.querySelectorAll('article.fault').length;
+    return n > 0 ? n : null;
   }
 
   function wrap(name, after) {
@@ -78,19 +101,24 @@
       var before = { problem: '', obd: '', vehicle: text('vehicle-name') };
       try { if (document.getElementById('problem')) before.problem = document.getElementById('problem').value; } catch (e) {}
       try { if (document.getElementById('obd-code')) before.obd = document.getElementById('obd-code').value; } catch (e) {}
+      var args = arguments;
       var result = orig.apply(this, arguments);
-      var done = function () { try { after(before); } catch (e) {} };
+      var done = function () { try { after(before, args); } catch (e) {} };
       if (result && typeof result.then === 'function') result.then(done, function () {});
       else done();
       return result;
     };
   }
 
-  wrap('diagnose', function (before) {
-    var q = (before.problem || '').trim();
+  wrap('diagnose', function (before, args) {
+    if (args && args[0] && args[0].refresh === true) return; // automatic re-run after the car details changed: not a new search
+    var q = stripPlates(before.problem);
     if (!q) return;
     var v = parseVehicle(text('vehicle-name'));
-    send({ type: 'diagnosis', make: v.make, model: v.model, query: q, matchedFault: firstCauseTitle() });
+    var entry = { type: 'diagnosis', make: v.make, model: v.model, query: q, matchedFault: firstCauseTitle() };
+    var count = resultCount();
+    if (count !== null) entry.count = count;
+    send(entry);
   });
 
   wrap('lookupOBD', function (before) {
@@ -99,11 +127,9 @@
     var res = document.getElementById('obd-result');
     var title = null;
     if (res && !res.classList.contains('hidden')) {
-      var p = res.querySelector('p');
-      var t = p ? p.textContent || '' : '';
-      var idx = t.indexOf('–');
-      title = idx >= 0 ? t.slice(idx + 1).trim() : null;
-      if (title === 'Code') title = null; // unknown code fallback
+      // OBD card: <p class="kicker">P0420</p><h3>Title</h3>. An unknown code has no <h3> (just the empty-title paragraph).
+      var h = res.querySelector('.obd-card h3') || res.querySelector('h3');
+      title = h ? (h.textContent || '').trim() || null : null;
     }
     var v = parseVehicle(text('vehicle-name'));
     send({ type: 'obd', make: v.make, model: v.model, query: code, matchedFault: title });
