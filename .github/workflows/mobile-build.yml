@@ -25,6 +25,8 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
       - run: npm install
       - run: npm run prepare-www
       - name: Add Android project if missing
