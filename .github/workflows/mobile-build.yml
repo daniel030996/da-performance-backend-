@@ -35,7 +35,12 @@ jobs:
       - run: npx cap sync android
       - name: Assemble debug APK
         working-directory: mobile/android
-        run: ./gradlew assembleDebug --stacktrace
+        run: |
+          for i in 1 2 3; do
+            ./gradlew assembleDebug --stacktrace && exit 0
+            sleep $((i * 25))
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: ask-toby-android-debug
