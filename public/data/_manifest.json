@@ -1,7 +1,7 @@
 {
- "hash": "721711757bbdcc8897c01aaba87ac5b7404b013d170e2abd1bac5baa0ee655d8",
+ "hash": "2873c51a27b489d3a31b10db634a99b5dc48f139312f2b71426198f2eefc1d4e",
  "fileCount": 151,
- "totalBytes": 19667590,
+ "totalBytes": 19675739,
  "files": [
   {
    "path": "faults/abarth.json",
@@ -340,8 +340,8 @@
   },
   {
    "path": "faults/maserati.json",
-   "sha256": "0c660b7bb49092fc12f02a35f77309b416d4e8d888e48dcfc32c917116657347",
-   "bytes": 184120
+   "sha256": "6a58709c94e8828f1f4ded751971f2b107ba7c53fa0483499cf4235904b59aa3",
+   "bytes": 187483
   },
   {
    "path": "faults/maxus.json",
@@ -715,8 +715,8 @@
   },
   {
    "path": "faults/suzuki.json",
-   "sha256": "d0d564a1ae96cc0ba0ff033c2b39fccfca23480866e15aa167b1c2863a54ce51",
-   "bytes": 314285
+   "sha256": "e3f924a8bf28d3d431c60dda9639e6848776919a2142bdf1a33d9e4c3eeb2d16",
+   "bytes": 319073
   },
   {
    "path": "faults/tesla.json",
@@ -755,8 +755,8 @@
   },
   {
    "path": "index.json",
-   "sha256": "0c1386c69024b992a5f196d01bad13aaef7d76a94f20e5fb2167d6fdac42924e",
-   "bytes": 57453
+   "sha256": "72e7cb4ed8bc4085b36ed94a9f51480bceb10cee41fa9d92fbdd80b6a980f70c",
+   "bytes": 57451
   }
  ]
 }
