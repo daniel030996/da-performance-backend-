@@ -1,0 +1,23 @@
+{
+  "appId": "uk.co.asktoby.app",
+  "appName": "Ask Toby",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "iosScheme": "capacitor"
+  },
+  "ios": {
+    "contentInset": "automatic",
+    "backgroundColor": "#080A0D"
+  },
+  "android": {
+    "backgroundColor": "#080A0D",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "backgroundColor": "#080A0D",
+      "launchShowDuration": 800
+    }
+  }
+}

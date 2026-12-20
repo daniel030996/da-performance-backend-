@@ -74,7 +74,7 @@ function platePrefill(data) {
   return { make: make, rawMake: rawMake, year: year, fuel: daFuel(fuelRaw), litres: ccToLitres(data && data.engineSize), matched: !!make };
 }
 function loadJson(url) {
-  return fetch(url).then(function (r) {
+  return fetch(askAsset(url)).then(function (r) {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.json();
   });
@@ -193,7 +193,7 @@ function askLoadCatalog(data, trims) {
 const obdCache = Object.create(null);
 function ensureObdShard(prefix) {
   if (!obdCache[prefix]) {
-    obdCache[prefix] = fetch(ASSET.obd + prefix + '.json?v=' + OBD_V).then(function (r) {
+    obdCache[prefix] = fetch(askAsset(ASSET.obd + prefix + '.json?v=' + OBD_V)).then(function (r) {
       if (r.status === 404) return {};
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
@@ -460,12 +460,34 @@ function showVehicle(name, extra) {
   document.getElementById('output').classList.add('hidden');
   updateNewSearch();
 }
+function askNativeHost() {
+  return (typeof window !== 'undefined' && window.ASK_TOBY_API_HOST) ? String(window.ASK_TOBY_API_HOST).replace(/\/$/, '') : '';
+}
+function askAsset(url) {
+  const raw = String(url || '');
+  // Native apps bundle catalog, safety, trims and OBD shards so Codes still work offline.
+  if (typeof window !== 'undefined' && window.ASK_TOBY_BUNDLE && raw.charAt(0) === '/' && raw.indexOf('/data/') !== 0 && raw.indexOf('/api/') !== 0) {
+    return raw;
+  }
+  const host = askNativeHost();
+  if (host && raw.charAt(0) === '/') return host + raw;
+  return raw;
+}
 function askApi(path) {
+  const native = askNativeHost();
+  if (native) return native + path;
   const host = location.hostname;
   // Relative on this site and on a local run. The live hostname stays so a copy of the
   // page on another domain can still reach the deployed lookup. Do not rename that host.
   if (!host || host === 'localhost' || host === '127.0.0.1' || host === 'da-performance-dvla-api.onrender.com' || host === 'asktoby.co.uk' || host === 'www.asktoby.co.uk') return path;
   return 'https://da-performance-dvla-api.onrender.com' + path;
+}
+async function askCreditGate(kind) {
+  const gate = typeof window !== 'undefined' ? window.daCreditGate : null;
+  if (typeof gate === 'function' && gate !== askCreditGate) {
+    return gate(kind);
+  }
+  return true;
 }
 function askEsc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -778,7 +800,7 @@ async function daFetchJSON(path, ms) {
   if (location.protocol === 'file:') throw new Error('offline file');
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms || 8000);
   try {
-    const res = await fetch(DA_DATA_BASE + path, { signal: ctl.signal });
+    const res = await fetch(askAsset(DA_DATA_BASE + path), { signal: ctl.signal });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     return await res.json();
   } finally { clearTimeout(t); }
@@ -1268,6 +1290,13 @@ async function diagnose(opts) {
   }
   diagnoseBusy = true;
   problemBox.removeAttribute('aria-invalid');
+  if (!refresh) {
+    const allowed = await askCreditGate('diagnosis');
+    if (!allowed) {
+      diagnoseBusy = false;
+      return;
+    }
+  }
   askStatus('wait', 'Checking the fault list…', 'result-status');
   await Promise.all([
     ensureCatalog().catch(function () {}),
@@ -1335,6 +1364,11 @@ async function lookupOBD() {
   }
   obdBusy = true;
   input.removeAttribute('aria-invalid');
+  const obdAllowed = await askCreditGate('obd');
+  if (!obdAllowed) {
+    obdBusy = false;
+    return;
+  }
   const obdBtn = document.getElementById('obd-submit');
   const obdLabel = obdBtn ? obdBtn.textContent : '';
   if (obdBtn) { obdBtn.disabled = true; obdBtn.textContent = 'Looking it up…'; }
