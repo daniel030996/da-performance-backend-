@@ -1134,6 +1134,18 @@ function daSourceNote(sources) {
   const external = (sources || []).map(function (s) { return String(s || '').trim(); }).filter(function (s) { return s && !internal.test(s); });
   return external.length ? 'Based on published UK reports' : '';
 }
+function daSegs(like) {
+  const on = Math.max(0, Math.min(10, Math.round((Number(like) || 0) / 10)));
+  let html = '<span class="segs" aria-hidden="true">';
+  for (let i = 0; i < 10; i++) html += '<i' + (i < on ? ' class="on"' : '') + '></i>';
+  return html + '</span>';
+}
+function daCheckSteps(fix) {
+  const text = String(fix || '').trim();
+  if (!text) return [];
+  const parts = text.split(/(?<=\.)\s+/).filter(Boolean).slice(0, 3);
+  return parts.length ? parts : [text];
+}
 function daRender(causes, info) {
   const out = document.getElementById('output');
   const intro = document.getElementById('intro');
@@ -1149,9 +1161,13 @@ function daRender(causes, info) {
   const cats = askSort((info.cats || []).map(c => DA_CAT_LABEL[c] || c));
   const L = DA_SAFETY ? DA_SAFETY.labels : {};
   const safetyCount = causes.filter(c => c && (c.safety || askSafety(c))).length;
-  let html = '';
-  if (info.urgent) html += '<div class="safety urgent"><strong>Safety warning.</strong> ' + daShow(info.urgent) + '</div>';
-  html += '<div class="summary"><p class="kicker">What I’d look at first</p><h2>Most likely causes</h2>'
+  let html = '<p class="briefing">Fault results<small>TOBY’S BRIEFING</small></p>';
+  if (info.urgent) {
+    html += '<div class="safety urgent"><strong>Urgent Safety</strong> <span class="urgent-verdict">Check before driving</span> '
+      + daShow(info.urgent)
+      + ' <strong>Toby’s tip:</strong> If it doesn’t feel safe, stop and get the car recovered.</div>';
+  }
+  html += '<div class="summary"><p class="kicker">Toby’s Top Check</p><h2>Most likely causes</h2>'
     + (info.note ? '<p>' + daShow(info.note) + '</p>' : '')
     + (cats.length ? '<p class="fine">Matched ' + daShow(cats.join(', ')) + '</p>' : '')
     + (safetyCount && !info.urgent ? '<p class="safety"><strong>See a professional.</strong> Something in this list is safety-critical. Those cards are a garage job, not a driveway job.</p>' : '')
@@ -1167,13 +1183,15 @@ function daRender(causes, info) {
     const notDiy = /^not diy/i.test(String(c.diy || '')) || !!kind && /^not diy/i.test(String(c.diy || ''));
     const diyText = /^not diy/i.test(String(c.diy || '')) ? c.diy : (kind && !c.diy ? 'Not a DIY job' : (c.diy || '—'));
     const hideDiyPrice = /^not diy/i.test(String(diyText));
+    const steps = i === 0 ? daCheckSteps(c.fix) : [];
     html += '<article class="fault' + (kind ? ' is-safety' : '') + (i === 0 ? ' is-top' : '') + '">'
       + '<div class="fault-top"><span class="rank">' + (i + 1) + '</span>'
-      + '<div class="fault-title"><h3>' + daShow(c.title) + '</h3><p class="fine">' + daShow(meta) + '</p></div>'
+      + '<div class="fault-title"><h3>' + daShow(c.title) + '</h3><p class="fine">' + daShow(meta) + '</p>' + daSegs(like) + '</div>'
       + '<div class="gauge" data-pct="' + like + '" role="img" aria-label="Common: ' + like + '%"><span class="gauge-face"><span class="gauge-num">' + like + '%</span><span class="fine">Common</span></span></div></div>'
       + (c.warning ? '<p class="safety"><strong>' + daShow(L[c.safety] || 'See a professional.') + '</strong> ' + daShow(c.warning) + '</p>' : (kind ? askSafetyHtml(kind) : ''))
       + (c.applies ? '<p class="applies">' + daShow(c.applies) + '</p>' : '')
       + '<p class="fix">' + daShow(c.fix) + '</p>'
+      + (steps.length ? '<div class="chk"><p class="h">Proven Check</p>' + steps.map(function (step, n) { return '<p class="fine">' + (n + 1) + '. ' + daShow(step) + '</p>'; }).join('') + (c.fix ? '<p class="fine"><strong>Mechanic’s tip:</strong> ' + daShow(c.fix) + '</p>' : '') + '</div>' : '')
       + '<div class="costs"><div><span>Garage</span><strong>' + daShow(c.cost || '—') + '</strong></div>'
       + '<div><span>DIY</span><strong>' + (hideDiyPrice ? daShow(diyText) : daShow(diyText)) + '</strong></div></div>'
       + '<p class="fine"><span class="diff-meter" aria-hidden="true">' + [1, 2, 3, 4, 5].map(function (n) { return '<i' + (n <= diff ? ' class="on"' : '') + '></i>'; }).join('') + '</span> Difficulty: ' + daShow(DA_DIFF[diff] || '') + (c.difficulty ? '' : ' (estimated)') + '</p>'

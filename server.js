@@ -297,6 +297,7 @@ app.use(
         rel.endsWith(".html") ||
         rel.endsWith("/log.js") ||
         rel.endsWith("/app.js") ||
+        rel.endsWith("/pocket-web.js") ||
         rel.endsWith("/robots.txt") ||
         rel.endsWith("/sitemap.xml")
       ) {

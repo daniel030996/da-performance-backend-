@@ -1,6 +1,6 @@
 /* Website free-search limit. Does nothing unless GET /api/credits/config
  * returns a positive webFreeSearchLimit (WEB_FREE_SEARCH_LIMIT on the server).
- * With the flag off, this file is a no-op and the site behaves as before. */
+ * With the flag off, this file is a no-op: no paywall, no top-up cue. */
 (function () {
   'use strict';
 
@@ -29,35 +29,47 @@
     return state.deviceId;
   }
 
+  function showPaywallUi(left) {
+    var pill = document.getElementById('web-credits');
+    var count = document.getElementById('web-credit-count');
+    var topup = document.getElementById('web-topup');
+    if (pill) {
+      pill.hidden = false;
+      pill.classList.add('is-on');
+    }
+    if (count) count.textContent = String(left);
+    if (topup) {
+      topup.hidden = false;
+      topup.classList.add('is-on');
+    }
+    var balance = document.getElementById('web-limit-balance');
+    if (!balance) {
+      balance = document.createElement('p');
+      balance.id = 'web-limit-balance';
+      balance.className = 'hint';
+      var main = document.getElementById('main');
+      if (main) main.insertBefore(balance, main.firstChild);
+    }
+    balance.textContent = left + (left === 1 ? ' free website search left' : ' free website searches left');
+  }
+
   function showPrompt(limit) {
     var existing = document.getElementById('web-limit-prompt');
     if (existing) { existing.hidden = false; existing.classList.remove('hidden'); return; }
     var box = document.createElement('div');
     box.id = 'web-limit-prompt';
+    box.className = 'web-limit-prompt';
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-modal', 'true');
-    box.style.cssText = 'position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,10,13,.72)';
-    box.innerHTML = '<div style="max-width:420px;background:#141820;border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:20px;color:#f4f6f8">'
-      + '<p style="margin:0 0 8px;font-weight:700">You’ve used your ' + String(limit) + ' free website searches</p>'
-      + '<p style="margin:0 0 14px;color:#c5ced8">The Ask Toby app includes 5 searches with the £3.99 download, and you can top up 10 more for £1.99. Guidance only, not a professional diagnosis.</p>'
-      + '<p style="margin:0 0 8px"><a href="' + APP_STORE + '" style="color:#FFB340">App Store</a> · <a href="' + PLAY_STORE + '" style="color:#FFB340">Google Play</a></p>'
-      + '<button type="button" id="web-limit-close" style="margin-top:8px;padding:8px 12px;border-radius:10px;border:0;background:#FF9F0A;color:#160e02;font-weight:700">Close</button>'
+    box.innerHTML = '<div class="web-limit-card">'
+      + '<p><strong>You’ve used your ' + String(limit) + ' free website searches</strong></p>'
+      + '<p>The Ask Toby app includes 5 searches with the £3.99 download, and you can top up 10 more for £1.99. Guidance only, not a professional diagnosis.</p>'
+      + '<p><a href="' + APP_STORE + '">App Store</a> · <a href="' + PLAY_STORE + '">Google Play</a></p>'
+      + '<button type="button" class="btn" id="web-limit-close">Close</button>'
       + '</div>';
     document.body.appendChild(box);
     var close = document.getElementById('web-limit-close');
     if (close) close.addEventListener('click', function () { box.hidden = true; });
-  }
-
-  function showBalance(left) {
-    var el = document.getElementById('web-limit-balance');
-    if (!el) {
-      el = document.createElement('p');
-      el.id = 'web-limit-balance';
-      el.className = 'hint';
-      var main = document.getElementById('main');
-      if (main) main.insertBefore(el, main.firstChild);
-    }
-    el.textContent = left + (left === 1 ? ' free website search left' : ' free website searches left');
   }
 
   async function ensureSession() {
@@ -93,14 +105,14 @@
     if (res.status === 402) {
       state.searchesLeft = 0;
       saveState(state);
-      showBalance(0);
+      showPaywallUi(0);
       showPrompt(window.__askTobyWebLimit || 3);
       return false;
     }
-    if (!res.ok) return true; // fail open if the credit store is down, so the site stays usable
+    if (!res.ok) return true;
     state.searchesLeft = body.searchesLeft;
     saveState(state);
-    showBalance(body.searchesLeft);
+    showPaywallUi(body.searchesLeft);
     return true;
   }
 
@@ -111,6 +123,8 @@
     if (!limit) return;
     window.__askTobyWebLimit = limit;
     window.daCreditGate = function (kind) { return consume(kind === 'obd' ? 'obd' : 'diagnosis'); };
-    ensureSession().then(function (state) { showBalance(state.searchesLeft); }).catch(function () {});
+    ensureSession().then(function (state) { showPaywallUi(state.searchesLeft); }).catch(function () {});
+    var topup = document.getElementById('web-topup');
+    if (topup) topup.addEventListener('click', function () { showPrompt(limit); });
   }).catch(function () {});
 })();
