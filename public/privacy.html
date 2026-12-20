@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Privacy — Ask Toby</title>
 <meta name="description" content="What Ask Toby stores when you look up a UK registration, describe a fault, or check an OBD code." />
-<meta name="theme-color" content="#121418" />
+<meta name="theme-color" content="#080A0D" />
 <meta name="robots" content="index, follow" />
 <link rel="canonical" href="https://asktoby.co.uk/privacy" />
 <meta property="og:title" content="Privacy — Ask Toby" />
@@ -25,11 +25,11 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="header-inner">
-    <a class="brand" href="/">
-      <img src="/favicon.svg" width="44" height="44" alt="" />
+    <a class="brand crest" href="/">
+      <span class="crest-badge"><span><img src="/favicon.svg" width="32" height="32" alt="" /></span></span>
       <span>
-        <span class="brand-name">Ask Toby</span>
-        <span class="brand-tag">A mate who knows cars</span>
+        <span class="crest-name brand-name">Ask <b>Toby</b></span>
+        <span class="crest-sub brand-tag">Your Pocket Mechanic</span>
       </span>
     </a>
   </div>
@@ -37,7 +37,7 @@
 <main id="main" class="wrap page">
   <p class="kicker">Privacy</p>
   <h1>What this site keeps</h1>
-  <p>Ask Toby is a UK car fault guide. There are no accounts and no ad or analytics trackers. This page says what leaves your browser, where it goes, and how long it stays. Last updated 6 December 2026.</p>
+  <p>Ask Toby is a UK car fault guide. The website has no accounts and no ad or analytics trackers. The iOS and Android apps use an anonymous device account so search credits can be restored. This page says what leaves your browser or app, where it goes, and how long it stays. Last updated 20 December 2026.</p>
 
   <h2>Registration lookups</h2>
   <p>If you look up a registration, the number is sent to this site and then to the DVLA Vehicle Enquiry Service, so the page can show the make, year, fuel type, engine size and colour. DVLA does not return the model, power (BHP) or ECU details, so the site does not pretend to have them.</p>
@@ -60,6 +60,12 @@
 
   <h2>On your device</h2>
   <p>The last few fault questions are saved in this browser’s local storage so you can open them again. They stay on the device. Clearing site data for this site removes them. The site does not set tracking cookies.</p>
+  <p>The apps also keep My Garage vehicles, search history, and a restore token on the device so credits can come back after a reinstall. That restore token is stored in the app’s secure storage.</p>
+
+  <h2>Search credits and purchases</h2>
+  <p>The paid app download includes 5 searches. A top-up of 10 searches for £1.99 is an in-app purchase (<code>searches_10</code>). The server keeps an anonymous account id, remaining search balance, a hashed restore token, and the store transaction id so the same purchase is not credited twice. Apple or Google process the payment; this site never sees card details.</p>
+  <p>A search is a diagnosis that returns ranked fault results, or an OBD lookup that returns a known code. A registration lookup on its own, opening a Handy Guide, or an automatic re-run after changing year, fuel, engine or trim does not use a search.</p>
+  <p>When the website free-search limit is turned on, the site issues an anonymous visitor token and counts those same searches. Until that limit is enabled, the website does not count searches.</p>
 
   <h2>Rate limiting</h2>
   <p>The server counts requests per IP address in memory for about a minute, so one client cannot flood the log. Those counts are not written into the search log and are dropped when the process restarts.</p>

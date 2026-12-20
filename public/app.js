@@ -74,7 +74,7 @@ function platePrefill(data) {
   return { make: make, rawMake: rawMake, year: year, fuel: daFuel(fuelRaw), litres: ccToLitres(data && data.engineSize), matched: !!make };
 }
 function loadJson(url) {
-  return fetch(url).then(function (r) {
+  return fetch(askAsset(url)).then(function (r) {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.json();
   });
@@ -193,7 +193,7 @@ function askLoadCatalog(data, trims) {
 const obdCache = Object.create(null);
 function ensureObdShard(prefix) {
   if (!obdCache[prefix]) {
-    obdCache[prefix] = fetch(ASSET.obd + prefix + '.json?v=' + OBD_V).then(function (r) {
+    obdCache[prefix] = fetch(askAsset(ASSET.obd + prefix + '.json?v=' + OBD_V)).then(function (r) {
       if (r.status === 404) return {};
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
@@ -460,12 +460,34 @@ function showVehicle(name, extra) {
   document.getElementById('output').classList.add('hidden');
   updateNewSearch();
 }
+function askNativeHost() {
+  return (typeof window !== 'undefined' && window.ASK_TOBY_API_HOST) ? String(window.ASK_TOBY_API_HOST).replace(/\/$/, '') : '';
+}
+function askAsset(url) {
+  const raw = String(url || '');
+  // Native apps bundle catalog, safety, trims and OBD shards so Codes still work offline.
+  if (typeof window !== 'undefined' && window.ASK_TOBY_BUNDLE && raw.charAt(0) === '/' && raw.indexOf('/data/') !== 0 && raw.indexOf('/api/') !== 0) {
+    return raw;
+  }
+  const host = askNativeHost();
+  if (host && raw.charAt(0) === '/') return host + raw;
+  return raw;
+}
 function askApi(path) {
+  const native = askNativeHost();
+  if (native) return native + path;
   const host = location.hostname;
   // Relative on this site and on a local run. The live hostname stays so a copy of the
   // page on another domain can still reach the deployed lookup. Do not rename that host.
   if (!host || host === 'localhost' || host === '127.0.0.1' || host === 'da-performance-dvla-api.onrender.com' || host === 'asktoby.co.uk' || host === 'www.asktoby.co.uk') return path;
   return 'https://da-performance-dvla-api.onrender.com' + path;
+}
+async function askCreditGate(kind) {
+  const gate = typeof window !== 'undefined' ? window.daCreditGate : null;
+  if (typeof gate === 'function' && gate !== askCreditGate) {
+    return gate(kind);
+  }
+  return true;
 }
 function askEsc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -778,7 +800,7 @@ async function daFetchJSON(path, ms) {
   if (location.protocol === 'file:') throw new Error('offline file');
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms || 8000);
   try {
-    const res = await fetch(DA_DATA_BASE + path, { signal: ctl.signal });
+    const res = await fetch(askAsset(DA_DATA_BASE + path), { signal: ctl.signal });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     return await res.json();
   } finally { clearTimeout(t); }
@@ -1112,6 +1134,18 @@ function daSourceNote(sources) {
   const external = (sources || []).map(function (s) { return String(s || '').trim(); }).filter(function (s) { return s && !internal.test(s); });
   return external.length ? 'Based on published UK reports' : '';
 }
+function daSegs(like) {
+  const on = Math.max(0, Math.min(10, Math.round((Number(like) || 0) / 10)));
+  let html = '<span class="segs" aria-hidden="true">';
+  for (let i = 0; i < 10; i++) html += '<i' + (i < on ? ' class="on"' : '') + '></i>';
+  return html + '</span>';
+}
+function daCheckSteps(fix) {
+  const text = String(fix || '').trim();
+  if (!text) return [];
+  const parts = text.split(/(?<=\.)\s+/).filter(Boolean).slice(0, 3);
+  return parts.length ? parts : [text];
+}
 function daRender(causes, info) {
   const out = document.getElementById('output');
   const intro = document.getElementById('intro');
@@ -1127,9 +1161,13 @@ function daRender(causes, info) {
   const cats = askSort((info.cats || []).map(c => DA_CAT_LABEL[c] || c));
   const L = DA_SAFETY ? DA_SAFETY.labels : {};
   const safetyCount = causes.filter(c => c && (c.safety || askSafety(c))).length;
-  let html = '';
-  if (info.urgent) html += '<div class="safety urgent"><strong>Safety warning.</strong> ' + daShow(info.urgent) + '</div>';
-  html += '<div class="summary"><p class="kicker">What I’d look at first</p><h2>Most likely causes</h2>'
+  let html = '<p class="briefing">Fault results<small>TOBY’S BRIEFING</small></p>';
+  if (info.urgent) {
+    html += '<div class="safety urgent"><strong>Urgent Safety</strong> <span class="urgent-verdict">Check before driving</span> '
+      + daShow(info.urgent)
+      + ' <strong>Toby’s tip:</strong> If it doesn’t feel safe, stop and get the car recovered.</div>';
+  }
+  html += '<div class="summary"><p class="kicker">Toby’s Top Check</p><h2>Most likely causes</h2>'
     + (info.note ? '<p>' + daShow(info.note) + '</p>' : '')
     + (cats.length ? '<p class="fine">Matched ' + daShow(cats.join(', ')) + '</p>' : '')
     + (safetyCount && !info.urgent ? '<p class="safety"><strong>See a professional.</strong> Something in this list is safety-critical. Those cards are a garage job, not a driveway job.</p>' : '')
@@ -1145,13 +1183,15 @@ function daRender(causes, info) {
     const notDiy = /^not diy/i.test(String(c.diy || '')) || !!kind && /^not diy/i.test(String(c.diy || ''));
     const diyText = /^not diy/i.test(String(c.diy || '')) ? c.diy : (kind && !c.diy ? 'Not a DIY job' : (c.diy || '—'));
     const hideDiyPrice = /^not diy/i.test(String(diyText));
+    const steps = i === 0 ? daCheckSteps(c.fix) : [];
     html += '<article class="fault' + (kind ? ' is-safety' : '') + (i === 0 ? ' is-top' : '') + '">'
       + '<div class="fault-top"><span class="rank">' + (i + 1) + '</span>'
-      + '<div class="fault-title"><h3>' + daShow(c.title) + '</h3><p class="fine">' + daShow(meta) + '</p></div>'
+      + '<div class="fault-title"><h3>' + daShow(c.title) + '</h3><p class="fine">' + daShow(meta) + '</p>' + daSegs(like) + '</div>'
       + '<div class="gauge" data-pct="' + like + '" role="img" aria-label="Common: ' + like + '%"><span class="gauge-face"><span class="gauge-num">' + like + '%</span><span class="fine">Common</span></span></div></div>'
       + (c.warning ? '<p class="safety"><strong>' + daShow(L[c.safety] || 'See a professional.') + '</strong> ' + daShow(c.warning) + '</p>' : (kind ? askSafetyHtml(kind) : ''))
       + (c.applies ? '<p class="applies">' + daShow(c.applies) + '</p>' : '')
       + '<p class="fix">' + daShow(c.fix) + '</p>'
+      + (steps.length ? '<div class="chk"><p class="h">Proven Check</p>' + steps.map(function (step, n) { return '<p class="fine">' + (n + 1) + '. ' + daShow(step) + '</p>'; }).join('') + (c.fix ? '<p class="fine"><strong>Mechanic’s tip:</strong> ' + daShow(c.fix) + '</p>' : '') + '</div>' : '')
       + '<div class="costs"><div><span>Garage</span><strong>' + daShow(c.cost || '—') + '</strong></div>'
       + '<div><span>DIY</span><strong>' + (hideDiyPrice ? daShow(diyText) : daShow(diyText)) + '</strong></div></div>'
       + '<p class="fine"><span class="diff-meter" aria-hidden="true">' + [1, 2, 3, 4, 5].map(function (n) { return '<i' + (n <= diff ? ' class="on"' : '') + '></i>'; }).join('') + '</span> Difficulty: ' + daShow(DA_DIFF[diff] || '') + (c.difficulty ? '' : ' (estimated)') + '</p>'
@@ -1268,6 +1308,13 @@ async function diagnose(opts) {
   }
   diagnoseBusy = true;
   problemBox.removeAttribute('aria-invalid');
+  if (!refresh) {
+    const allowed = await askCreditGate('diagnosis');
+    if (!allowed) {
+      diagnoseBusy = false;
+      return;
+    }
+  }
   askStatus('wait', 'Checking the fault list…', 'result-status');
   await Promise.all([
     ensureCatalog().catch(function () {}),
@@ -1335,6 +1382,11 @@ async function lookupOBD() {
   }
   obdBusy = true;
   input.removeAttribute('aria-invalid');
+  const obdAllowed = await askCreditGate('obd');
+  if (!obdAllowed) {
+    obdBusy = false;
+    return;
+  }
   const obdBtn = document.getElementById('obd-submit');
   const obdLabel = obdBtn ? obdBtn.textContent : '';
   if (obdBtn) { obdBtn.disabled = true; obdBtn.textContent = 'Looking it up…'; }

@@ -47,3 +47,27 @@ Open http://localhost:3000 . A dummy key is enough to view the site and use make
 `public/index.html` is the page shell. The lookup behaviour is in `public/app.js`. Make and model lists (`catalog.json`), UK trim names where a published line-up gives them (`trims.json`), the older embedded fault notes (`legacy-faults.json`), safety rules (`safety.json`) and OBD codes (`public/obd/<first three characters>.json`, so P0420 is `P04.json`) load when they are needed. Lists are sorted when they are drawn. That keeps the first page small. `public/data/` is still the fault database and is maintained separately.
 
 `GET /api/site-hash` hashes those shell files, in the order given by `files`, as `path + newline + bytes + newline`. `sha256` is that digest and `bytes` is the sum of the file sizes. It does not read `public/data/`.
+
+## Search credits and the native apps
+
+The iOS and Android apps live in `mobile/` (Capacitor). They use the Pocket Mechanic UI and talk to this server for vehicle lookup, fault data, and search credits.
+
+- Paid app download: £3.99, includes 5 searches
+- In-app top-up `searches_10`: 10 searches for £1.99
+- Website free-search limit: `WEB_FREE_SEARCH_LIMIT`, **off unless set**
+
+A search is a diagnosis that returns ranked fault results, or an OBD lookup that returns a known code. A registration lookup on its own does not use a search. See `docs/search-credits.md`.
+
+Store launch steps for Daniel are in `docs/app-store-launch.md`. Cloud builds (no local Mac required) are in `.github/workflows/mobile-build.yml`.
+
+Credit routes:
+
+| Route | Purpose |
+|---|---|
+| `GET /api/credits/config` | Public flags and product ids |
+| `POST /api/credits/session` | Create or restore an anonymous account |
+| `GET /api/credits/balance` | Remaining searches (`Authorization: Bearer`) |
+| `POST /api/credits/consume` | Atomic decrement, idempotent by `searchId` |
+| `POST /api/iap/apple` | Validate an Apple `searches_10` purchase |
+| `POST /api/iap/google` | Validate a Google Play `searches_10` purchase |
+| `POST /api/iap/restore` | Restore account and unused top-ups |

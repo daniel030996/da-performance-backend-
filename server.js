@@ -17,6 +17,7 @@ const cors = require("cors");
 const helmet = require("helmet");
 const compression = require("compression");
 const seo = require("./seo");
+const credits = require("./credits");
 
 const app = express();
 app.disable("x-powered-by");
@@ -133,6 +134,13 @@ const allowedOrigins = (process.env.ALLOWED_ORIGINS || "")
   .split(",")
   .map((s) => s.trim())
   .filter(Boolean);
+// Capacitor iOS/Android WebViews send these origins. Native HTTP clients send none.
+const NATIVE_ORIGINS = [
+  "capacitor://localhost",
+  "ionic://localhost",
+  "https://localhost",
+  "http://localhost",
+];
 
 app.use(compression({ threshold: 1024 }));
 
@@ -140,7 +148,9 @@ app.use(
   cors((req, callback) => {
     const origin = req.header("Origin");
     if (!origin) return callback(null, { origin: false, credentials: false });
-    if (allowedOrigins.includes(origin)) return callback(null, { origin: true, credentials: false });
+    if (allowedOrigins.includes(origin) || NATIVE_ORIGINS.includes(origin)) {
+      return callback(null, { origin: true, credentials: false });
+    }
     return callback(null, { origin: false, credentials: false });
   })
 );
@@ -287,12 +297,15 @@ app.use(
         rel.endsWith(".html") ||
         rel.endsWith("/log.js") ||
         rel.endsWith("/app.js") ||
+        rel.endsWith("/pocket-web.js") ||
         rel.endsWith("/robots.txt") ||
         rel.endsWith("/sitemap.xml")
       ) {
         res.setHeader("Cache-Control", "no-cache");
       } else if (/\/obd\/[^/]+\.json$/.test(rel) || /\/(catalog|legacy-faults|safety|trims)\.json$/.test(rel)) {
         res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+      } else if (rel.endsWith("/web-limit.js")) {
+        res.setHeader("Cache-Control", "no-cache");
       } else if (/\.(css|woff2|svg|png|webmanifest)$/.test(rel)) {
         res.setHeader("Cache-Control", "public, max-age=604800");
       }
@@ -950,6 +963,14 @@ app.get("/api/fault-log", async (req, res) => {
 
 app.get("/privacy", (_req, res) => {
   sendPage(res, fs.readFileSync(path.join(__dirname, "public", "privacy.html"), "utf8"));
+});
+
+credits.mountCredits(app, {
+  express,
+  redisConfigured: !!REDIS_URL,
+  getRedis() {
+    return redis && redisReady ? redis : null;
+  },
 });
 
 // Unknown /api and /data paths stay JSON. Everything else gets the branded page.

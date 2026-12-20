@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Ask Toby — Pocket Mechanic</title>
+<meta name="theme-color" content="#080A0D" />
+<link rel="stylesheet" href="/pocket.css" />
+</head>
+<body>
+<div class="app">
+  <section id="screen-home" class="panel on">
+    <div class="top">
+      <div class="crest">
+        <div class="bd"><div class="in"><img src="/logo.svg" alt="" /></div></div>
+        <div>
+          <div class="n">Ask <b>Toby</b></div>
+          <div class="sub">Your Pocket Mechanic</div>
+        </div>
+      </div>
+      <div class="credits"><span class="dot" id="credit-count">5</span><span id="credit-label">searches left</span></div>
+    </div>
+
+    <div class="gl hero">
+      <div class="carbon"></div>
+      <svg class="dial" viewBox="0 0 250 250" aria-hidden="true">
+        <path d="M38.4 197.6 A113 113 0 1 1 211.6 197.6" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="1"/>
+        <path d="M45.3 191.8 A104 104 0 1 1 204.7 191.8" fill="none" stroke="#262d38" stroke-width="9" stroke-linecap="round"/>
+        <path d="M226.7 103.4 A104 104 0 0 1 204.7 191.8" fill="none" stroke="#FF3B30" stroke-width="9" stroke-linecap="round" opacity=".8"/>
+        <path d="M45.3 191.8 A104 104 0 0 1 178.9 36.0" fill="none" stroke="#FF9F0A" stroke-width="9" stroke-linecap="round"/>
+        <line x1="118.8" y1="135.3" x2="167.7" y2="54.4" stroke="#FF4A40" stroke-width="2.6"/>
+        <circle cx="125" cy="125" r="8" fill="#0d1015" stroke="#c9d1dc" stroke-width="1.8"/>
+      </svg>
+      <div class="eyebrow"><i></i>Diagnostic mode ready</div>
+      <h1>What’s playing<br><span>up today?</span></h1>
+      <p class="lede">Pop in your reg for plain-English checks &amp; likely fixes.</p>
+      <form id="plate-form">
+        <div class="prow">
+          <label class="plate big">
+            <span class="pstrip">
+              <svg class="union" viewBox="0 0 30 18" aria-hidden="true"><rect width="30" height="18" fill="#012169"/><path d="M0 0 30 18M30 0 0 18" stroke="#fff" stroke-width="3.6"/><path d="M0 0 30 18M30 0 0 18" stroke="#C8102E" stroke-width="1.6"/><path d="M15 0v18M0 9h30" stroke="#fff" stroke-width="6"/><path d="M15 0v18M0 9h30" stroke="#C8102E" stroke-width="3.6"/></svg>
+              <span>UK</span>
+            </span>
+            <span class="preg"><input id="reg" name="registration" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="8" placeholder="BD19 KZX" /></span>
+          </label>
+        </div>
+        <button type="submit" class="cta" id="plate-submit">Start Diagnosis →</button>
+      </form>
+      <div class="trust">Real Mechanical Knowledge <i></i> Model-Specific Fault Data</div>
+      <label class="sr" for="problem-home">What’s it doing?</label>
+      <textarea id="problem-home" class="field" rows="2" placeholder="Knocking over bumps, a warning light, overheating…" style="margin-top:10px"></textarea>
+      <button type="button" class="cta" id="ask-home">Ask Toby</button>
+    </div>
+
+    <div class="sect">Quick symptoms <small>Tap to diagnose</small></div>
+    <div class="chips">
+      <button type="button" class="gl chipS" data-symptom="engine light on">Engine Light</button>
+      <button type="button" class="gl chipS hot" data-symptom="overheating temperature gauge in the red">Overheating</button>
+      <button type="button" class="gl chipS" data-symptom="brakes feel spongy">Brakes</button>
+      <button type="button" class="gl chipS" data-symptom="engine misfire">Misfire</button>
+    </div>
+
+    <div class="sect">Handy Guides <small>From your pocket mechanic</small></div>
+    <div class="gcards">
+      <button type="button" class="gl gcd" data-guide="lights"><div class="a">Warning Lights</div><div class="b">Decode dash symbols</div></button>
+      <button type="button" class="gl gcd" data-guide="safe"><div class="a">Safe to Drive?</div><div class="b">Instant safety check</div></button>
+      <button type="button" class="gl gcd" data-guide="garage"><div class="a">Before the Garage</div><div class="b">Know what to ask</div></button>
+    </div>
+
+    <button type="button" class="gl manual" id="manual-toggle">
+      <span class="ib">⌕</span>
+      <span class="tx"><span class="a">Manual Search · no plate?</span><span class="b" id="manual-summary">Make, model, year, engine, trim</span></span>
+      <span class="ns" id="new-search">New search</span>
+    </button>
+
+    <div id="mode-manual" class="hidden">
+      <div class="picks">
+        <label class="pick"><span>Year</span><select id="year"><option value="">Select</option></select></label>
+        <label class="pick"><span>Make</span><select id="make"><option value="">Select</option></select></label>
+        <label class="pick"><span>Model</span><select id="model"><option value="">Select</option></select></label>
+        <label class="pick"><span>Fuel</span><select id="fuel"><option value="">Select</option></select></label>
+        <label class="pick"><span>Engine</span><select id="engine"><option value="">Select</option></select></label>
+        <label class="pick hidden" id="trim-pick"><span>Trim</span><select id="trim"><option value="">Select</option></select></label>
+      </div>
+      <button type="button" class="cta" id="manual-submit">Use this car</button>
+    </div>
+
+    <div id="mode-plate" class="hidden"></div>
+    <div id="mode-obd" class="hidden">
+      <form id="obd-form">
+        <input id="obd-code" class="field" maxlength="7" placeholder="P0420" />
+        <button type="submit" class="cta" id="obd-submit">Explain the code</button>
+      </form>
+      <div id="obd-result" class="hidden"></div>
+    </div>
+
+    <div id="lookup-status" class="status" hidden></div>
+
+    <div class="sect">My Garage <small id="garage-count">See all · 0 saved</small></div>
+    <div class="gstrip" id="garage-strip"></div>
+
+    <button type="button" class="topup" id="home-topup">
+      <span class="tib">+</span>
+      <span class="tx"><span class="a">+10 searches top-up</span><span class="b">Running low? Keep diagnosing</span></span>
+      <span class="pr">£1.99</span>
+    </button>
+  </section>
+
+  <section id="screen-results" class="panel">
+    <div class="rhead">
+      <button type="button" class="bk" id="results-back">‹</button>
+      <div class="tt">Fault results<small>TOBY’S BRIEFING</small></div>
+      <div class="credits"><span class="dot" id="credit-count-2">5</span>searches left</div>
+    </div>
+    <div class="gl veh" id="vehicle-section">
+      <div class="plate" id="results-plate"><div class="pstrip"><span>UK</span></div><div class="preg" id="results-reg">—</div></div>
+      <div>
+        <div class="a" id="vehicle-name"></div>
+        <div class="b"><span id="vehicle-extra"></span> <span class="pv">Proven Model Faults</span></div>
+      </div>
+    </div>
+    <div class="sym">What’s it doing? <span class="q" id="results-symptom"></span></div>
+    <label class="sr" for="problem">What’s it doing?</label>
+    <textarea id="problem" rows="2" class="field" placeholder="Describe the symptom"></textarea>
+    <button type="button" class="hidden" id="diagnose-btn">Ask Toby</button>
+    <div id="result-status" class="status" hidden></div>
+    <div id="output" class="hidden"></div>
+    <div id="intro" class="hidden"></div>
+    <p class="disclaimer">Guidance only, not a professional diagnosis. If the car doesn’t feel safe, stop and call a garage.</p>
+  </section>
+
+  <section id="screen-garage" class="panel">
+    <div class="sect">My Garage <small>Saved on this device</small></div>
+    <div id="garage-full"></div>
+    <div class="sect">Search history</div>
+    <div id="garage-history"></div>
+    <button type="button" class="cta" id="history-btn">Show saved searches</button>
+  </section>
+
+  <section id="screen-codes" class="panel">
+    <div class="sect">OBD codes <small>Works offline</small></div>
+    <p class="lede" style="margin-top:8px;color:#aab3bf">Type the letter and four characters from a scanner, like P0420.</p>
+    <form id="codes-form">
+      <input id="codes-input" class="field" maxlength="7" placeholder="P0420" style="margin-top:10px" />
+      <button type="submit" class="cta">Explain the code</button>
+    </form>
+    <div id="codes-out" style="margin-top:12px"></div>
+  </section>
+
+  <section id="screen-topup" class="panel">
+    <div class="sect">Top Up <small>Keep diagnosing</small></div>
+    <div class="gl" style="margin-top:10px;padding:16px;border-radius:18px">
+      <p>The paid app includes <b>5 searches</b>. A top-up adds <b>10 searches for £1.99</b>.</p>
+      <button type="button" class="cta" id="buy-topup">Buy 10 searches · £1.99</button>
+      <button type="button" class="manual" id="restore-purchases" style="width:100%;margin-top:10px">Restore Purchases</button>
+      <p class="disclaimer" id="iap-status"></p>
+    </div>
+  </section>
+
+  <section id="screen-guide" class="panel">
+    <button type="button" class="bk" id="guide-back">‹ Back</button>
+    <div class="gl guide-body" id="guide-body"></div>
+  </section>
+</div>
+
+<nav class="tabs" aria-label="App">
+  <button type="button" class="tb on" data-tab="home">Diagnose</button>
+  <button type="button" class="tb" data-tab="garage">Garage</button>
+  <button type="button" class="tb" data-tab="codes">Codes</button>
+  <button type="button" class="tb" data-tab="topup">Top Up</button>
+</nav>
+
+<div data-da-firstrun class="firstrun hidden" hidden>
+  <div class="firstrun-card">
+    <p class="kicker">Before you start</p>
+    <ul>
+      <li>Ask Toby gives guidance only. It is not professional advice and can’t inspect your car.</li>
+      <li>If a fault involves the brakes, steering, airbags, suspension, tyres, a fuel leak or high-voltage parts, don’t drive until a qualified mechanic has checked it.</li>
+      <li>Repair and DIY costs are estimates and vary by garage and location.</li>
+      <li>Only attempt DIY work if you’re competent and it’s safe to do so.</li>
+    </ul>
+    <button type="button" class="btn" id="ack-disclaimer">I understand</button>
+  </div>
+</div>
+
+<!-- Hidden tabs app.js still looks for -->
+<div class="modes hidden" role="tablist">
+  <button type="button" id="tab-plate"></button>
+  <button type="button" id="tab-manual"></button>
+  <button type="button" id="tab-obd"></button>
+</div>
+
+<script src="/config.js"></script>
+<script src="/app.js"></script>
+<script src="/log.js"></script>
+<script src="/pocket.js"></script>
+</body>
+</html>

@@ -121,7 +121,7 @@ function pageShell({ title, description, canonical, robots, cssHref, main }) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}" />
-<meta name="theme-color" content="#121418" />
+<meta name="theme-color" content="#080A0D" />
 <meta name="robots" content="${esc(robots)}" />
 <link rel="canonical" href="${esc(canonical)}" />
 <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -133,11 +133,11 @@ function pageShell({ title, description, canonical, robots, cssHref, main }) {
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="header-inner">
-    <a class="brand" href="/">
-      <img src="/favicon.svg" width="44" height="44" alt="" />
+    <a class="brand crest" href="/">
+      <span class="crest-badge"><span><img src="/favicon.svg" width="32" height="32" alt="" /></span></span>
       <span>
-        <span class="brand-name">Ask Toby</span>
-        <span class="brand-tag">A mate who knows cars</span>
+        <span class="crest-name brand-name">Ask <b>Toby</b></span>
+        <span class="crest-sub brand-tag">Your Pocket Mechanic</span>
       </span>
     </a>
   </div>

@@ -1,0 +1,21 @@
+{
+  "name": "ask-toby-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ask Toby Pocket Mechanic Edition — Capacitor iOS and Android apps",
+  "scripts": {
+    "prepare-www": "node scripts/prepare-www.js",
+    "sync": "npm run prepare-www && npx cap sync",
+    "android": "npm run sync && npx cap open android",
+    "ios": "npm run sync && npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3",
+    "@capacitor/ios": "^7.4.3",
+    "@capacitor/preferences": "^7.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3"
+  }
+}

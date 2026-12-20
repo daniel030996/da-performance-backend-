@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Ask Toby — what’s wrong with the car?</title>
 <meta name="description" content="Ask Toby is a friendly UK car fault guide. Look up a registration, pick a make and model, or check an OBD code for likely faults and garage or DIY cost ranges." />
-<meta name="theme-color" content="#121418" />
+<meta name="theme-color" content="#080A0D" />
 <meta name="robots" content="index, follow" />
 <link rel="canonical" href="https://asktoby.co.uk/" />
 <meta property="og:title" content="Ask Toby — what’s wrong with the car?" />
@@ -62,13 +62,17 @@
 <a class="skip" href="#main">Skip to the lookup</a>
 <header class="site-header">
   <div class="header-inner">
-    <a class="brand" href="/">
-      <img src="/favicon.svg" width="44" height="44" alt="" />
+    <a class="brand crest" href="/">
+      <span class="crest-badge"><span><img src="/favicon.svg" width="32" height="32" alt="" /></span></span>
       <span>
-        <span class="brand-name">Ask Toby</span>
-        <span class="brand-tag">A mate who knows cars</span>
+        <span class="crest-name brand-name">Ask <b>Toby</b></span>
+        <span class="crest-sub brand-tag">Your Pocket Mechanic</span>
       </span>
     </a>
+    <div class="credits-pill" id="web-credits" hidden>
+      <span class="dot" id="web-credit-count">3</span>
+      <span id="web-credit-label">searches left</span>
+    </div>
   </div>
 </header>
 <div class="disclaimer">
@@ -81,10 +85,19 @@
     <p class="status status-error">Ask Toby needs JavaScript to look up a car. The notes on this page are still only guidance, not a diagnosis.</p>
   </noscript>
   <div class="layout">
-    <section class="panel finder" aria-label="Look up a car">
-      <p class="kicker">Start here</p>
-      <h1>What’s the car doing?</h1>
-      <p class="lede">Pop the registration in. I’ll fill in the make, year, fuel and engine size, then you pick the model. No plate? Choose the make yourself, or read an OBD code.</p>
+    <section class="panel finder hero" aria-label="Look up a car">
+      <div class="carbon" aria-hidden="true"></div>
+      <svg class="dial" viewBox="0 0 250 250" aria-hidden="true">
+        <path d="M38.4 197.6 A113 113 0 1 1 211.6 197.6" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="1"/>
+        <path d="M45.3 191.8 A104 104 0 1 1 204.7 191.8" fill="none" stroke="#262d38" stroke-width="9" stroke-linecap="round"/>
+        <path d="M226.7 103.4 A104 104 0 0 1 204.7 191.8" fill="none" stroke="#FF3B30" stroke-width="9" stroke-linecap="round" opacity=".8"/>
+        <path d="M45.3 191.8 A104 104 0 0 1 178.9 36.0" fill="none" stroke="#FF9F0A" stroke-width="9" stroke-linecap="round"/>
+        <line x1="118.8" y1="135.3" x2="167.7" y2="54.4" stroke="#FF4A40" stroke-width="2.6"/>
+        <circle cx="125" cy="125" r="8" fill="#0d1015" stroke="#c9d1dc" stroke-width="1.8"/>
+      </svg>
+      <p class="eyebrow"><i></i>Diagnostic mode ready</p>
+      <h1>What’s playing <span>up today?</span></h1>
+      <p class="lede">Pop in your reg for plain-English checks &amp; likely fixes.</p>
       <div class="modes" role="tablist" aria-label="How to identify the car">
         <button type="button" role="tab" id="tab-plate" class="mode-tab is-on" aria-selected="true" aria-controls="mode-plate" tabindex="0">Registration</button>
         <button type="button" role="tab" id="tab-manual" class="mode-tab" aria-selected="false" aria-controls="mode-manual" tabindex="-1">Make &amp; model</button>
@@ -94,9 +107,17 @@
       <div id="mode-plate" role="tabpanel" aria-labelledby="tab-plate">
         <form id="plate-form">
           <label class="stack" for="reg">UK registration</label>
-          <input id="reg" name="registration" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="8" placeholder="AB12 CDE" aria-describedby="reg-hint lookup-status" />
+          <div class="plate-row">
+            <div class="uk-plate">
+              <span class="pstrip">
+                <svg class="union" viewBox="0 0 30 18" aria-hidden="true"><rect width="30" height="18" fill="#012169"/><path d="M0 0 30 18M30 0 0 18" stroke="#fff" stroke-width="3.6"/><path d="M0 0 30 18M30 0 0 18" stroke="#C8102E" stroke-width="1.6"/><path d="M15 0v18M0 9h30" stroke="#fff" stroke-width="6"/><path d="M15 0v18M0 9h30" stroke="#C8102E" stroke-width="3.6"/></svg>
+                UK
+              </span>
+              <input id="reg" name="registration" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="8" placeholder="AB12 CDE" aria-describedby="reg-hint lookup-status" />
+            </div>
+          </div>
           <p id="reg-hint" class="hint">UK plate, like AB12 CDE. I’ll ask the DVLA, then you only need to pick the model. Press Enter to look it up.</p>
-          <button type="submit" class="btn" id="plate-submit">Look up the car</button>
+          <button type="submit" class="btn" id="plate-submit">Start Diagnosis →</button>
         </form>
       </div>
 
@@ -123,16 +144,47 @@
         <div id="obd-result" class="hidden"></div>
       </div>
 
+      <p class="trust">Real Mechanical Knowledge <i></i> Model-Specific Fault Data</p>
       <div id="lookup-status" class="status" role="status" hidden></div>
       <button type="button" class="btn btn-reset hidden" id="new-search" hidden>New search</button>
     </section>
 
     <section class="results-col" aria-label="Faults">
+      <div class="sect">Quick symptoms <small>Tap to diagnose</small></div>
+      <div class="chips">
+        <button type="button" class="chipS" data-symptom="engine light on">Engine Light</button>
+        <button type="button" class="chipS hot" data-symptom="overheating temperature gauge in the red">Overheating</button>
+        <button type="button" class="chipS" data-symptom="brakes feel spongy">Brakes</button>
+        <button type="button" class="chipS" data-symptom="engine misfire">Misfire</button>
+      </div>
+
+      <div class="sect">Handy Guides <small>From your pocket mechanic</small></div>
+      <div class="gcards">
+        <button type="button" class="gcd" data-guide="lights"><span class="a">Warning Lights</span><span class="b">Decode dash symbols</span></button>
+        <button type="button" class="gcd" data-guide="safe"><span class="a">Safe to Drive?</span><span class="b">Instant safety check</span></button>
+        <button type="button" class="gcd" data-guide="garage"><span class="a">Before the Garage</span><span class="b">Know what to ask</span></button>
+      </div>
+      <div id="guide-panel" class="gl guide-panel hidden" hidden></div>
+
+      <button type="button" class="manual-toggle" id="manual-toggle">
+        <span class="tx"><span class="a">Manual Search · no plate?</span><span class="b" id="manual-summary">Make, model, year, engine, trim</span></span>
+      </button>
+
+      <div class="sect">My Garage <small id="garage-count">See all · 0 saved</small></div>
+      <div class="gstrip" id="garage-strip"></div>
+
+      <button type="button" class="topup-cue" id="web-topup" hidden>
+        <span class="tx"><span class="a">+10 searches top-up</span><span class="b">Running low? Keep diagnosing in the app</span></span>
+        <span>£1.99</span>
+      </button>
+
       <div id="vehicle-section" class="hidden">
+        <p class="briefing">Fault results<small>TOBY’S BRIEFING</small></p>
         <div class="vehicle">
           <p class="kicker">The car</p>
           <h2 id="vehicle-name"></h2>
           <div id="vehicle-extra" class="extra"></div>
+          <span class="proven">Proven Model Faults</span>
         </div>
         <label class="stack" for="problem">What’s it doing?</label>
         <textarea id="problem" rows="3" placeholder="Knocking over bumps, a warning light, won’t start when hot…" aria-describedby="result-status"></textarea>
@@ -177,5 +229,7 @@
 </div>
 <script src="/app.js" defer></script>
 <script src="/log.js" defer></script>
+<script src="/pocket-web.js" defer></script>
+<script src="/web-limit.js" defer></script>
 </body>
 </html>
