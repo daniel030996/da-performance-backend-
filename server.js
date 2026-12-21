@@ -18,6 +18,7 @@ const helmet = require("helmet");
 const compression = require("compression");
 const seo = require("./seo");
 const credits = require("./credits");
+const owner = require("./owner");
 
 const app = express();
 app.disable("x-powered-by");
@@ -298,6 +299,7 @@ app.use(
         rel.endsWith("/log.js") ||
         rel.endsWith("/app.js") ||
         rel.endsWith("/pocket-web.js") ||
+        rel.endsWith("/owner.js") ||
         rel.endsWith("/robots.txt") ||
         rel.endsWith("/sitemap.xml")
       ) {
@@ -965,9 +967,20 @@ app.get("/privacy", (_req, res) => {
   sendPage(res, fs.readFileSync(path.join(__dirname, "public", "privacy.html"), "utf8"));
 });
 
+const ownerAuth = owner.mountOwner(app, {
+  express,
+  clientIp,
+  rateLimited,
+  redisConfigured: !!REDIS_URL,
+  getRedis() {
+    return redis && redisReady ? redis : null;
+  },
+});
+
 credits.mountCredits(app, {
   express,
   redisConfigured: !!REDIS_URL,
+  isOwner: ownerAuth.isOwner,
   getRedis() {
     return redis && redisReady ? redis : null;
   },

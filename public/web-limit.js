@@ -93,6 +93,7 @@
   }
 
   async function consume(kind) {
+    if (window.daIsOwner) return true;
     var state = await ensureSession();
     var searchId = kind + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
     var res = await fetch(api('/api/credits/consume'), {
@@ -116,9 +117,17 @@
     return true;
   }
 
-  fetch(api('/api/credits/config'), { cache: 'no-store' }).then(function (r) {
-    return r.ok ? r.json() : null;
-  }).then(function (cfg) {
+  Promise.all([
+    fetch(api('/api/credits/config'), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }),
+    fetch(api('/api/owner/me'), { cache: 'no-store', credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+  ]).then(function (pair) {
+    var cfg = pair[0];
+    var owner = pair[1];
+    if (owner && owner.owner) {
+      window.daIsOwner = true;
+      window.daCreditGate = function () { return Promise.resolve(true); };
+      return;
+    }
     var limit = cfg && cfg.webFreeSearchLimit;
     if (!limit) return;
     window.__askTobyWebLimit = limit;

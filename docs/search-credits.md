@@ -67,3 +67,31 @@ Never commit real values.
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | Play Console service-account JSON |
 
 Without the Apple or Google secrets, purchase endpoints return 503 and do not grant credits.
+
+## Owner sign-in
+
+The site owner can sign in and then search without using credits or the website free-search limit. Regular visitors and app users stay on the normal credit rules.
+
+Owner login is **disabled unless all three** of these Render environment variables are set:
+
+| Name | Format |
+|---|---|
+| `OWNER_EMAIL` | The owner email address, for example `daniel@example.com` |
+| `OWNER_PASSWORD_HASH` | `scrypt$16384$8$1$<salt>$<hash>` using base64url salt and hash |
+| `OWNER_SESSION_SECRET` | Random string, at least 32 characters |
+
+Generate the password hash and session secret (replace the password; never commit the output):
+
+```bash
+node -e "const c=require('crypto');const pw=process.argv[1];if(!pw){console.error('password required');process.exit(1)}const salt=c.randomBytes(16);c.scrypt(pw,salt,64,{N:16384,r:8,p:1},(e,h)=>{if(e)throw e;console.log('OWNER_PASSWORD_HASH=scrypt$16384$8$1$'+salt.toString('base64url')+'$'+h.toString('base64url'));console.log('OWNER_SESSION_SECRET='+c.randomBytes(32).toString('base64url'))})" 'choose-a-long-password'
+```
+
+The website stores the session in an HttpOnly `da_owner` cookie (`SameSite=Lax`, `Secure` on HTTPS). The apps store the bearer token from `POST /api/owner/login`. `POST /api/owner/logout` revokes the session. Failed logins are rate limited.
+
+Owner routes:
+
+| Route | Purpose |
+|---|---|
+| `POST /api/owner/login` | `{email, password}` → session cookie and bearer token |
+| `POST /api/owner/logout` | Revoke the current owner session |
+| `GET /api/owner/me` | Whether this request is the signed-in owner |

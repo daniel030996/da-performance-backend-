@@ -154,6 +154,18 @@
       <button type="button" class="cta" id="buy-topup">Buy 10 searches · £1.99</button>
       <button type="button" class="manual" id="restore-purchases" style="width:100%;margin-top:10px">Restore Purchases</button>
       <p class="disclaimer" id="iap-status"></p>
+      <p class="disclaimer" style="margin-top:14px">
+        <button type="button" class="owner-link" id="owner-signin">Owner sign in</button>
+        <button type="button" class="owner-link" id="owner-signout" hidden>Sign out</button>
+      </p>
+      <form id="owner-form" hidden>
+        <label class="sr" for="owner-email">Email</label>
+        <input id="owner-email" class="field" type="email" autocomplete="username" placeholder="Owner email" />
+        <label class="sr" for="owner-password">Password</label>
+        <input id="owner-password" class="field" type="password" autocomplete="current-password" placeholder="Password" style="margin-top:8px" />
+        <button type="submit" class="cta" style="margin-top:10px">Sign in</button>
+        <p class="disclaimer" id="owner-status"></p>
+      </form>
     </div>
   </section>
 

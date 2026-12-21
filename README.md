@@ -32,6 +32,7 @@ The live site is the Render web service `da-performance-dvla-api` (https://da-pe
 - `LOG_READ_TOKEN` — bearer token for `GET /api/log`, `GET /api/fault-log` and `GET /api/not-found`
 - `ALLOWED_ORIGINS` — comma-separated browser origins allowed to call the API (for example `https://da-performance-dvla-api.onrender.com`). Requests with no Origin, such as curl, are still allowed.
 - `PORT` — set by the host
+- `OWNER_EMAIL`, `OWNER_PASSWORD_HASH`, `OWNER_SESSION_SECRET` — owner sign-in. Leave all three unset to keep owner login disabled. See `docs/search-credits.md`.
 
 Redis keys stay `da:search-log` and `da:fault-log`. Unknown paths are kept separately in `da:not-found-log` (or memory when Redis is unset).
 
@@ -71,3 +72,6 @@ Credit routes:
 | `POST /api/iap/apple` | Validate an Apple `searches_10` purchase |
 | `POST /api/iap/google` | Validate a Google Play `searches_10` purchase |
 | `POST /api/iap/restore` | Restore account and unused top-ups |
+| `POST /api/owner/login` | Owner email and password. Sets an HttpOnly cookie and returns a bearer token |
+| `POST /api/owner/logout` | Ends the owner session |
+| `GET /api/owner/me` | `{ owner, loginEnabled, unlimited }` |

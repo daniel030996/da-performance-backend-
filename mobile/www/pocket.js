@@ -17,12 +17,25 @@
   function setState(next) { save(STORE, next); }
 
   function setCredits(n) {
+    var s = state();
+    if (s.owner) {
+      ['credit-count', 'credit-count-2'].forEach(function (id) {
+        var el = $(id);
+        if (el) el.textContent = '∞';
+      });
+      ['credit-label'].forEach(function (id) {
+        var el = $(id);
+        if (el) el.textContent = 'Owner · Unlimited';
+      });
+      return;
+    }
     var left = Math.max(0, Number(n) || 0);
     ['credit-count', 'credit-count-2'].forEach(function (id) {
       var el = $(id);
       if (el) el.textContent = String(left);
     });
-    var s = state();
+    var label = $('credit-label');
+    if (label) label.textContent = 'searches left';
     s.searchesLeft = left;
     setState(s);
   }
@@ -50,6 +63,40 @@
     return { res: res, body: body };
   }
 
+  function ownerHeaders() {
+    var s = state();
+    var headers = { 'Content-Type': 'application/json' };
+    if (s.ownerToken) headers.Authorization = 'Bearer ' + s.ownerToken;
+    return headers;
+  }
+
+  async function refreshOwner() {
+    var s = state();
+    if (!s.ownerToken) {
+      s.owner = false;
+      setState(s);
+      return false;
+    }
+    var out = await api('/api/owner/me', { headers: ownerHeaders() });
+    s.owner = !!(out.body && out.body.owner);
+    if (!s.owner) s.ownerToken = '';
+    setState(s);
+    if (s.owner) setCredits(null);
+    drawOwnerUi();
+    return s.owner;
+  }
+
+  function drawOwnerUi() {
+    var s = state();
+    var signIn = $('owner-signin');
+    var signOut = $('owner-signout');
+    var form = $('owner-form');
+    if (signIn) signIn.hidden = !!s.owner;
+    if (signOut) signOut.hidden = !s.owner;
+    if (form) form.hidden = true;
+    if (s.owner) setCredits(null);
+  }
+
   async function ensureSession() {
     var s = state();
     var out = await api('/api/credits/session', {
@@ -74,6 +121,7 @@
   window.daCreditGate = async function (kind) {
     try {
       var s = state();
+      if (s.owner && s.ownerToken) return true;
       if (!s.token) s = await ensureSession();
       var searchId = (kind || 'diagnosis') + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
       var out = await api('/api/credits/consume', {
@@ -283,6 +331,15 @@
     });
     if ($('buy-topup')) $('buy-topup').addEventListener('click', buyTopUp);
     if ($('restore-purchases')) $('restore-purchases').addEventListener('click', restorePurchases);
+    if ($('owner-signin')) $('owner-signin').addEventListener('click', function () {
+      var form = $('owner-form');
+      if (form) form.hidden = false;
+    });
+    if ($('owner-signout')) $('owner-signout').addEventListener('click', ownerLogout);
+    if ($('owner-form')) $('owner-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      ownerLogin();
+    });
     if ($('ask-home')) $('ask-home').addEventListener('click', function () {
       var home = $('problem-home');
       var problem = $('problem');
@@ -358,10 +415,51 @@
     }
   }
 
+  async function ownerLogin() {
+    var status = $('owner-status');
+    if (status) status.textContent = 'Signing in…';
+    try {
+      var out = await api('/api/owner/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: ($('owner-email') && $('owner-email').value) || '',
+          password: ($('owner-password') && $('owner-password').value) || ''
+        })
+      });
+      if (!out.res.ok) throw new Error(out.body.error || 'Could not sign in');
+      var s = state();
+      s.owner = true;
+      s.ownerToken = out.body.token;
+      setState(s);
+      if ($('owner-password')) $('owner-password').value = '';
+      drawOwnerUi();
+      if (status) status.textContent = '';
+    } catch (e) {
+      if (status) status.textContent = e.message || 'Could not sign in';
+    }
+  }
+
+  async function ownerLogout() {
+    var s = state();
+    try {
+      await api('/api/owner/logout', { method: 'POST', headers: ownerHeaders(), body: '{}' });
+    } catch (e) {}
+    s.owner = false;
+    s.ownerToken = '';
+    setState(s);
+    drawOwnerUi();
+    setCredits(s.searchesLeft || 0);
+  }
+
   // app.js wires itself on load. Pocket UI adds the native shell on top.
   wirePocket();
   drawGarage();
-  ensureSession().catch(function () { setCredits(state().searchesLeft || 5); });
+  refreshOwner().then(function (owner) {
+    if (!owner) ensureSession().catch(function () { setCredits(state().searchesLeft || 5); });
+  }).catch(function () {
+    ensureSession().catch(function () { setCredits(state().searchesLeft || 5); });
+  });
   if (typeof showHistory === 'function') {
     try { showHistory(); } catch (e) {}
   }

@@ -32,7 +32,7 @@ body {
 }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; }
-.hidden { display: none !important; }
+.hidden, [hidden] { display: none !important; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 .app {
@@ -281,6 +281,7 @@ button { cursor: pointer; border: 0; background: none; }
 .tc .row { display: flex; align-items: center; gap: 7px; }
 .tc .rk { font-family: Workshop, sans-serif; color: #FF6B61; }
 .disclaimer { margin-top: 12px; font-size: 11px; color: var(--muted); }
+.owner-link { color: var(--muted); font-size: 12px; text-decoration: underline; text-underline-offset: 2px; }
 
 .firstrun {
   position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center;

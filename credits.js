@@ -552,6 +552,7 @@ function mountCredits(app, opts) {
   const getRedis = opts.getRedis;
   const redisConfigured = !!opts.redisConfigured;
   const store = redisConfigured ? createRedisStore(getRedis) : createMemoryStore();
+  const isOwner = typeof opts.isOwner === "function" ? opts.isOwner : async () => false;
 
   app.get("/api/credits/config", (_req, res) => {
     res.set("Cache-Control", "no-store");
@@ -576,6 +577,10 @@ function mountCredits(app, opts) {
 
   app.get("/api/credits/balance", async (req, res) => {
     try {
+      if (await isOwner(req)) {
+        res.set("Cache-Control", "no-store");
+        return res.json({ searchesLeft: null, unlimited: true, owner: true });
+      }
       const acct = await accountFromAuth(store, req);
       if (!acct) return res.status(401).json({ error: "Sign in to this device first" });
       res.set("Cache-Control", "no-store");
@@ -588,6 +593,10 @@ function mountCredits(app, opts) {
 
   app.post("/api/credits/consume", express.json({ limit: "8kb" }), async (req, res) => {
     try {
+      if (await isOwner(req)) {
+        res.set("Cache-Control", "no-store");
+        return res.json({ ok: true, replay: false, unlimited: true, owner: true, searchesLeft: null });
+      }
       const acct = await accountFromAuth(store, req);
       if (!acct) return res.status(401).json({ error: "Sign in to this device first" });
       const body = req.body && typeof req.body === "object" ? req.body : {};
