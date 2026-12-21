@@ -125,8 +125,10 @@ function pageShell({ title, description, canonical, robots, cssHref, main }) {
 <meta name="robots" content="${esc(robots)}" />
 <link rel="canonical" href="${esc(canonical)}" />
 <link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32" />
+<link rel="icon" href="/favicon-16x16.png" type="image/png" sizes="16x16" />
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
 <link rel="stylesheet" href="${esc(cssHref)}" />
 </head>
 <body>
@@ -134,7 +136,7 @@ function pageShell({ title, description, canonical, robots, cssHref, main }) {
 <header class="site-header">
   <div class="header-inner">
     <a class="brand crest" href="/">
-      <span class="crest-badge"><span><img src="/favicon.svg" width="32" height="32" alt="" /></span></span>
+      <span class="crest-badge"><span><img src="/asktoby-badge-header.png" width="42" height="42" alt="" /></span></span>
       <span>
         <span class="crest-name brand-name">Ask <b>Toby</b></span>
         <span class="crest-sub brand-tag">Your Pocket Mechanic</span>
