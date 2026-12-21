@@ -320,7 +320,6 @@ function clearField(id) {
 }
 function clearSearchResults() {
   window.daVehicle = null;
-  if (typeof askClearMot === 'function') askClearMot();
   const name = document.getElementById('vehicle-name');
   const extra = document.getElementById('vehicle-extra');
   const section = document.getElementById('vehicle-section');
@@ -370,6 +369,7 @@ function newSearch() {
   const history = document.getElementById('garage-history');
   if (history && history.classList) { history.classList.add('hidden'); history.innerHTML = ''; }
   clearSearchResults();
+  if (typeof askClearMot === 'function') askClearMot();
   updateNewSearch();
   const finder = document.querySelector('.finder');
   if (finder && finder.scrollIntoView) finder.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -389,6 +389,9 @@ function onMakeChange() {
   clearField('engine');
   clearField('trim');
   clearSearchResults();
+  if (!plateHint || (make && plateHint.make && make !== plateHint.make)) {
+    if (typeof askClearMot === 'function') askClearMot();
+  }
   if (plateHint && plateHint.make && make === plateHint.make) setHintYear();
   updateNewSearch();
 }
@@ -725,6 +728,8 @@ function askClearMot() {
     if ('open' in card) card.open = false;
   }
   if (body) body.innerHTML = '';
+  const title = document.getElementById('mot-history-title');
+  if (title) title.textContent = 'MOT History & Advisories';
 }
 function askShowMotStatus(data) {
   const status = document.getElementById('mot-status');
