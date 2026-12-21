@@ -177,7 +177,7 @@ h3 { line-height: 1.2; }
 
 .layout { display: grid; gap: 16px; }
 
-.gl, .panel, .summary, .fault, .history-item, .obd-card, .empty, .vehicle, .page {
+.gl, .panel, .summary, .fault, .history-item, .obd-card, .empty, .vehicle, .page, .mot-card {
   position: relative;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.018) 40%, rgba(255, 255, 255, 0.012)),
@@ -497,6 +497,38 @@ textarea { min-height: 96px; resize: vertical; }
 .vehicle { padding: 14px; margin-bottom: 12px; }
 .vehicle h2 { margin: 0 0 6px; font-size: 1.45rem; }
 .extra p { margin: 2px 0; }
+
+.mot-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.mot-pill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 3px 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+}
+.mot-pill-ok { color: #d9ffe8; border-color: rgba(52, 199, 89, 0.45); background: rgba(52, 199, 89, 0.12); }
+.mot-pill-bad { color: #ffd0cc; border-color: rgba(255, 59, 48, 0.5); background: rgba(255, 59, 48, 0.14); }
+.mot-pill-warn, .mot-pill-neutral { color: #ffe7b8; border-color: rgba(255, 159, 10, 0.4); background: rgba(255, 159, 10, 0.1); }
+.mot-card { margin-top: 10px; padding: 10px 12px; }
+.mot-card summary { cursor: pointer; font-weight: 700; font-size: 0.92rem; }
+.mot-card summary::-webkit-details-marker { display: none; }
+.mot-card ul { margin: 6px 0 0; padding-left: 1.1rem; }
+.mot-card li, .mot-latest { margin: 2px 0; font-size: 0.82rem; }
+.mot-recall { color: #ffd0cc; font-weight: 700; }
+.mot-flag {
+  display: inline-flex;
+  margin: 4px 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #ffe7b8;
+  border: 1px solid rgba(255, 159, 10, 0.45);
+  background: rgba(255, 159, 10, 0.12);
+  border-radius: 999px;
+  padding: 2px 7px;
+}
 
 .proven {
   display: inline-flex;
