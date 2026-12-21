@@ -36,6 +36,8 @@ Leave `WEB_FREE_SEARCH_LIMIT` **unset** until the apps are live. Then set it to 
 
 `REDIS_URL` is already used for the search log and will also store credit balances.
 
+To let the owner sign in with unlimited searches, also set `OWNER_EMAIL`, `OWNER_PASSWORD_HASH`, and `OWNER_SESSION_SECRET`. Leave them unset to keep owner login disabled. See `docs/search-credits.md` for the hash format and the one-line Node command that generates the hash and secret.
+
 ## 4. Cloud builds (no Mac required)
 
 GitHub Actions workflow: `.github/workflows/mobile-build.yml`
