@@ -182,11 +182,17 @@
     return parts.length ? parts : [fix];
   }
 
+  function motBadge(c) {
+    if (!c || !c.motFlag) return '';
+    return ' <span class="mot-flag" title="' + esc(c.motNote || '') + '">Flagged on recent MOT</span>';
+  }
+
   window.daRender = function (causes, info) {
     var out = $('output');
     if (!out) return;
     info = info || {};
     causes = typeof daOrderByCommon === 'function' ? daOrderByCommon((causes || []).map(typeof daSafetyOf === 'function' ? daSafetyOf : function (x) { return x; })) : (causes || []);
+    if (typeof askApplyMotFlags === 'function' && window.daMotHistory) causes = askApplyMotFlags(causes, window.daMotHistory);
     if (!causes.length) {
       out.innerHTML = '<div class="gl" style="padding:14px;border-radius:16px"><p>Nothing lined up for that yet. Add when it happens — cold, accelerating, braking — and try again.</p></div>';
       out.classList.remove('hidden');
@@ -203,7 +209,7 @@
     var like = typeof daShownLike === 'function' ? daShownLike(top) : (top.like || 0);
     var steps = checksFrom(top);
     html += '<div class="gl top1"><div class="lbl2">Toby’s Top Check <span class="rk">#1 · Most likely</span></div>'
-      + '<div class="main">' + ring(like, true) + '<div><div class="nm">' + esc(top.title) + (top.safety ? ' <span class="sf">SAFETY</span>' : '') + '</div>'
+      + '<div class="main">' + ring(like, true) + '<div><div class="nm">' + esc(top.title) + (top.safety ? ' <span class="sf">SAFETY</span>' : '') + motBadge(top) + '</div>'
       + segs(like, true)
       + '<div class="cost"><span>Common: <b>' + like + '%</b></span><span>Garage <b>' + esc(top.cost || '—') + '</b></span><span>DIY <b>' + esc(top.diy || '—') + '</b></span></div></div></div>'
       + '<div class="chk"><div class="h"><span>Proven Check</span><span>' + esc((typeof DA_DIFF !== 'undefined' && DA_DIFF[top.difficulty]) || 'DIY · Basic') + '</span></div><div class="st">'
@@ -214,7 +220,7 @@
       html += '<div class="sect">Other likely causes <small>From the fault data</small></div><div class="clist">';
       causes.slice(1).forEach(function (c, i) {
         var p = typeof daShownLike === 'function' ? daShownLike(c) : (c.like || 0);
-        html += '<div class="gl tc">' + ring(p, false) + '<div style="flex:1;min-width:0"><div class="row"><span class="rk">' + (i + 2) + '</span><span class="nm">' + esc(c.title) + '</span>'
+        html += '<div class="gl tc">' + ring(p, false) + '<div style="flex:1;min-width:0"><div class="row"><span class="rk">' + (i + 2) + '</span><span class="nm">' + esc(c.title) + motBadge(c) + '</span>'
           + (c.safety ? '<span class="sf">SAFETY</span>' : '') + '</div>' + segs(p, false)
           + '<div class="cost"><span>Garage <b>' + esc(c.cost || '—') + '</b></span><span>DIY <b>' + esc(c.diy || '—') + '</b></span></div></div></div>';
       });

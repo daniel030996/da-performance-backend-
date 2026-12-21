@@ -1,5 +1,7 @@
 // Ask Toby
-// - POST /api/vehicle : DVLA Vehicle Enquiry proxy (key only from DVLA_API_KEY env var, never sent to the browser)
+// - POST /api/vehicle : DVLA Vehicle Enquiry proxy (key only from DVLA_API_KEY env var, never sent to the browser).
+//                      Successful lookups are cached at dvla:v1:<REG> for 6 hours.
+// - POST /api/mot     : optional DVSA MOT history (available:false when DVSA env vars are unset)
 // - POST /api/log     : anonymous search/diagnosis log (no reg plates stored; optional result count)
 // - GET  /api/log     : read log entries (requires LOG_READ_TOKEN bearer token)
 // - POST /api/log-fault : append a fault entry (Redis list da:fault-log, last 10,000; JSON file fallback)
@@ -19,6 +21,8 @@ const compression = require("compression");
 const seo = require("./seo");
 const credits = require("./credits");
 const owner = require("./owner");
+const { createVehicleCache } = require("./vehicle-cache");
+const mot = require("./mot");
 
 const app = express();
 app.disable("x-powered-by");
@@ -145,6 +149,24 @@ const NATIVE_ORIGINS = [
 
 app.use(compression({ threshold: 1024 }));
 
+// API responses are private to the caller. HTML stays no-cache further down.
+app.use("/api", (_req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
+
+const vehicleCache = createVehicleCache({
+  getRedis() {
+    return redis && redisReady ? redis : null;
+  },
+});
+
+const motService = mot.createMotService({
+  getRedis() {
+    return redis && redisReady ? redis : null;
+  },
+});
+
 app.use(
   cors((req, callback) => {
     const origin = req.header("Origin");
@@ -264,6 +286,11 @@ app.get("/faults/:make", (req, res) => {
 // File names are not versioned, so clients revalidate after 5 minutes.
 // ---------------------------------------------------------------------------
 const DATA_MAX_AGE = parseInt(process.env.DATA_MAX_AGE || "300", 10);
+const EDGE_CACHE = "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400";
+function dataCacheControl() {
+  const age = Number.isFinite(DATA_MAX_AGE) && DATA_MAX_AGE >= 0 ? DATA_MAX_AGE : 300;
+  return `public, max-age=${age}, s-maxage=3600, stale-while-revalidate=86400`;
+}
 app.use(
   "/data",
   express.static(path.join(__dirname, "public", "data"), {
@@ -276,7 +303,7 @@ app.use(
       if (filePath.endsWith(".json")) {
         res.setHeader("Content-Type", "application/json; charset=utf-8");
       }
-      res.setHeader("Cache-Control", `public, max-age=${DATA_MAX_AGE}`);
+      res.setHeader("Cache-Control", dataCacheControl());
     },
   }),
   (req, res) => {
@@ -294,10 +321,12 @@ app.use(
     lastModified: true,
     setHeaders(res, filePath) {
       const rel = filePath.split(path.sep).join("/");
-      if (
+      if (rel.endsWith("/app.js") || rel.endsWith("/styles.css")) {
+        // Browsers revalidate within 5 minutes. Cloudflare may keep a stale copy for a day.
+        res.setHeader("Cache-Control", EDGE_CACHE);
+      } else if (
         rel.endsWith(".html") ||
         rel.endsWith("/log.js") ||
-        rel.endsWith("/app.js") ||
         rel.endsWith("/pocket-web.js") ||
         rel.endsWith("/owner.js") ||
         rel.endsWith("/robots.txt") ||
@@ -531,6 +560,9 @@ app.post("/api/vehicle", express.json({ limit: "10kb" }), async (req, res) => {
   }
 
   try {
+    const cached = await vehicleCache.get(registration);
+    if (cached) return res.json(cached);
+
     const dvlaRes = await fetch(DVLA_URL, {
       method: "POST",
       headers: {
@@ -556,7 +588,7 @@ app.post("/api/vehicle", express.json({ limit: "10kb" }), async (req, res) => {
     }
 
     const v = await dvlaRes.json();
-    return res.json({
+    const body = {
       registration: v.registrationNumber || registration,
       make: v.make || null,
       // DVLA VES does not return a model; kept for frontend compatibility.
@@ -565,10 +597,45 @@ app.post("/api/vehicle", express.json({ limit: "10kb" }), async (req, res) => {
       fuel: v.fuelType || null,
       engineSize: v.engineCapacity ? `${v.engineCapacity}cc` : null,
       colour: v.colour || null,
-    });
+      motStatus: v.motStatus || null,
+      motExpiryDate: v.motExpiryDate || null,
+      taxStatus: v.taxStatus || null,
+      taxDueDate: v.taxDueDate || null,
+      co2Emissions: v.co2Emissions == null || v.co2Emissions === "" ? null : v.co2Emissions,
+      euroStatus: v.euroStatus || null,
+    };
+    await vehicleCache.set(registration, body);
+    return res.json(body);
   } catch (err) {
     console.error("Lookup error", err.message);
     return res.status(500).json({ error: "Server error during vehicle lookup." });
+  }
+});
+
+// DVSA MOT history. Never blocks /api/vehicle. Unconfigured hosts answer 200 { available: false }.
+app.post("/api/mot", express.json({ limit: "10kb" }), async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (!motService.configured) return res.json({ available: false });
+
+  if (await rateLimited(clientIp(req), "mot-min", 20, 60)) {
+    res.set("Retry-After", "60");
+    return res.status(429).json({ error: "Too many requests", limit: "minute" });
+  }
+
+  const registration = String((req.body && req.body.registration) || "").replace(/\s+/g, "").toUpperCase();
+  if (!isValidUkPlate(registration)) {
+    return res.status(400).json({ error: "Please provide a valid UK registration." });
+  }
+
+  try {
+    const result = await motService.lookup(registration);
+    return res.json({
+      available: result.available !== false,
+      motHistory: result.motHistory || null,
+    });
+  } catch (err) {
+    console.error("MOT history failed", err.message);
+    return res.json({ available: true, motHistory: null });
   }
 });
 

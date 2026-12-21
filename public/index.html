@@ -185,7 +185,12 @@
           <p class="kicker">The car</p>
           <h2 id="vehicle-name"></h2>
           <div id="vehicle-extra" class="extra"></div>
+          <div id="mot-status" class="mot-row" hidden></div>
           <span class="proven">Proven Model Faults</span>
+          <details id="mot-history" class="mot-card" hidden>
+            <summary><span id="mot-history-title">MOT History &amp; Advisories</span></summary>
+            <div id="mot-history-body"></div>
+          </details>
         </div>
         <label class="stack" for="problem">What’s it doing?</label>
         <textarea id="problem" rows="3" placeholder="Knocking over bumps, a warning light, won’t start when hot…" aria-describedby="result-status"></textarea>

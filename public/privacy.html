@@ -41,8 +41,9 @@
   <p>Ask Toby is a UK car fault guide. The website has no public accounts and no ad or analytics trackers. The iOS and Android apps use an anonymous device account so search credits can be restored. This page says what leaves your browser or app, where it goes, and how long it stays. Last updated 21 December 2026.</p>
 
   <h2>Registration lookups</h2>
-  <p>If you look up a registration, the number is sent to this site and then to the DVLA Vehicle Enquiry Service, so the page can show the make, year, fuel type, engine size and colour. DVLA does not return the model, power (BHP) or ECU details, so the site does not pretend to have them.</p>
-  <p>The registration is used for that lookup. It is not written into the search log. DVLA’s own privacy notice covers what they do with the number on their side.</p>
+  <p>If you look up a registration, the number is sent to this site and then to the DVLA Vehicle Enquiry Service, so the page can show the make, year, fuel type, engine size, colour, MOT status, tax status, CO₂ and Euro status when DVLA sends them. DVLA does not return the model, power (BHP) or ECU details, so the site does not pretend to have them.</p>
+  <p>A successful lookup is kept for 6 hours, keyed by that registration, so a repeat check does not call DVLA again. That cache uses Redis when the host has it, or the server’s memory when it does not. It is not written into the search log. DVLA’s own privacy notice covers what they do with the number on their side.</p>
+  <p>If the host has DVSA MOT history credentials, the same registration is then sent to the DVSA MOT History API so the page can show test results, mileage, advisories and an outstanding-recall flag. That history is cached for 24 hours. If those credentials are not set, the history request does nothing and the page stays as it is. DVSA’s privacy notice covers what they do with the number.</p>
 
   <h2>Search log</h2>
   <p>After a registration lookup, a fault question, or an OBD code, the page sends a short log entry to this site. It is stored in Redis (the host’s Key Value store), in a stream kept to about the last 50,000 entries. If Redis is not configured, the same entries sit in the server’s memory and disappear when the process stops. That fallback is for local testing.</p>

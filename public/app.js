@@ -320,6 +320,7 @@ function clearField(id) {
 }
 function clearSearchResults() {
   window.daVehicle = null;
+  if (typeof askClearMot === 'function') askClearMot();
   const name = document.getElementById('vehicle-name');
   const extra = document.getElementById('vehicle-extra');
   const section = document.getElementById('vehicle-section');
@@ -493,6 +494,7 @@ function askEsc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 let plateHint = null;
+let motSeq = 0;
 let plateBusy = false;
 let diagnoseBusy = false;
 let obdBusy = false;
@@ -631,6 +633,197 @@ function askSafetyHtml(kind) {
   };
   return '<p class="safety"><strong>See a professional.</strong> ' + (copy[kind] || 'This needs a garage.') + '</p>';
 }
+const ASK_MOT_TOPICS = [
+  { id: 'brakes', re: /brake\s*pads?|brake\s*dis[ck]s?|brake\s*caliper|parking\s*brake|\bbrakes?\b/i },
+  { id: 'suspension', re: /suspension|\bwishbone\b|suspension\s*arm|\bbush(?:es)?\b|ball\s*joint|shock\s*absorber|anti-?roll|coil\s*spring|\bstrut\b/i },
+  { id: 'exhaust', re: /exhaust|emission|\bdpf\b|particulate|catalytic|catalyst|\blambda\b/i },
+  { id: 'tyre', re: /\btyres?\b|\btires?\b|\btread\b/i },
+  { id: 'battery', re: /\bbattery\b|charging\s*system/i },
+  { id: 'oil', re: /oil\s*leak|rocker\s*cover|\bsump\b|oil\s*seep/i }
+];
+function askMotTopics(text) {
+  const source = String(text || '');
+  return ASK_MOT_TOPICS.filter(function (topic) { return topic.re.test(source); }).map(function (topic) { return topic.id; });
+}
+function askCauseMotText(cause) {
+  if (!cause) return '';
+  const keywords = Array.isArray(cause.kw) ? cause.kw.join(' ') : '';
+  return [cause.title, cause.fix, keywords].filter(Boolean).join(' ');
+}
+function askApplyMotFlags(causes, history) {
+  const notes = [].concat((history && history.advisories) || []).concat((history && history.defects) || []).filter(function (item) { return item && item.text; });
+  const causeTopics = function (cause) { return askMotTopics(askCauseMotText(cause)); };
+  return (causes || []).map(function (cause) {
+    let hit = null;
+    const topics = causeTopics(cause);
+    for (let i = 0; i < notes.length; i++) {
+      const advisoryTopics = askMotTopics(notes[i].text);
+      if (advisoryTopics.some(function (id) { return topics.indexOf(id) >= 0; })) { hit = notes[i]; break; }
+    }
+    if (!hit) return cause;
+    return Object.assign({}, cause, { motFlag: true, motNote: hit.text });
+  });
+}
+function askFormatDate(value) {
+  const match = String(value || '').trim().match(/^(\d{4})[-.](\d{2})[-.](\d{2})/);
+  if (!match) return '';
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const month = months[Number(match[2]) - 1];
+  if (!month) return '';
+  return Number(match[3]) + ' ' + month + ' ' + match[1];
+}
+function askFormatMiles(test) {
+  if (!test) return '';
+  if (test.odometerResultType && test.odometerResultType !== 'READ') return 'mileage not read';
+  if (test.odometerValue == null || test.odometerValue === '') return '';
+  const n = String(test.odometerValue).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return String(test.odometerUnit || 'MI').toUpperCase() === 'KM' ? n + ' km' : n + ' miles';
+}
+function askMotPill(data) {
+  const status = String((data && data.motStatus) || '').trim();
+  if (!status) return null;
+  const when = data.motExpiryDate ? askFormatDate(data.motExpiryDate) : '';
+  if (/^valid$/i.test(status)) return { kind: 'ok', text: when ? 'MOT valid until ' + when : 'MOT valid' };
+  if (/not valid/i.test(status)) return { kind: 'bad', text: when ? 'MOT expired ' + when : 'MOT expired' };
+  return { kind: 'warn', text: 'MOT ' + status };
+}
+function askTaxPill(data) {
+  const status = String((data && data.taxStatus) || '').trim();
+  if (!status) return null;
+  const when = data.taxDueDate ? askFormatDate(data.taxDueDate) : '';
+  if (/^taxed$/i.test(status)) return { kind: 'ok', text: when ? 'Taxed until ' + when : 'Taxed' };
+  if (/untaxed|not taxed|sorn/i.test(status)) return { kind: 'bad', text: 'Tax ' + status };
+  return { kind: 'warn', text: 'Tax ' + status };
+}
+function askMotStatusHtml(data) {
+  if (!data || typeof data !== 'object') return '';
+  const pills = [];
+  const mot = askMotPill(data);
+  const tax = askTaxPill(data);
+  if (mot) pills.push(mot);
+  if (tax) pills.push(tax);
+  if (data.co2Emissions != null && data.co2Emissions !== '') pills.push({ kind: 'neutral', text: 'CO2 ' + data.co2Emissions + ' g/km' });
+  if (data.euroStatus) pills.push({ kind: 'neutral', text: String(data.euroStatus) });
+  return pills.map(function (pill) {
+    return '<span class="mot-pill mot-pill-' + pill.kind + '">' + askEsc(pill.text) + '</span>';
+  }).join('');
+}
+function askClearMot() {
+  motSeq += 1;
+  window.daMotHistory = null;
+  const status = document.getElementById('mot-status');
+  const card = document.getElementById('mot-history');
+  const body = document.getElementById('mot-history-body');
+  if (status) {
+    status.innerHTML = '';
+    status.hidden = true;
+    if (status.classList) status.classList.add('hidden');
+  }
+  if (card) {
+    card.hidden = true;
+    if (card.classList) card.classList.add('hidden');
+    if ('open' in card) card.open = false;
+  }
+  if (body) body.innerHTML = '';
+}
+function askShowMotStatus(data) {
+  const status = document.getElementById('mot-status');
+  if (!status) return;
+  const html = askMotStatusHtml(data);
+  status.innerHTML = html;
+  const show = !!html;
+  status.hidden = !show;
+  if (status.classList) status.classList.toggle('hidden', !show);
+}
+function askRenderMotHistory(history) {
+  const card = document.getElementById('mot-history');
+  const body = document.getElementById('mot-history-body');
+  const title = document.getElementById('mot-history-title');
+  if (!card || !body || !history) return;
+  const latest = history.latest;
+  let html = '';
+  if (history.make || history.model) {
+    html += '<p class="fine">' + askEsc([history.make, history.model].filter(Boolean).join(' ')) + ' on the MOT record</p>';
+  }
+  if (latest) {
+    html += '<p class="mot-latest"><strong>' + askEsc(latest.testResult || 'Test') + '</strong>'
+      + (latest.completedDate ? ' · ' + askEsc(askFormatDate(latest.completedDate)) : '')
+      + (latest.expiryDate ? ' · expires ' + askEsc(askFormatDate(latest.expiryDate)) : '')
+      + (askFormatMiles(latest) ? ' · ' + askEsc(askFormatMiles(latest)) : '')
+      + '</p>';
+  } else if (history.motTestDueDate) {
+    html += '<p>First MOT due ' + askEsc(askFormatDate(history.motTestDueDate)) + '.</p>';
+  }
+  const miles = (history.tests || []).slice(0, 6);
+  if (miles.length) {
+    html += '<p class="fine">Mileage</p><ul class="mot-miles">' + miles.map(function (test) {
+      return '<li>' + askEsc(askFormatDate(test.completedDate) || 'Test') + ' · ' + askEsc(askFormatMiles(test) || '—') + (test.testResult ? ' · ' + askEsc(test.testResult) : '') + '</li>';
+    }).join('') + '</ul>';
+  }
+  const advisories = history.advisories || [];
+  if (advisories.length) {
+    html += '<p class="fine">Recent advisories</p><ul>' + advisories.slice(0, 8).map(function (item) {
+      return '<li>' + askEsc(item.text) + '</li>';
+    }).join('') + '</ul>';
+  }
+  const defects = history.defects || [];
+  if (defects.length) {
+    html += '<p class="fine">Major or dangerous defects</p><ul>' + defects.slice(0, 8).map(function (item) {
+      return '<li><strong>' + askEsc(item.type || 'Defect') + '.</strong> ' + askEsc(item.text) + '</li>';
+    }).join('') + '</ul>';
+  }
+  if (history.hasOutstandingRecall === 'Yes') {
+    html += '<p class="mot-recall">Outstanding manufacturer recall. Check with a dealer before you rely on the car.</p>';
+  }
+  if (!html) html = '<p>No MOT tests on file yet.</p>';
+  body.innerHTML = html;
+  if (title) {
+    let extra = '';
+    if (history.hasOutstandingRecall === 'Yes') extra = ' · Recall';
+    else if (advisories.length) extra = ' · ' + advisories.length + (advisories.length === 1 ? ' advisory' : ' advisories');
+    title.textContent = 'MOT History & Advisories' + extra;
+  }
+  card.hidden = false;
+  if (card.classList) card.classList.remove('hidden');
+  if ('open' in card) card.open = false;
+}
+function askRefreshMotFlags(tries) {
+  const left = tries == null ? 8 : tries;
+  if (left <= 0 || !window.daMotHistory) return;
+  const out = document.getElementById('output');
+  const problem = document.getElementById('problem');
+  if (!out || !out.classList || out.classList.contains('hidden')) return;
+  if (!problem || !String(problem.value || '').trim()) return;
+  if (diagnoseBusy) {
+    setTimeout(function () { askRefreshMotFlags(left - 1); }, 350);
+    return;
+  }
+  diagnose({ refresh: true });
+}
+function askLoadMot(registration) {
+  const seq = ++motSeq;
+  const reg = normalisePlate(registration);
+  const card = document.getElementById('mot-history');
+  if (card) {
+    card.hidden = true;
+    if (card.classList) card.classList.add('hidden');
+  }
+  if (!reg) return;
+  fetch(askApi('/api/mot'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ registration: reg })
+  }).then(function (res) {
+    return res && res.ok ? res.json() : null;
+  }).then(function (payload) {
+    if (seq !== motSeq || !payload || payload.available === false || !payload.motHistory) return;
+    const history = payload.motHistory;
+    if (history.registration && normalisePlate(history.registration) !== reg) return;
+    window.daMotHistory = history;
+    askRenderMotHistory(history);
+    askRefreshMotFlags();
+  }).catch(function () {});
+}
 async function plateLookup() {
   if (plateBusy) return;
   const box = document.getElementById('reg');
@@ -707,6 +900,8 @@ async function plateLookup() {
     document.getElementById('vehicle-name').textContent = name;
     document.getElementById('vehicle-extra').innerHTML = rows.map(r => '<p>' + askEsc(r) + '</p>').join('')
       + '<p class="honest">DVLA doesn’t send the model. Choose it in the list — the rest is filled in from the registration.</p>';
+    askShowMotStatus(data);
+    askLoadMot(data.registration || compact);
     window.daVehicle = { make: plan.make || data.make || '', model: data.model || '', fuel: plan.fuel || data.fuel || '', source: 'plate' };
     askStatus('ok', prefillSummary(plan));
   } catch (e) {
@@ -1153,6 +1348,7 @@ function daRender(causes, info) {
   if (!out) return;
   info = info || {};
   causes = daOrderByCommon((causes || []).map(daSafetyOf));
+  if (window.daMotHistory) causes = askApplyMotFlags(causes, window.daMotHistory);
   if (!causes.length) {
     out.innerHTML = '<div class="empty"><p class="empty-title">Nothing lined up for that.</p><p>Add when it happens — cold, accelerating, braking, turning — and any warning lights.</p></div>';
     out.classList.remove('hidden');
@@ -1186,7 +1382,9 @@ function daRender(causes, info) {
     const steps = i === 0 ? daCheckSteps(c.fix) : [];
     html += '<article class="fault' + (kind ? ' is-safety' : '') + (i === 0 ? ' is-top' : '') + '">'
       + '<div class="fault-top"><span class="rank">' + (i + 1) + '</span>'
-      + '<div class="fault-title"><h3>' + daShow(c.title) + '</h3><p class="fine">' + daShow(meta) + '</p>' + daSegs(like) + '</div>'
+      + '<div class="fault-title"><h3>' + daShow(c.title) + '</h3>'
+      + (c.motFlag ? '<span class="mot-flag" title="' + daShow(c.motNote || '') + '">Flagged on recent MOT</span>' : '')
+      + '<p class="fine">' + daShow(meta) + '</p>' + daSegs(like) + '</div>'
       + '<div class="gauge" data-pct="' + like + '" role="img" aria-label="Common: ' + like + '%"><span class="gauge-face"><span class="gauge-num">' + like + '%</span><span class="fine">Common</span></span></div></div>'
       + (c.warning ? '<p class="safety"><strong>' + daShow(L[c.safety] || 'See a professional.') + '</strong> ' + daShow(c.warning) + '</p>' : (kind ? askSafetyHtml(kind) : ''))
       + (c.applies ? '<p class="applies">' + daShow(c.applies) + '</p>' : '')
