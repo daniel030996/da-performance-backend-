@@ -35,6 +35,7 @@ for (const name of [
   "icon-192.png",
   "icon-512.png",
   "apple-touch-icon.png",
+  "asktoby-badge-header.png",
 ]) {
   copyFile(path.join(pub, name), path.join(www, name));
 }
