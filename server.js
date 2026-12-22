@@ -192,12 +192,48 @@ function applyAssetUrls(html) {
   return String(html)
     .replaceAll('href="/styles.css"', `href="${assetUrl("css", "/styles.css")}"`)
     .replaceAll('src="/app.js"', `src="${assetUrl("app", "/app.js")}"`)
-    .replaceAll('src="/log.js"', `src="${assetUrl("log", "/log.js")}"`);
+    .replaceAll('src="/log.js"', `src="${assetUrl("log", "/log.js")}"`)
+    .replaceAll('src="/pocket-web.js"', `src="${assetUrl("pocket", "/pocket-web.js")}"`)
+    .replaceAll('src="/owner.js"', `src="${assetUrl("owner", "/owner.js")}"`)
+    .replaceAll('src="/web-limit.js"', `src="${assetUrl("weblimit", "/web-limit.js")}"`);
+}
+
+function preloadLinkHeader() {
+  const parts = [];
+  if (assets && assets.css) parts.push(`<${assets.css.url}>; rel=preload; as=style`);
+  if (assets && assets.app) parts.push(`<${assets.app.url}>; rel=preload; as=script`);
+  parts.push("</fonts/barlow-condensed-700.woff2>; rel=preload; as=font; type=font/woff2; crossorigin");
+  return parts.join(", ");
 }
 
 function sendPage(res, html) {
   res.set("Cache-Control", "no-cache");
+  const link = preloadLinkHeader();
+  if (link) res.set("Link", link);
   res.type("html").send(applyAssetUrls(html));
+}
+
+function rewriteAppAssetUrls(code) {
+  if (!assets) return code;
+  let out = String(code);
+  const pairs = [
+    ["catalog", "catalog"],
+    ["faults", "faults"],
+    ["safety", "safety"],
+    ["trims", "trims"],
+  ];
+  for (const [assetKey] of pairs) {
+    if (!assets[assetKey]) continue;
+    out = out.replace(new RegExp(assetKey + ":\\s*['\"][^'\"]+['\"]"), assetKey + ': "' + assets[assetKey].url + '"');
+  }
+  const obdMap = {};
+  for (const [key, item] of Object.entries(assets)) {
+    if (key.startsWith("obd:") && item && item.url) obdMap[key.slice(4)] = item.url;
+  }
+  if (Object.keys(obdMap).length) {
+    out = out.replace(/OBD_ASSET\s*=\s*\{\}/, "OBD_ASSET=" + JSON.stringify(obdMap));
+  }
+  return out;
 }
 
 async function minifyAsset(name, source) {
@@ -222,6 +258,9 @@ async function prepareAssets() {
     ["app", "app", "public/app.js", "text/javascript; charset=utf-8"],
     ["log", "log", "public/log.js", "text/javascript; charset=utf-8"],
     ["css", "styles", "public/styles.css", "text/css; charset=utf-8"],
+    ["pocket", "pocket-web", "public/pocket-web.js", "text/javascript; charset=utf-8"],
+    ["owner", "owner", "public/owner.js", "text/javascript; charset=utf-8"],
+    ["weblimit", "web-limit", "public/web-limit.js", "text/javascript; charset=utf-8"],
   ];
   const built = {};
   for (const [key, name, rel, type] of specs) {
@@ -233,11 +272,49 @@ async function prepareAssets() {
       console.error("Asset minify failed, serving source", rel, err.message);
       code = source;
     }
-    const hash = crypto.createHash("sha256").update(code).digest("hex").slice(0, 10);
-    const ext = rel.endsWith(".css") ? "css" : "js";
-    built[key] = { url: `/assets/${name}.${hash}.${ext}`, code, type };
+    built[key] = { name, code, type, rel };
   }
+
+  // JSON is not a default Cloudflare cache extension. Serve the same bytes at
+  // hashed .js URLs, which Cloudflare already caches, without a settings change.
+  const jsonSpecs = [
+    ["catalog", "catalog", "public/catalog.json"],
+    ["faults", "legacy-faults", "public/legacy-faults.json"],
+    ["safety", "safety", "public/safety.json"],
+    ["trims", "trims", "public/trims.json"],
+  ];
+  for (const [key, name, rel] of jsonSpecs) {
+    const buf = fs.readFileSync(path.join(__dirname, rel));
+    built[key] = { name, code: buf, type: "application/json; charset=utf-8", rel };
+  }
+  const obdDir = path.join(__dirname, "public", "obd");
+  for (const file of fs.readdirSync(obdDir).filter((n) => n.endsWith(".json")).sort()) {
+    const prefix = file.replace(/\.json$/i, "");
+    const rel = "public/obd/" + file;
+    built["obd:" + prefix] = {
+      name: "obd-" + prefix.toLowerCase(),
+      code: fs.readFileSync(path.join(__dirname, rel)),
+      type: "application/json; charset=utf-8",
+      rel,
+    };
+  }
+
+  function stamp(item) {
+    const hash = crypto.createHash("sha256").update(item.code).digest("hex").slice(0, 10);
+    const ext = String(item.rel || "").endsWith(".css") ? "css" : "js";
+    item.url = `/assets/${item.name}.${hash}.${ext}`;
+  }
+
   assets = built;
+  for (const item of Object.values(built)) stamp(item);
+  if (built.app) {
+    built.app.code = rewriteAppAssetUrls(built.app.code);
+    stamp(built.app);
+  }
+  for (const item of Object.values(built)) {
+    delete item.rel;
+    delete item.name;
+  }
 }
 
 function cssHref() {
@@ -258,7 +335,7 @@ app.get("/sitemap.xml", (_req, res) => {
 app.get("/assets/:name", (req, res) => {
   const name = String(req.params.name || "");
   const hit = assets && Object.values(assets).find((item) => item.url.endsWith("/" + name));
-  if (!hit || !/^[a-z]+\.[a-f0-9]{10}\.(js|css)$/.test(name)) {
+  if (!hit || !/^[a-z0-9-]+\.[a-f0-9]{10}\.(js|css)$/.test(name)) {
     return sendHtmlNotFound(req, res);
   }
   res.set("Cache-Control", "public, max-age=31536000, immutable");
@@ -308,6 +385,7 @@ app.use(
   }),
   (req, res) => {
     noteNotFound(req);
+    res.set("Cache-Control", "no-store");
     res.status(404).json({ error: "Not found" });
   }
 );
@@ -1057,6 +1135,7 @@ credits.mountCredits(app, {
 app.use((req, res) => {
   if (req.path === "/api" || req.path.startsWith("/api/") || req.path === "/data" || req.path.startsWith("/data/")) {
     noteNotFound(req);
+    res.set("Cache-Control", "no-store");
     return res.status(404).json({ error: "Not found" });
   }
   return sendHtmlNotFound(req, res);

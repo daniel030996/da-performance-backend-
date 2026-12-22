@@ -13,6 +13,7 @@ const ASSET = {
   obd: '/obd/'
 };
 const OBD_V = "e3d2c1ebb827";
+const OBD_ASSET = {};
 const UK_PLATE_PATTERNS = [
   /^[A-Z]{2}[0-9]{2}[A-Z]{3}$/,
   /^[A-Z][0-9]{1,3}[A-Z]{3}$/,
@@ -71,7 +72,16 @@ function platePrefill(data) {
   const year = Number.isInteger(yearNum) && yearNum >= 1980 && yearNum <= newest ? String(yearNum) : '';
   let fuelRaw = String(data && data.fuel || '');
   if (/HEAVY\s*OIL/i.test(fuelRaw)) fuelRaw = 'Diesel';
-  return { make: make, rawMake: rawMake, year: year, fuel: daFuel(fuelRaw), litres: ccToLitres(data && data.engineSize), matched: !!make };
+  return {
+    make: make,
+    rawMake: rawMake,
+    year: year,
+    fuel: daFuel(fuelRaw),
+    litres: ccToLitres(data && data.engineSize),
+    matched: !!make,
+    fuelListed: String(data && data.fuel || ''),
+    engineListed: String(data && data.engineSize || '')
+  };
 }
 function loadJson(url) {
   return fetch(askAsset(url)).then(function (r) {
@@ -193,7 +203,8 @@ function askLoadCatalog(data, trims) {
 const obdCache = Object.create(null);
 function ensureObdShard(prefix) {
   if (!obdCache[prefix]) {
-    obdCache[prefix] = fetch(askAsset(ASSET.obd + prefix + '.json?v=' + OBD_V)).then(function (r) {
+    const shardUrl = (OBD_ASSET && OBD_ASSET[prefix]) ? OBD_ASSET[prefix] : (ASSET.obd + prefix + '.json?v=' + OBD_V);
+    obdCache[prefix] = fetch(askAsset(shardUrl)).then(function (r) {
       if (r.status === 404) return {};
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
@@ -417,12 +428,17 @@ function onFuelChange() {
     const match = matchEngineSize(sizes, plateHint.litres);
     if (match && engSel) { engSel.value = match; picked = true; }
   }
-  if (!picked && engSel && engSel.options.length === 2) engSel.selectedIndex = 1;
-  else if (!picked && engSel) engSel.value = '';
+  if (!picked && engSel && engSel.options.length === 2) {
+    const only = engSel.options[1] && engSel.options[1].value;
+    const dvlaMiss = plateHint && plateHint.litres && plateHint.fuel !== 'Electric' && only && !matchEngineSize([only], plateHint.litres);
+    if (!dvlaMiss) { engSel.selectedIndex = 1; picked = true; }
+    else engSel.value = '';
+  } else if (!picked && engSel) engSel.value = '';
   const trim = document.getElementById('trim');
   if (trim) trim.value = '';
   refreshTrims();
   refreshShownCar();
+  reportPlateMismatch();
   updateNewSearch();
 }
 function onEngineChange() {
@@ -449,11 +465,12 @@ function onModelChange() {
   if (prefer && fuelSel && Array.from(fuelSel.options).some(function (o) { return o.value === prefer; })) {
     fuelSel.value = prefer;
     onFuelChange();
-  } else if (fuelSel && fuelSel.options.length === 2) { fuelSel.selectedIndex = 1; onFuelChange(); }
+  } else if (fuelSel && fuelSel.options.length === 2 && !(plateHint && plateHint.fuel)) { fuelSel.selectedIndex = 1; onFuelChange(); }
   else {
     if (fuelSel) fuelSel.value = '';
     updateNewSearch();
   }
+  reportPlateMismatch();
 }
 
 
@@ -539,6 +556,36 @@ function prefillSummary(plan) {
     return 'DVLA found ' + (who || 'that car') + detail + '. That make isn’t in the list, so choose the closest make and model.';
   }
   return 'Found ' + (who || 'the car') + detail + '. Choose the model, then describe the fault.';
+}
+function plateMismatchMessage() {
+  if (!plateHint) return '';
+  const makeEl = document.getElementById('make');
+  const modelEl = document.getElementById('model');
+  const fuelEl = document.getElementById('fuel');
+  const make = makeEl ? makeEl.value : '';
+  const model = modelEl ? modelEl.value : '';
+  if (!make || !model) return '';
+  const notes = [];
+  if (plateHint.fuel) {
+    const fuels = fuelsFor(make, model);
+    if (fuels.length && fuels.indexOf(plateHint.fuel) < 0) {
+      const listed = plateHint.fuelListed || plateHint.fuel;
+      notes.push('DVLA listed fuel as ' + listed + '. That fuel isn’t offered for this model, so pick the closest option.');
+    }
+  }
+  const fuel = fuelEl ? fuelEl.value : '';
+  if (plateHint.litres && fuel && plateHint.fuel !== 'Electric') {
+    const sizes = enginesFor(make, model, fuel);
+    if (sizes.length && !matchEngineSize(sizes, plateHint.litres)) {
+      const listed = plateHint.engineListed || (plateHint.litres + 'L');
+      notes.push('DVLA listed engine size ' + listed + '. That size isn’t in the list for this model, so pick the closest option.');
+    }
+  }
+  return notes.join(' ');
+}
+function reportPlateMismatch() {
+  const mismatch = plateMismatchMessage();
+  if (mismatch) askStatus('ok', mismatch);
 }
 function ensureMakesListed() {
   const sel = document.getElementById('make');
@@ -855,6 +902,7 @@ async function plateLookup() {
   const slow = setTimeout(() => {
     askStatus('wait', 'Still checking that registration. Give it a few more seconds.');
   }, 8000);
+  const catalogReady = ensureCatalog().catch(function () {});
   try {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 70000);
@@ -885,10 +933,7 @@ async function plateLookup() {
       return;
     }
     box.removeAttribute('aria-invalid');
-    try { await ensureCatalog(); } catch (e) {}
-    const plan = platePrefill(data);
-    plateHint = plan;
-    const name = [plan.make || data.make, data.model, data.year].filter(Boolean).join(' ') || 'Unknown vehicle';
+    const previewName = [data.make, data.model, data.year].filter(Boolean).join(' ') || 'Unknown vehicle';
     const rows = [
       data.make && 'Make: ' + data.make,
       data.year && 'Year: ' + data.year,
@@ -897,18 +942,29 @@ async function plateLookup() {
       data.colour && 'Colour: ' + data.colour,
       data.registration && 'Reg: ' + data.registration
     ].filter(Boolean);
-    try { await ensureTrims(); } catch (e) {}
+    const sec = document.getElementById('vehicle-section');
+    sec.classList.remove('hidden');
+    document.getElementById('vehicle-name').textContent = previewName;
+    document.getElementById('vehicle-extra').innerHTML = rows.map(r => '<p>' + askEsc(r) + '</p>').join('')
+      + '<p class="honest">DVLA doesn’t send the model. Choose it in the list — the rest is filled in from the registration.</p>'
+      + '<p class="honest"><a href="https://www.gov.uk/check-vehicle-recall" target="_blank" rel="noopener">Check this registration on the GOV.UK vehicle recall checker</a></p>';
+    askShowMotStatus(data);
+    askLoadMot(data.registration || compact);
+    window.daVehicle = { make: data.make || '', model: data.model || '', fuel: data.fuel || '', source: 'plate' };
+    askStatus('ok', 'DVLA found ' + previewName + '. Choose the model, then describe the fault.');
+    try { await catalogReady; } catch (e) {}
+    const plan = platePrefill(data);
+    plateHint = plan;
+    const name = [plan.make || data.make, data.model, data.year].filter(Boolean).join(' ') || previewName;
     setMode('manual');
     applyPlateHint();
-    const sec = document.getElementById('vehicle-section');
     sec.classList.remove('hidden');
     document.getElementById('vehicle-name').textContent = name;
     document.getElementById('vehicle-extra').innerHTML = rows.map(r => '<p>' + askEsc(r) + '</p>').join('')
-      + '<p class="honest">DVLA doesn’t send the model. Choose it in the list — the rest is filled in from the registration.</p>';
-    askShowMotStatus(data);
-    askLoadMot(data.registration || compact);
+      + '<p class="honest">DVLA doesn’t send the model. Choose it in the list — the rest is filled in from the registration.</p>'
+      + '<p class="honest"><a href="https://www.gov.uk/check-vehicle-recall" target="_blank" rel="noopener">Check this registration on the GOV.UK vehicle recall checker</a></p>';
     window.daVehicle = { make: plan.make || data.make || '', model: data.model || '', fuel: plan.fuel || data.fuel || '', source: 'plate' };
-    askStatus('ok', prefillSummary(plan));
+    askStatus('ok', plateMismatchMessage() || prefillSummary(plan));
   } catch (e) {
     if (e.name === 'AbortError') askStatus('error', 'That took too long. Wait a moment and try the registration once more.');
     else if (typeof navigator !== 'undefined' && navigator.onLine === false) askStatus('error', 'You look offline. Check the connection and try again.');
@@ -1065,7 +1121,9 @@ function daCurrentVehicle() {
     const rest = name.toUpperCase().replace(make.toUpperCase(), '').trim();
     model = daResolveModel(make, rest);
   }
-  return { make, model, fuel: daFuel(v.fuel || (document.getElementById('fuel') && v.source === 'manual' ? document.getElementById('fuel').value : '')), name };
+  const yearEl = document.getElementById('year');
+  const year = yearEl && yearEl.value ? String(yearEl.value) : '';
+  return { make, model, fuel: daFuel(v.fuel || (document.getElementById('fuel') && v.source === 'manual' ? document.getElementById('fuel').value : '')), name, year };
 }
 // Symptom -> category rules, in priority order. Several can match; the first match is the primary category.
 const DA_SYMPTOMS = [
@@ -1117,6 +1175,25 @@ function daSafetyCompile() {
   return (daSafetyRules = R);
 }
 function daIsRecall(e) { return !!(e && (e.recall || /^Recall:/.test(e.title || ''))); }
+function daParseUkDate(value) {
+  const m = String(value || '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!m) return null;
+  const day = Number(m[1]), month = Number(m[2]), year = Number(m[3]);
+  if (!day || !month || month > 12 || day > 31 || year < 1900) return null;
+  return { day: day, month: month, year: year };
+}
+function daRecallFitsYear(entry, year) {
+  const y = Number(year);
+  if (!Number.isInteger(y) || y < 1980) return true;
+  if (!daIsRecall(entry)) return true;
+  const rec = entry.recall && typeof entry.recall === 'object' ? entry.recall : {};
+  const start = daParseUkDate(rec.buildStart);
+  const end = daParseUkDate(rec.buildEnd);
+  if (!start && !end) return true;
+  if (start && y < start.year) return false;
+  if (end && y > end.year) return false;
+  return true;
+}
 // Mirrors safety.classify() in Python: pass 1 title, pass 2 category, pass 3 fix / recall defect text.
 function daClassify(e) {
   const R = daSafetyCompile(); if (!R) return null;
@@ -1245,6 +1322,7 @@ function daCandidates(d, veh) {
   const add = (e, extra) => { const key = (e.title || '').toLowerCase() + '|' + String(e.fix || '').slice(0, 40).toLowerCase(); if (seen.has(key)) return; seen.add(key); out.push(Object.assign({}, e, extra || {})); };
   if (d.modelData) for (const e of d.modelData.specific || []) {
     if (e.fuels && veh.fuel && e.fuels.indexOf(veh.fuel) < 0) continue;
+    if (!daRecallFitsYear(e, veh.year)) continue;
     add(e);
   }
   const embedded = (typeof vehicleFaults !== 'undefined' && veh.make) ? Object.keys(vehicleFaults).find(k => k.toUpperCase() === veh.make.toUpperCase()) : null;

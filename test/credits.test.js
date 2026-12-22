@@ -170,7 +170,7 @@ test("website limit stays unused while WEB_FREE_SEARCH_LIMIT is off", async () =
   assert.equal(home.status, 200);
   const html = home.body.toString("utf8");
   assert.match(html, /id="new-search"/);
-  assert.match(html, /web-limit\.js/);
+  assert.match(html, /web-limit(?:\.[a-f0-9]{10})?\.js/);
   const js = await request("GET", "/web-limit.js");
   assert.equal(js.status, 200);
   assert.match(js.body.toString("utf8"), /webFreeSearchLimit/);

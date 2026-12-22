@@ -140,6 +140,12 @@ test("home shell is small and points at the split assets", async () => {
   assert.match(html, /src="\/assets\/app\.[a-f0-9]{10}\.js"/);
   assert.match(html, /href="\/assets\/styles\.[a-f0-9]{10}\.css"/);
   assert.match(html, /src="\/assets\/log\.[a-f0-9]{10}\.js"/);
+  assert.match(html, /src="\/assets\/pocket-web\.[a-f0-9]{10}\.js"/);
+  assert.match(html, /src="\/assets\/owner\.[a-f0-9]{10}\.js"/);
+  assert.match(html, /src="\/assets\/web-limit\.[a-f0-9]{10}\.js"/);
+  assert.match(res.headers.link || "", /rel=preload; as=style/);
+  assert.match(res.headers.link || "", /rel=preload; as=script/);
+  assert.match(res.headers.link || "", /barlow-condensed-700\.woff2/);
   assert.match(html, /id="new-search"[^>]*>New search</);
   assert.doesNotMatch(html, /onclick=/);
   assert.doesNotMatch(html, /wake up/);
@@ -160,6 +166,11 @@ test("home shell is small and points at the split assets", async () => {
   assert.match(js.headers["cache-control"], /immutable/);
   assert.ok(js.body.length < fs.statSync(path.join(root, "public/app.js")).size);
   assert.match(js.body.toString("utf8"), /function plateLookup/);
+  assert.match(js.body.toString("utf8"), /\/assets\/catalog\.[a-f0-9]{10}\.js/);
+  const pocket = html.match(/src="(\/assets\/pocket-web\.[a-f0-9]{10}\.js)"/);
+  const pocketJs = await request("GET", pocket[1]);
+  assert.equal(pocketJs.status, 200);
+  assert.match(pocketJs.headers["cache-control"], /immutable/);
   const cssHref = html.match(/href="(\/assets\/styles\.[a-f0-9]{10}\.css)"/);
   const css = await request("GET", cssHref[1]);
   assert.equal(css.status, 200);
@@ -175,6 +186,21 @@ test("catalog, safety and P0420 shard are served and cacheable", async () => {
   const makes = JSON.parse(catalog.body.toString("utf8")).vehicleData;
   assert.ok(makes.Ford.Focus.Petrol.includes("1.0"));
   assert.match(catalog.headers["cache-control"], /immutable/);
+  const home = await request("GET", "/");
+  const hashedApp = home.body.toString("utf8").match(/src="(\/assets\/app\.[a-f0-9]{10}\.js)"/);
+  const appJs = (await request("GET", hashedApp[1])).body.toString("utf8");
+  const hashedCatalog = appJs.match(/\/assets\/catalog\.[a-f0-9]{10}\.js/);
+  assert.ok(hashedCatalog, "website app.js should load catalog from a hashed cacheable URL");
+  const catalogJs = await request("GET", hashedCatalog[0]);
+  assert.equal(catalogJs.status, 200);
+  assert.match(catalogJs.headers["content-type"], /json/);
+  assert.match(catalogJs.headers["cache-control"], /immutable/);
+  assert.deepEqual(JSON.parse(catalogJs.body.toString("utf8")).vehicleData.Ford.Focus.Petrol.includes("1.0"), true);
+  const hashedObd = appJs.match(/\/assets\/obd-p04\.[a-f0-9]{10}\.js/);
+  assert.ok(hashedObd, "website app.js should load OBD shards from hashed cacheable URLs");
+  const obdJs = await request("GET", hashedObd[0]);
+  assert.equal(obdJs.status, 200);
+  assert.match(obdJs.headers["cache-control"], /immutable/);
   const trims = await request("GET", "/trims.json");
   assert.equal(trims.status, 200);
   assert.match(trims.headers["cache-control"], /immutable/);
@@ -318,6 +344,9 @@ test("sorting is natural and trims follow the engine", () => {
   assert.equal(sandbox.ccToLitres("1968cc"), "2.0");
   assert.equal(sandbox.matchEngineSize(["1.0", "1.6", "2.0"], "1.6"), "1.6");
   assert.equal(sandbox.matchEngineSize(["1.0", "2.0"], "1.6"), "");
+  const listed = sandbox.platePrefill({ make: "FORD", year: 2018, fuel: "PETROL", engineSize: "1598cc" });
+  assert.equal(listed.fuelListed, "PETROL");
+  assert.equal(listed.engineListed, "1598cc");
   assert.equal(sandbox.daResolveMake("ford"), "Ford");
   assert.equal(sandbox.daResolveMake("MERCEDES-BENZ"), "Mercedes");
   assert.equal(sandbox.daResolveMake("Not A Real Make"), null);
@@ -693,6 +722,59 @@ test("new search resets the form and earlier choices clear what follows", () => 
   assert.equal(els.year.focused, true);
 });
 
+test("plate lookup explains a DVLA fuel or engine that is not in the list", () => {
+  const ids = ["year", "make", "model", "fuel", "engine", "lookup-status"];
+  const els = {};
+  ids.forEach((id) => { els[id] = searchControl(""); });
+  const sandbox = {
+    console,
+    Intl,
+    fetch: () => Promise.reject(new Error("offline")),
+    requestIdleCallback() {},
+    setTimeout,
+    clearTimeout,
+    location: { hostname: "asktoby.co.uk" },
+    window: {},
+    document: {
+      createElement() { return { value: "", textContent: "" }; },
+      getElementById(id) { return els[id] || null; },
+      querySelector(sel) {
+        if (sel === ".modes") return { addEventListener() {}, querySelectorAll() { return []; } };
+        return null;
+      },
+      body: { children: [] },
+    },
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync(path.join(root, "public/app.js"), "utf8"), sandbox, { filename: "app.js" });
+  sandbox.askLoadCatalog({
+    Ford: { Focus: { Petrol: ["1.0", "1.6"], Diesel: ["1.5"] } },
+    Tesla: { "Model 3": { Electric: ["Electric"] } },
+  });
+  vm.runInContext('plateHint = platePrefill({ make: "FORD", year: 2018, fuel: "PETROL", engineSize: "1999cc" })', sandbox);
+  els.make.value = "Ford";
+  els.model.value = "Focus";
+  els.fuel.value = "Petrol";
+  els.engine.value = "";
+  const engineMsg = sandbox.plateMismatchMessage();
+  assert.match(engineMsg, /DVLA listed engine size 1999cc/);
+  assert.match(engineMsg, /pick the closest option/);
+  vm.runInContext('plateHint = platePrefill({ make: "TESLA", year: 2020, fuel: "PETROL", engineSize: "" })', sandbox);
+  els.make.value = "Tesla";
+  els.model.value = "Model 3";
+  els.fuel.value = "";
+  const fuelMsg = sandbox.plateMismatchMessage();
+  assert.match(fuelMsg, /DVLA listed fuel as PETROL/);
+  assert.match(fuelMsg, /pick the closest option/);
+  vm.runInContext('plateHint = platePrefill({ make: "FORD", year: 2018, fuel: "PETROL", engineSize: "999cc" })', sandbox);
+  els.make.value = "Ford";
+  els.model.value = "Focus";
+  els.fuel.value = "Petrol";
+  assert.equal(sandbox.plateMismatchMessage(), "");
+  assert.match(fs.readFileSync(path.join(root, "public/app.js"), "utf8"), /gov\.uk\/check-vehicle-recall/);
+  assert.doesNotMatch(fs.readFileSync(path.join(root, "public/app.js"), "utf8"), /await ensureTrims\(\)/);
+});
+
 test("fault cards are ordered by commonness, then relevance", async () => {
   const sandbox = {
     console,
@@ -756,6 +838,15 @@ test("favicon, branded 404, fault pages and the private 404 log", async () => {
   assert.equal(ico.body.readUInt16LE(2), 1);
   assert.ok(ico.body.length > 32);
 
+  const badge = fs.readFileSync(path.join(root, "public/asktoby-badge-header.png"));
+  assert.equal(badge.readUInt32BE(16), 126);
+  assert.equal(badge.readUInt32BE(20), 126);
+  assert.ok(badge.length < 50000, "header badge should be shrunk for 42px display");
+  const favicon = fs.readFileSync(path.join(root, "public/favicon.svg"));
+  assert.ok(favicon.length < 80000, "favicon.svg should not embed the full 256px PNG");
+  assert.equal(favicon.equals(fs.readFileSync(path.join(root, "public/logo.svg"))), true);
+  assert.equal(badge.equals(fs.readFileSync(path.join(root, "mobile/www/asktoby-badge-header.png"))), true);
+
   const missing = await request("GET", "/no-such-page");
   assert.equal(missing.status, 404);
   const missingHtml = missing.body.toString("utf8");
@@ -769,6 +860,11 @@ test("favicon, branded 404, fault pages and the private 404 log", async () => {
   assert.equal(apiMissing.status, 404);
   assert.deepEqual(JSON.parse(apiMissing.body.toString("utf8")), { error: "Not found" });
   assert.match(apiMissing.headers["content-type"], /json/);
+
+  const dataMissing = await request("GET", "/data/does-not-exist.json");
+  assert.equal(dataMissing.status, 404);
+  assert.equal(dataMissing.headers["cache-control"], "no-store");
+  assert.deepEqual(JSON.parse(dataMissing.body.toString("utf8")), { error: "Not found" });
 
   const denied = await request("GET", "/api/not-found");
   assert.equal(denied.status, 401);
