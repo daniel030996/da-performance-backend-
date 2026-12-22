@@ -8,7 +8,7 @@ The live site is the Render web service `da-performance-dvla-api` (https://da-pe
 
 | Route | Purpose |
 |---|---|
-| `GET /` | Ask Toby (`public/index.html`). Styles and scripts are served minified from `/assets/<name>.<hash>.<ext>` with a long immutable cache. HTML stays `no-cache`. `/app.js` and `/styles.css` use a short browser cache and a longer Cloudflare edge cache (`s-maxage=3600`, `stale-while-revalidate=86400`) with an ETag. |
+| `GET /` | Ask Toby (`public/index.html`). Styles and scripts are served minified from `/assets/<name>.<hash>.<ext>` with a long immutable cache. HTML stays `no-cache` and sends `Link` preload headers for the hashed CSS, hashed app script and the display font. `/app.js` and `/styles.css` use a short browser cache and a longer Cloudflare edge cache (`s-maxage=3600`, `stale-while-revalidate=86400`) with an ETag. Startup JSON (`catalog.json`, `trims.json`, `safety.json`, `legacy-faults.json`, `/obd/*.json`) is also served at hashed `/assets/….js` URLs so Cloudflare can cache it by default file extension. The original `.json` URLs stay in place. |
 | `GET /privacy` | Privacy policy |
 | `GET /faults/<make>` | Crawlable common-fault page for a make |
 | `GET /faults/<make>/<model>` | Same for a popular (researched) model |
@@ -24,7 +24,7 @@ The live site is the Render web service `da-performance-dvla-api` (https://da-pe
 | `GET /api/fault-log?limit=100` | Last logged faults. Needs `Authorization: Bearer $LOG_READ_TOKEN` |
 | `GET /api/not-found?limit=100` | Recent unknown-path hits (path, timestamp, user agent). Same bearer token. Not public. |
 | `POST /api/mot` | Optional DVSA MOT history for `{registration}`. Returns `{available:false}` with HTTP 200 when the DVSA env vars are unset, so the page never errors. When they are set, returns `{available:true, motHistory}` (latest test, mileage, advisories, major/dangerous defects, outstanding recall). Cached for 24 hours at `mot:v1:<REG>`. The page calls this after `/api/vehicle`, so the registration lookup does not wait on DVSA. |
-| `GET /data/…` | Fault JSON used by the page. `Cache-Control: public, max-age=300, s-maxage=3600, stale-while-revalidate=86400` plus an ETag. |
+| `GET /data/…` | Fault JSON used by the page. `Cache-Control: public, max-age=300, s-maxage=3600, stale-while-revalidate=86400` plus an ETag. Missing files answer `Cache-Control: no-store`. |
 
 ## Environment variables (set on the host, never committed)
 

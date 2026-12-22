@@ -154,6 +154,26 @@ test("safety.json is requested under its current content hash (it is served immu
   assert.ok(app.includes('"/safety.json?v=' + hash + '"'), "ASSET.safety hash is stale");
 });
 
+test("recalls outside the selected year are left out of the candidate list", async () => {
+  const H = await page();
+  const load = H.run("daLoadVehicleData");
+  const cands = H.run("daCandidates");
+  const fits = H.run("daRecallFitsYear");
+  const d = await load("Ford", "Focus");
+  const recallTitles = (rows) => rows.filter((row) => row.recall || /^Recall:/.test(row.title || "")).map((row) => row.title);
+  const year1998 = recallTitles(cands(d, { make: "Ford", model: "Focus", fuel: "Petrol", year: "1998" }));
+  const year2018 = recallTitles(cands(d, { make: "Ford", model: "Focus", fuel: "Petrol", year: "2018" }));
+  const anyYear = recallTitles(cands(d, { make: "Ford", model: "Focus", fuel: "Petrol" }));
+  assert.ok(year1998.some((title) => /Door latch concern/i.test(title)));
+  assert.equal(year2018.some((title) => /Door latch concern/i.test(title)), false);
+  assert.ok(anyYear.some((title) => /Door latch concern/i.test(title)));
+  assert.equal(fits({ recall: { buildStart: "03/09/1998", buildEnd: "18/11/1998" }, title: "Recall: Door latch concern" }, "1998"), true);
+  assert.equal(fits({ recall: { buildStart: "03/09/1998", buildEnd: "18/11/1998" }, title: "Recall: Door latch concern" }, "2018"), false);
+  assert.equal(fits({ recall: { buildStart: "01/03/1998", buildEnd: "" }, title: "Recall: Oil filler cap" }, "1997"), false);
+  assert.equal(fits({ recall: { buildStart: "01/03/1998", buildEnd: "" }, title: "Recall: Oil filler cap" }, "2010"), true);
+  assert.equal(fits({ title: "Worn pads" }, "2018"), true);
+});
+
 test("urgent-safety pinned causes stay first even when they show a lower Common %", async () => {
   const H = await page();
   for (const [mk, model, fuel, problem] of [

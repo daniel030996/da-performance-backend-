@@ -118,7 +118,7 @@ test("owner login stays disabled when env vars are unset", async () => {
 
   const home = await request(disabledPort, "GET", "/");
   assert.equal(home.status, 200);
-  assert.match(home.body.toString("utf8"), /owner\.js/);
+  assert.match(home.body.toString("utf8"), /owner(?:\.[a-f0-9]{10})?\.js/);
   const js = await request(disabledPort, "GET", "/owner.js");
   assert.equal(js.status, 200);
   assert.match(js.body.toString("utf8"), /Owner sign in/);
