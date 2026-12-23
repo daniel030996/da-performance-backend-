@@ -206,8 +206,8 @@ function preloadLinkHeader() {
   return parts.join(", ");
 }
 
-function sendPage(res, html) {
-  res.set("Cache-Control", "no-cache");
+function sendPage(res, html, cacheControl = "public, max-age=0, s-maxage=300, stale-while-revalidate=600") {
+  res.set("Cache-Control", cacheControl);
   const link = preloadLinkHeader();
   if (link) res.set("Link", link);
   res.type("html").send(applyAssetUrls(html));
@@ -799,7 +799,7 @@ function noteNotFound(req) {
 function sendHtmlNotFound(req, res) {
   noteNotFound(req);
   res.status(404);
-  sendPage(res, seo.renderNotFound(cssHref()));
+  sendPage(res, seo.renderNotFound(cssHref()), "no-cache");
 }
 
 async function appendNotFound(entry) {

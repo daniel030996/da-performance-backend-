@@ -151,7 +151,7 @@ test("home shell is small and points at the split assets", async () => {
   assert.doesNotMatch(html, /wake up/);
   assert.doesNotMatch(html, /const vehicleData/);
   assert.doesNotMatch(html, /P0010/);
-  assert.equal(res.headers["cache-control"], "no-cache");
+  assert.equal(res.headers["cache-control"], "public, max-age=0, s-maxage=300, stale-while-revalidate=600");
   const csp = res.headers["content-security-policy"];
   assert.match(csp, /connect-src 'self'/);
   assert.match(csp, /script-src 'self'/);

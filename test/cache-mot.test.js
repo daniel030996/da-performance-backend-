@@ -161,12 +161,12 @@ test("edge cache headers for data, app.js and styles.css keep HTML and API priva
   assert.ok(css.headers.etag);
 
   const home = await request("GET", "/");
-  assert.equal(home.headers["cache-control"], "no-cache");
+  assert.equal(home.headers["cache-control"], "public, max-age=0, s-maxage=300, stale-while-revalidate=600");
   const privacy = await request("GET", "/privacy.html");
   assert.equal(privacy.status, 200);
   assert.equal(privacy.headers["cache-control"], "no-cache");
   const fault = await request("GET", "/faults/ford");
-  assert.equal(fault.headers["cache-control"], "no-cache");
+  assert.equal(fault.headers["cache-control"], "public, max-age=0, s-maxage=300, stale-while-revalidate=600");
   const missing = await request("GET", "/no-such-cache-page");
   assert.equal(missing.status, 404);
   assert.equal(missing.headers["cache-control"], "no-cache");
