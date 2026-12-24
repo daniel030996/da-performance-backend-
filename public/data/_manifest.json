@@ -1,7 +1,7 @@
 {
- "hash": "a82d6ebb7946266ca62582c06f8f5e2ffa055b1952bdca96c4d06379e70e5e90",
+ "hash": "f5112cc450e44f6d438b845be46432834b74a7e60ac5056a12ed7d5981564039",
  "fileCount": 151,
- "totalBytes": 20014206,
+ "totalBytes": 20026357,
  "files": [
   {
    "path": "faults/abarth.json",
@@ -235,8 +235,8 @@
   },
   {
    "path": "faults/fiat.json",
-   "sha256": "01f9e9bc7546d9524db8abe6ca0116ccec7169a5089ec726f2bb4d717354f672",
-   "bytes": 520083
+   "sha256": "3b4abb589081e713612879a2e025c30bbf5c80771948d5e7f048f45405afb41f",
+   "bytes": 521441
   },
   {
    "path": "faults/fisker.json",
@@ -330,8 +330,8 @@
   },
   {
    "path": "faults/lexus.json",
-   "sha256": "a9d0fd0e549aedf7702fccd7c6bfa53b3392e7f9f3bab9358e73d6f61996ee8a",
-   "bytes": 243566
+   "sha256": "d9789ea6535f44074a709c9673680f1f4715bf8f81ac220cf3192c3df8ce292d",
+   "bytes": 245568
   },
   {
    "path": "faults/lotus.json",
@@ -515,8 +515,8 @@
   },
   {
    "path": "faults/nissan.json",
-   "sha256": "5e946f5c42e448d58858c5c7baf9c32323fb4d656a927553aa74304aec34854a",
-   "bytes": 504360
+   "sha256": "a4dbcce1e813f975c2503110208853110cef7d00110e4faa9e6ec7690c566e32",
+   "bytes": 507030
   },
   {
    "path": "faults/omoda.json",
@@ -715,8 +715,8 @@
   },
   {
    "path": "faults/suzuki.json",
-   "sha256": "f9111a12497c1791bbc8c12a466c23b3b3cb697a2c4964756f08138b1c3b3d7c",
-   "bytes": 326349
+   "sha256": "56e1bff95a744d7392f16d358019cf484320a5f6b95165ced75b52014de96207",
+   "bytes": 328892
   },
   {
    "path": "faults/tesla.json",
@@ -725,8 +725,8 @@
   },
   {
    "path": "faults/toyota.json",
-   "sha256": "2f5a8e65f0ad416b09163c4886e20b78c9377c9aae853b2d1680c6c9965c48a5",
-   "bytes": 701259
+   "sha256": "7448b257f239c968849836ffda210c6bd6ac283c6aa0946f5f3824582d6fcd7a",
+   "bytes": 702401
   },
   {
    "path": "faults/vauxhall.json",
@@ -740,8 +740,8 @@
   },
   {
    "path": "faults/volvo.json",
-   "sha256": "346e1c7fa6d066bf241cf9ed05d2967de46dcc50c634a830784c7818714e6b31",
-   "bytes": 834334
+   "sha256": "960daec968fb5e8f7f9632db567bd160f1cf5e2705601b006ce235f594e20cf8",
+   "bytes": 836776
   },
   {
    "path": "faults/xpeng.json",
@@ -755,8 +755,8 @@
   },
   {
    "path": "index.json",
-   "sha256": "b19554c13b2094cf3df0f2bdebb01549dc4d08a281808d0fe21fcb5f04d1088d",
-   "bytes": 57229
+   "sha256": "328fd172ce18c8fe15ddda962d86d9a8562bfad8d7cd678dffbd25168f16cd5e",
+   "bytes": 57223
   }
  ]
 }
