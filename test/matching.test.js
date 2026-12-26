@@ -84,7 +84,7 @@ test("self-test: a model-specific entry shows up for its own first keyword", asy
       }
     }
   }
-  assert.equal(tested, 1303);
+  assert.equal(tested, 1313);
   // Relevance still selects the list. Display order is the commonness percentage, so an exact match is first only when it is also the most common.
   assert.ok(tested - shown <= 5, "never shown: " + (tested - shown));
 });
