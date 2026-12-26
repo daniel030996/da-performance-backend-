@@ -1,7 +1,7 @@
 {
- "hash": "6fec47575d2addc91e666abca21da730e9c8fe4159d21df2c2ed9c73348be1bd",
+ "hash": "e76f073cd1e48adcdee045c2ff5daeebd2305d68bc7122013d26b65209446d23",
  "fileCount": 180,
- "totalBytes": 20098372,
+ "totalBytes": 20107646,
  "files": [
   {
    "path": "faults/abarth.json",
@@ -425,13 +425,13 @@
   },
   {
    "path": "faults/isuzu.json",
-   "sha256": "97d9cc6dafc4bcf77ee11d0f63bc24675ac54baee9f7af9d5f336ed0c6d0132c",
-   "bytes": 29428
+   "sha256": "812d85b7c9a2d1a883a06f25b6d737c3cf82c92e04c08b9468821cec331bf169",
+   "bytes": 32847
   },
   {
    "path": "faults/iveco.json",
-   "sha256": "e457cafd4358515aa9d8ceebca12ef84bb44ebe3a70ec7f001327a1e50a8f580",
-   "bytes": 48819
+   "sha256": "b2c705f927fc467fb741fab1c2939ef54f8c01f66a81a15c4764be6cde7ac854",
+   "bytes": 52744
   },
   {
    "path": "faults/jaecoo.json",
@@ -475,8 +475,8 @@
   },
   {
    "path": "faults/lexus.json",
-   "sha256": "d9789ea6535f44074a709c9673680f1f4715bf8f81ac220cf3192c3df8ce292d",
-   "bytes": 245568
+   "sha256": "87a123f9b160a7b4b31f0e32065b02f0e24d0293e8aa966a2bfc8c5e7fa8aa67",
+   "bytes": 247501
   },
   {
    "path": "faults/lotus.json",
@@ -900,8 +900,8 @@
   },
   {
    "path": "index.json",
-   "sha256": "e0a0e0c85677e819998613b3ec782945eb7ada3a75a084efa7dc693ba177412e",
-   "bytes": 58204
+   "sha256": "76e4a87ae60418de76a05b68e97f1306875f55a07ef714df26dba10021de3340",
+   "bytes": 58201
   }
  ]
 }
