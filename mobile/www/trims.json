@@ -4,7 +4,7 @@
       "id": "ford-focus-mk4",
       "title": "Ford Focus (fourth generation)",
       "url": "https://en.wikipedia.org/wiki/Ford_Focus_(fourth_generation)",
-      "note": "UK photographs and text name Zetec, Titanium, ST-Line, ST-Line X, Active, Active X and Vignale. The petrol ST is a 2.3, which this catalog does not list. The diesel ST is described on the same page and is attached only to the 2.0 diesel."
+      "note": "UK photographs and text name Zetec, Titanium, ST-Line, ST-Line X, Active, Active X and Vignale. The petrol ST is a 2.3. The diesel ST is described on the same page and is attached only to the 2.0 diesel."
     },
     {
       "id": "ford-fiesta-mk7",
@@ -34,7 +34,7 @@
       "id": "vw-polo-mk6",
       "title": "Volkswagen Polo Mk6",
       "url": "https://en.wikipedia.org/wiki/Volkswagen_Polo_Mk6",
-      "note": "UK trims named for 2017 are SE, SEL and R-Line. GTI and GTI+ use a 2.0, which this catalog does not list for the Polo, so they are not shown on the 1.0 or 1.2."
+      "note": "UK trims named for 2017 are SE, SEL and R-Line. GTI and GTI+ use a 2.0."
     },
     {
       "id": "tesla-model-3",
@@ -1162,6 +1162,11 @@
             "ST",
             "ST-2",
             "ST-3"
+          ],
+          "1.6": [
+            "ST",
+            "ST-2",
+            "ST-3"
           ]
         }
       },
@@ -1184,6 +1189,16 @@
             "Titanium",
             "Vignale",
             "Zetec"
+          ],
+          "2.0": [
+            "ST"
+          ],
+          "2.3": [
+            "ST"
+          ],
+          "2.5": [
+            "ST",
+            "RS"
           ]
         },
         "Diesel": {
@@ -1330,6 +1345,10 @@
             "R-Line",
             "SE",
             "SEL"
+          ],
+          "2.0": [
+            "GTI",
+            "GTI+"
           ]
         }
       },
@@ -1753,6 +1772,9 @@
             "Design",
             "GS",
             "Ultimate"
+          ],
+          "2.0": [
+            "VXR"
           ]
         },
         "Hybrid": {
@@ -1782,6 +1804,10 @@
             "GS",
             "Ultimate",
             "YES"
+          ],
+          "1.6": [
+            "SRi",
+            "VXR"
           ]
         },
         "Hybrid": {
@@ -2419,6 +2445,9 @@
           "1.5": [
             "Sport",
             "Sport Plus"
+          ],
+          "2.0": [
+            "Type R"
           ]
         },
         "Hybrid": {
@@ -2511,6 +2540,12 @@
             "esprit Alpine",
             "evolution",
             "techno"
+          ],
+          "1.6": [
+            "Renaultsport"
+          ],
+          "2.0": [
+            "Renaultsport"
           ]
         }
       },
@@ -2535,6 +2570,14 @@
             "evolution",
             "iconic",
             "techno"
+          ]
+        },
+        "Petrol": {
+          "1.8": [
+            "Renaultsport"
+          ],
+          "2.0": [
+            "Renaultsport"
           ]
         }
       }
@@ -2633,7 +2676,9 @@
           "2.0": [
             "Classic",
             "Exclusive",
-            "Sport"
+            "Sport",
+            "Cooper S",
+            "John Cooper Works"
           ]
         }
       },

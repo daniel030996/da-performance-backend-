@@ -6,10 +6,10 @@ let DA_SAFETY = null;
 let DA_URGENT_FALLBACK = null;
 const DA_DISCLAIMER_KEY = 'da-disclaimer-ack-v1';
 const ASSET = {
-  catalog: "/catalog.json?v=5c28358aae18",
+  catalog: "/catalog.json?v=47da35bbd27a",
   faults: "/legacy-faults.json?v=2bf6839cea7d",
   safety: "/safety.json?v=26deedd42534",
-  trims: "/trims.json?v=9326126441a2",
+  trims: "/trims.json?v=dbaf7cedb73e",
   obd: '/obd/'
 };
 const OBD_V = "e3d2c1ebb827";
@@ -50,19 +50,18 @@ function ccToLitres(engineSize) {
 function matchEngineSize(options, litres) {
   const target = Number(litres);
   if (!Number.isFinite(target)) return '';
-  let best = '';
-  let bestDiff = 0.16;
+  const want = (Math.round(target * 10) / 10).toFixed(1);
+  let found = '';
   (options || []).forEach(function (opt) {
-    if (/electric/i.test(String(opt))) return;
+    if (found || /electric/i.test(String(opt))) return;
     const n = parseFloat(opt);
     if (!Number.isFinite(n)) return;
-    const diff = Math.abs(n - target);
-    if (diff < bestDiff - 1e-9 || (Math.abs(diff - bestDiff) < 1e-9 && (best === '' || n < parseFloat(best)))) {
-      best = String(opt);
-      bestDiff = diff;
-    }
+    if ((Math.round(n * 10) / 10).toFixed(1) === want) found = String(opt);
   });
-  return best;
+  return found;
+}
+function plateMakeMatches(make) {
+  return !plateHint || !plateHint.make || !make || plateHint.make === make;
 }
 function platePrefill(data) {
   const rawMake = data && data.make ? String(data.make) : '';
@@ -171,14 +170,24 @@ function fuelsFor(make, model) {
     ? Object.keys(trimCatalog.engines[make][model]) : [];
   const extraTrim = trimCatalog && trimCatalog.trims && trimCatalog.trims[make] && trimCatalog.trims[make][model]
     ? Object.keys(trimCatalog.trims[make][model]) : [];
-  return askSort(askUnique(base.concat(extraEng, extraTrim)));
+  const list = askSort(askUnique(base.concat(extraEng, extraTrim)));
+  if (plateHint && plateHint.fuel && plateMakeMatches(make) && list.indexOf(plateHint.fuel) < 0) {
+    return askSort(askUnique(list.concat([plateHint.fuel])));
+  }
+  return list;
 }
 function enginesFor(make, model, fuel) {
   const fromCat = vehicleData[make] && vehicleData[make][model] && vehicleData[make][model][fuel]
     ? vehicleData[make][model][fuel] : [];
   const extra = trimCatalog && trimCatalog.engines && trimCatalog.engines[make] && trimCatalog.engines[make][model] && trimCatalog.engines[make][model][fuel]
     ? trimCatalog.engines[make][model][fuel] : [];
-  return askSort(askUnique([].concat(fromCat, extra).filter(function (size) { return size && String(size).trim(); })), 'engine');
+  let list = askSort(askUnique([].concat(fromCat, extra).filter(function (size) { return size && String(size).trim(); })), 'engine');
+  if (plateHint && plateHint.litres && plateHint.fuel !== 'Electric' && fuel && fuel !== 'Electric'
+      && plateMakeMatches(make) && (!plateHint.fuel || plateHint.fuel === fuel)
+      && !matchEngineSize(list, plateHint.litres)) {
+    list = askSort(askUnique(list.concat([plateHint.litres])), 'engine');
+  }
+  return list;
 }
 function trimsFor(make, model, fuel, engine) {
   const node = trimCatalog && trimCatalog.trims && trimCatalog.trims[make] && trimCatalog.trims[make][model];
@@ -1236,7 +1245,9 @@ function daResolveModel(make, raw) {
 function daFuel(raw) {
   const f = String(raw || '').toUpperCase();
   if (!f) return '';
+  if (/HEAVY\s*OIL/.test(f)) return 'Diesel';
   if (/HYBRID/.test(f)) return 'Hybrid';
+  if ((/PETROL/.test(f) || /DIESEL/.test(f)) && /ELECTRIC/.test(f)) return 'Hybrid';
   if (/ELECTRIC/.test(f)) return 'Electric';
   if (/DIESEL/.test(f)) return 'Diesel';
   if (/PETROL|GAS/.test(f)) return 'Petrol';
