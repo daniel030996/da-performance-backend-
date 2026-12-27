@@ -105,6 +105,9 @@ before(async () => {
         taxDueDate: "2026-05-01",
         co2Emissions: 121,
         euroStatus: "EURO 6",
+        monthOfFirstRegistration: "2019-03",
+        typeApproval: "M1",
+        revenueWeight: 1680,
       }));
     });
   });
@@ -199,6 +202,12 @@ test("repeat registration lookups skip DVLA and return MOT and tax fields", asyn
   assert.equal(body.taxDueDate, "2026-05-01");
   assert.equal(body.co2Emissions, 121);
   assert.equal(body.euroStatus, "EURO 6");
+  assert.equal(body.monthOfFirstRegistration, "2019-03");
+  assert.equal(body.typeApproval, "M1");
+  assert.equal(body.revenueWeight, 1680);
+  assert.equal(body.engineCapacity, 999);
+  assert.equal(body.yearOfManufacture, 2019);
+  assert.equal(body.fuelType, "PETROL");
   assert.equal(dvlaHits, beforeHits + 1);
 
   const second = await request("POST", "/api/vehicle", {
@@ -397,6 +406,16 @@ test("the page flags the same MOT topics and renders MOT and tax pills", () => {
   assert.match(html, /mot-pill-bad/);
   assert.match(html, /CO2 121 g\/km/);
   assert.match(html, /EURO 6/);
+  const taxed = page.run("askMotStatusHtml")({
+    motStatus: "Valid",
+    motExpiryDate: "2027-01-27",
+    taxStatus: "Untaxed",
+    co2Emissions: 127,
+    monthOfFirstRegistration: "2014-06",
+    yearOfManufacture: 2014,
+    fuelType: "DIESEL",
+  });
+  assert.match(taxed, /CO2 127 g\/km · £170\/yr tax/);
 
   const expired = page.run("askMotStatusHtml")({ motStatus: "Not valid", motExpiryDate: "2024-01-02" });
   assert.match(expired, /MOT expired 2 Jan 2024/);

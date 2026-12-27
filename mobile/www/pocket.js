@@ -281,6 +281,9 @@
     var g = GUIDES[id];
     if (!g || !$('guide-body')) return;
     $('guide-body').innerHTML = g.html;
+    $('guide-body').removeAttribute('data-fold-ready');
+    if (typeof askExpandFold === 'function') askExpandFold('guide');
+    if (typeof askBindFolds === 'function') askBindFolds($('guide-body'));
     showTab('guide');
   }
 

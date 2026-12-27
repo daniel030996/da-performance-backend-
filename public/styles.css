@@ -372,6 +372,55 @@ textarea { min-height: 96px; resize: vertical; }
   box-shadow: none;
 }
 
+.btn-common, #common-faults-btn {
+  margin-top: 0;
+  margin-bottom: 12px;
+}
+
+.fold-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.fold-bar > h2, .fold-bar > h3, .fold-bar > .kicker, .fold-bar > .sect, .fold-bar > .fold-title, .fold-bar > summary {
+  margin: 0;
+  flex: 1;
+}
+.fold-toggle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 159, 10, 0.35);
+  background: rgba(255, 159, 10, 0.08);
+  color: #FFB340;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.fold-chevron {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translateY(-1px);
+  transition: transform 0.18s ease;
+}
+.is-collapsed > .fold-bar .fold-chevron { transform: rotate(-45deg) translateY(1px); }
+.is-collapsed > .fold-body { display: none; }
+.disclaimer.is-fold, .site-footer p.is-fold { padding-top: 2px; }
+.disclaimer .fold-bar, .site-footer .fold-bar { max-width: 960px; margin: 0 auto; }
+.vehicle.is-fold .fold-bar { margin-bottom: 6px; }
+.fault.is-fold .fold-bar { align-items: flex-start; }
+.garage-box { margin-bottom: 8px; }
+@media (prefers-reduced-motion: reduce) {
+  .fold-chevron { transition: none; }
+}
+
 .btn:disabled { opacity: 0.72; cursor: wait; }
 
 .trust {
