@@ -672,8 +672,11 @@ app.post("/api/vehicle", express.json({ limit: "10kb" }), async (req, res) => {
       // DVLA VES does not return a model; kept for frontend compatibility.
       model: v.model || null,
       year: v.yearOfManufacture || null,
+      yearOfManufacture: v.yearOfManufacture || null,
       fuel: v.fuelType || null,
+      fuelType: v.fuelType || null,
       engineSize: v.engineCapacity ? `${v.engineCapacity}cc` : null,
+      engineCapacity: v.engineCapacity == null || v.engineCapacity === "" ? null : v.engineCapacity,
       colour: v.colour || null,
       motStatus: v.motStatus || null,
       motExpiryDate: v.motExpiryDate || null,
@@ -681,6 +684,9 @@ app.post("/api/vehicle", express.json({ limit: "10kb" }), async (req, res) => {
       taxDueDate: v.taxDueDate || null,
       co2Emissions: v.co2Emissions == null || v.co2Emissions === "" ? null : v.co2Emissions,
       euroStatus: v.euroStatus || null,
+      monthOfFirstRegistration: v.monthOfFirstRegistration || null,
+      typeApproval: v.typeApproval || null,
+      revenueWeight: v.revenueWeight == null || v.revenueWeight === "" ? null : v.revenueWeight,
     };
     await vehicleCache.set(registration, body);
     return res.json(body);

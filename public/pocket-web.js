@@ -50,6 +50,7 @@
     strip.innerHTML = list.slice(0, 4).map(function (car) {
       return '<button type="button" class="gcar" data-reg="' + esc(car.reg || '') + '"><span class="a">' + esc(car.name || 'Saved car') + '</span><span class="b">' + esc(car.reg || car.extra || '') + '</span></button>';
     }).join('');
+    if (typeof askBindFolds === 'function') askBindFolds(document);
   }
 
   var GUIDES = {
@@ -64,6 +65,9 @@
     panel.innerHTML = GUIDES[id];
     panel.hidden = false;
     panel.classList.remove('hidden');
+    panel.removeAttribute('data-fold-ready');
+    if (typeof askExpandFold === 'function') askExpandFold('guide');
+    if (typeof askBindFolds === 'function') askBindFolds(panel);
   }
 
   function wire() {

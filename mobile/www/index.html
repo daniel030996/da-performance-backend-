@@ -96,8 +96,10 @@
 
     <div id="lookup-status" class="status" hidden></div>
 
-    <div class="sect">My Garage <small id="garage-count">See all · 0 saved</small></div>
-    <div class="gstrip" id="garage-strip"></div>
+    <div class="garage-box" data-fold="garage" data-fold-persist="1" data-fold-title="My Garage">
+      <div class="sect">My Garage <small id="garage-count">See all · 0 saved</small></div>
+      <div class="gstrip" id="garage-strip"></div>
+    </div>
 
     <button type="button" class="topup" id="home-topup">
       <span class="tib">+</span>
@@ -112,7 +114,8 @@
       <div class="tt">Fault results<small>TOBY’S BRIEFING</small></div>
       <div class="credits"><span class="dot" id="credit-count-2">5</span>searches left</div>
     </div>
-    <div class="gl veh" id="vehicle-section">
+    <div class="gl veh" id="vehicle-section" data-fold="vehicle" data-fold-title="The car">
+      <p class="kicker">The car</p>
       <div class="plate" id="results-plate"><div class="pstrip"><span>UK</span></div><div class="preg" id="results-reg">—</div></div>
       <div>
         <div class="a" id="vehicle-name"></div>
@@ -120,10 +123,11 @@
       </div>
     </div>
     <div id="mot-status" class="mot-row" hidden></div>
-    <details id="mot-history" class="gl mot-card" hidden>
+    <details id="mot-history" class="gl mot-card" hidden data-fold="mot" data-fold-title="MOT History &amp; Advisories">
       <summary><span id="mot-history-title">MOT History &amp; Advisories</span></summary>
       <div id="mot-history-body"></div>
     </details>
+    <button type="button" class="btn hidden" id="common-faults-btn" hidden>View common faults</button>
     <div class="sym">What’s it doing? <span class="q" id="results-symptom"></span></div>
     <label class="sr" for="problem">What’s it doing?</label>
     <textarea id="problem" rows="2" class="field" placeholder="Describe the symptom"></textarea>
@@ -131,14 +135,18 @@
     <div id="result-status" class="status" hidden></div>
     <div id="output" class="hidden"></div>
     <div id="intro" class="hidden"></div>
-    <p class="disclaimer">Guidance only, not a professional diagnosis. If the car doesn’t feel safe, stop and call a garage.</p>
+    <p class="disclaimer" data-fold="disclaimer" data-fold-persist="1" data-fold-title="Guidance">Guidance only, not a professional diagnosis. If the car doesn’t feel safe, stop and call a garage.</p>
   </section>
 
   <section id="screen-garage" class="panel">
-    <div class="sect">My Garage <small>Saved on this device</small></div>
-    <div id="garage-full"></div>
-    <div class="sect">Search history</div>
-    <div id="garage-history"></div>
+    <div class="garage-box" data-fold="garage-full" data-fold-persist="1" data-fold-title="My Garage">
+      <div class="sect">My Garage <small>Saved on this device</small></div>
+      <div id="garage-full"></div>
+    </div>
+    <div class="garage-box" data-fold="history" data-fold-persist="1" data-fold-title="Search history">
+      <div class="sect">Search history</div>
+      <div id="garage-history"></div>
+    </div>
     <button type="button" class="cta" id="history-btn">Show saved searches</button>
   </section>
 
@@ -154,7 +162,7 @@
 
   <section id="screen-topup" class="panel">
     <div class="sect">Top Up <small>Keep diagnosing</small></div>
-    <div class="gl" style="margin-top:10px;padding:16px;border-radius:18px">
+    <div class="gl" style="margin-top:10px;padding:16px;border-radius:18px" data-fold="topup-info" data-fold-persist="1" data-fold-title="Top-up">
       <p>The paid app includes <b>5 searches</b>. A top-up adds <b>10 searches for £1.99</b>.</p>
       <button type="button" class="cta" id="buy-topup">Buy 10 searches · £1.99</button>
       <button type="button" class="manual" id="restore-purchases" style="width:100%;margin-top:10px">Restore Purchases</button>
@@ -176,7 +184,7 @@
 
   <section id="screen-guide" class="panel">
     <button type="button" class="bk" id="guide-back">‹ Back</button>
-    <div class="gl guide-body" id="guide-body"></div>
+    <div class="gl guide-body" id="guide-body" data-fold="guide" data-fold-title="Handy guide"></div>
   </section>
 </div>
 

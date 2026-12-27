@@ -76,7 +76,7 @@
     </div>
   </div>
 </header>
-<div class="disclaimer">
+<div class="disclaimer" data-fold="disclaimer" data-fold-persist="1" data-fold-title="Guidance">
   <div class="wrap">
     <p><strong>Guidance only, not professional advice.</strong> Ask Toby ranks likely faults from common patterns. It is not a diagnosis, a repair instruction, or a substitute for a qualified mechanic. If the car doesn’t feel safe to drive, stop and call a garage or a breakdown service.</p>
   </div>
@@ -165,14 +165,16 @@
         <button type="button" class="gcd" data-guide="safe"><span class="a">Safe to Drive?</span><span class="b">Instant safety check</span></button>
         <button type="button" class="gcd" data-guide="garage"><span class="a">Before the Garage</span><span class="b">Know what to ask</span></button>
       </div>
-      <div id="guide-panel" class="gl guide-panel hidden" hidden></div>
+      <div id="guide-panel" class="gl guide-panel hidden" hidden data-fold="guide" data-fold-title="Handy guide"></div>
 
       <button type="button" class="manual-toggle" id="manual-toggle">
         <span class="tx"><span class="a">Manual Search · no plate?</span><span class="b" id="manual-summary">Make, model, year, engine, trim</span></span>
       </button>
 
-      <div class="sect">My Garage <small id="garage-count">See all · 0 saved</small></div>
-      <div class="gstrip" id="garage-strip"></div>
+      <div class="garage-box" data-fold="garage" data-fold-persist="1" data-fold-title="My Garage">
+        <div class="sect">My Garage <small id="garage-count">See all · 0 saved</small></div>
+        <div class="gstrip" id="garage-strip"></div>
+      </div>
 
       <button type="button" class="topup-cue" id="web-topup" hidden>
         <span class="tx"><span class="a">+10 searches top-up</span><span class="b">Running low? Keep diagnosing in the app</span></span>
@@ -181,24 +183,25 @@
 
       <div id="vehicle-section" class="hidden">
         <p class="briefing">Fault results<small>TOBY’S BRIEFING</small></p>
-        <div class="vehicle">
+        <div class="vehicle" data-fold="vehicle" data-fold-title="The car">
           <p class="kicker">The car</p>
           <h2 id="vehicle-name"></h2>
           <div id="vehicle-extra" class="extra"></div>
           <div id="mot-status" class="mot-row" hidden></div>
           <span class="proven">Proven Model Faults</span>
-          <details id="mot-history" class="mot-card" hidden>
+          <details id="mot-history" class="mot-card" hidden data-fold="mot" data-fold-title="MOT History &amp; Advisories">
             <summary><span id="mot-history-title">MOT History &amp; Advisories</span></summary>
             <div id="mot-history-body"></div>
           </details>
         </div>
+        <button type="button" class="btn btn-common hidden" id="common-faults-btn" hidden>View common faults</button>
         <label class="stack" for="problem">What’s it doing?</label>
         <textarea id="problem" rows="3" placeholder="Knocking over bumps, a warning light, won’t start when hot…" aria-describedby="result-status"></textarea>
         <button type="button" class="btn" id="diagnose-btn">Ask Toby</button>
         <div id="result-status" class="status" role="status" hidden></div>
       </div>
 
-      <div id="intro" class="panel intro">
+      <div id="intro" class="panel intro" data-fold="intro" data-fold-persist="1" data-fold-title="How this works">
         <h2>How this works</h2>
         <ol>
           <li><strong>Tell me the car</strong> — a registration fills in what DVLA knows. You pick the model. Make and model is there if you don’t have the plate.</li>
@@ -209,13 +212,13 @@
 
       <div id="output" class="hidden" aria-live="polite"></div>
       <button type="button" class="linkish" id="history-btn">Searches on this device</button>
-      <div id="garage-history" class="hidden"></div>
+      <div id="garage-history" class="hidden" data-fold="history" data-fold-title="Searches on this device"></div>
     </section>
   </div>
 </main>
 <footer class="site-footer">
   <div class="wrap">
-    <p><strong>Guidance only, not professional advice.</strong> Prices are typical UK ranges, not a quote from a garage.</p>
+    <p data-fold="footer-note" data-fold-persist="1" data-fold-title="Price note"><strong>Guidance only, not professional advice.</strong> Prices are typical UK ranges, not a quote from a garage.</p>
     <nav aria-label="Site">
       <a href="/privacy">Privacy</a>
     </nav>
