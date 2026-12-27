@@ -4,6 +4,7 @@
   'use strict';
 
   var GARAGE_KEY = 'asktoby-garage';
+  var garageExpanded = false;
 
   function $(id) { return document.getElementById(id); }
 
@@ -24,33 +25,81 @@
     });
   }
 
+  function fieldValue(id) {
+    var el = $(id);
+    return el && el.value ? String(el.value) : '';
+  }
+
   function rememberCar() {
     var name = ($('vehicle-name') && $('vehicle-name').textContent) || '';
     var extra = ($('vehicle-extra') && $('vehicle-extra').textContent) || '';
     var reg = ($('reg') && $('reg').value) || '';
     if (!name && !reg) return;
+    var stored = (typeof window !== 'undefined' && window.daVehicle) || {};
     var list = loadGarage().filter(function (row) {
       return (row.reg || row.name) !== (reg || name);
     });
-    list.unshift({ name: name || 'Saved car', extra: extra, reg: reg });
+    list.unshift({
+      name: name || 'Saved car',
+      extra: extra,
+      reg: reg,
+      make: stored.make || fieldValue('make'),
+      model: stored.model || fieldValue('model'),
+      year: fieldValue('year'),
+      fuel: stored.fuel || fieldValue('fuel'),
+      engine: fieldValue('engine'),
+      trim: fieldValue('trim')
+    });
     saveGarage(list);
     drawGarage();
+  }
+
+  function garageButton(car, index) {
+    return '<button type="button" class="gcar" data-garage="' + index + '" data-reg="' + esc(car.reg || '') + '"><span class="a">' + esc(car.name || 'Saved car') + '</span><span class="b">' + esc(car.reg || car.extra || '') + '</span></button>';
   }
 
   function drawGarage() {
     var list = loadGarage();
     var strip = $('garage-strip');
     var count = $('garage-count');
-    if (count) count.textContent = 'See all · ' + list.length + ' saved';
+    var shown = garageExpanded ? list.slice(0, 12) : list.slice(0, 4);
+    if (count) {
+      if (list.length > 4) {
+        count.hidden = false;
+        count.removeAttribute('hidden');
+        count.textContent = garageExpanded ? 'Show less' : ('See all · ' + list.length + ' saved');
+        count.setAttribute('aria-expanded', garageExpanded ? 'true' : 'false');
+        count.setAttribute('aria-controls', 'garage-strip');
+      } else {
+        garageExpanded = false;
+        count.hidden = true;
+        count.setAttribute('hidden', '');
+        count.textContent = list.length ? (list.length + ' saved') : 'See all · 0 saved';
+        count.setAttribute('aria-expanded', 'false');
+      }
+    }
     if (!strip) return;
     if (!list.length) {
       strip.innerHTML = '<p class="fine">Saved cars stay on this device after a lookup.</p>';
       return;
     }
-    strip.innerHTML = list.slice(0, 4).map(function (car) {
-      return '<button type="button" class="gcar" data-reg="' + esc(car.reg || '') + '"><span class="a">' + esc(car.name || 'Saved car') + '</span><span class="b">' + esc(car.reg || car.extra || '') + '</span></button>';
+    strip.innerHTML = shown.map(function (car, index) {
+      return garageButton(car, index);
     }).join('');
     if (typeof askBindFolds === 'function') askBindFolds(document);
+  }
+
+  function openSavedCar(car) {
+    if (!car) return;
+    if (typeof restoreSavedCar === 'function') {
+      restoreSavedCar(car);
+      return;
+    }
+    var reg = car.reg || '';
+    if (reg && $('reg')) {
+      $('reg').value = reg;
+      if (typeof plateLookup === 'function') plateLookup();
+    }
   }
 
   var GUIDES = {
@@ -68,6 +117,12 @@
     panel.removeAttribute('data-fold-ready');
     if (typeof askExpandFold === 'function') askExpandFold('guide');
     if (typeof askBindFolds === 'function') askBindFolds(panel);
+  }
+
+  function registerWorker() {
+    if (typeof window === 'undefined' || window.Capacitor) return;
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.register('/sw.js').catch(function () {});
   }
 
   function wire() {
@@ -91,14 +146,20 @@
         if (typeof setMode === 'function') setMode('manual');
       });
     }
+    if ($('garage-count')) {
+      $('garage-count').addEventListener('click', function () {
+        if (loadGarage().length <= 4) return;
+        garageExpanded = !garageExpanded;
+        drawGarage();
+      });
+    }
     document.body.addEventListener('click', function (e) {
-      var car = e.target.closest && e.target.closest('[data-reg]');
-      if (!car) return;
-      var reg = car.getAttribute('data-reg');
-      if (reg && $('reg')) {
-        $('reg').value = reg;
-        if (typeof plateLookup === 'function') plateLookup();
-      }
+      var carBtn = e.target.closest && e.target.closest('[data-garage]');
+      if (!carBtn) return;
+      var index = Number(carBtn.getAttribute('data-garage'));
+      var list = loadGarage();
+      var shown = garageExpanded ? list.slice(0, 12) : list.slice(0, 4);
+      openSavedCar(shown[index] || list[index]);
     });
     if (typeof plateLookup === 'function') {
       var origPlate = plateLookup;
@@ -117,6 +178,7 @@
       };
     }
     drawGarage();
+    registerWorker();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);

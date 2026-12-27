@@ -6,7 +6,7 @@ let DA_SAFETY = null;
 let DA_URGENT_FALLBACK = null;
 const DA_DISCLAIMER_KEY = 'da-disclaimer-ack-v1';
 const ASSET = {
-  catalog: "/catalog.json?v=47da35bbd27a",
+  catalog: "/catalog.json?v=32d822db89fb",
   faults: "/legacy-faults.json?v=2bf6839cea7d",
   safety: "/safety.json?v=26deedd42534",
   trims: "/trims.json?v=dbaf7cedb73e",
@@ -757,7 +757,13 @@ function askMotPill(data) {
   if (/not valid/i.test(status)) return { kind: 'bad', text: when ? 'MOT expired ' + when : 'MOT expired' };
   return { kind: 'warn', text: 'MOT ' + status };
 }
+function askVedHistoricExempt(data) {
+  if (askVedHistoric(data)) return true;
+  const status = String((data && data.taxStatus) || '').trim();
+  return /exempt/i.test(status);
+}
 function askTaxPill(data) {
+  if (askVedHistoricExempt(data)) return { kind: 'ok', text: 'Tax Exempt (Historic)' };
   const status = String((data && data.taxStatus) || '').trim();
   if (!status) return null;
   const when = data.taxDueDate ? askFormatDate(data.taxDueDate) : '';
@@ -805,11 +811,35 @@ function askVedOnOrAfter(data, cutoff) {
   if (cutMonth <= 1) return true;
   return null;
 }
+function askVedHistoricCutoffYear() {
+  return new Date().getFullYear() - 40;
+}
 function askVedHistoric(data) {
   const year = askVedYear(data);
-  if (year && year < 1986) return true;
+  const cutoffYear = new Date().getFullYear() - 41;
+  if (year && year <= cutoffYear) return true;
   const month = askVedMonth(data);
-  return !!(month && month < '1986-01');
+  const cut = String(askVedHistoricCutoffYear()) + '-01';
+  return !!(month && month < cut);
+}
+function askVedWeight(data) {
+  if (!data || data.revenueWeight == null || data.revenueWeight === '') return null;
+  const n = Number(data.revenueWeight);
+  return Number.isFinite(n) ? n : null;
+}
+function askVedPassengerCar(data) {
+  const approval = String((data && data.typeApproval) || '').trim().toUpperCase();
+  if (approval === 'M1') return true;
+  if (approval) return false;
+  const weight = askVedWeight(data);
+  if (weight != null && weight > 3500) return false;
+  return true;
+}
+function askVedExpensiveNote(data) {
+  if (!askVedPassengerCar(data)) return '';
+  if (askVedOnOrAfter(data, '2017-04') !== true) return '';
+  if (askVedAnnual(data) !== 200) return '';
+  return '+£440/yr if list price >£40k (£50k EV) for yrs 2–6; Yr 1 varies by CO2';
 }
 function askVedCo2BandRate(co2, before23Mar2006) {
   if (co2 <= 100) return 20;
@@ -833,11 +863,12 @@ function askVedAnnual(data) {
   const approval = String(data.typeApproval || '').trim().toUpperCase();
   const afterMar2001 = askVedOnOrAfter(data, '2001-03');
   if (approval === 'N1') {
-    const weight = data.revenueWeight == null || data.revenueWeight === '' ? null : Number(data.revenueWeight);
-    if (weight != null && Number.isFinite(weight) && weight > 3500) return null;
+    const weight = askVedWeight(data);
+    if (weight != null && weight > 3500) return null;
     if (afterMar2001 === true) return 360;
     if (afterMar2001 !== false) return null;
   }
+  if (!askVedPassengerCar(data)) return null;
   const afterApr2017 = askVedOnOrAfter(data, '2017-04');
   if (afterApr2017 === true) return 200;
   if (afterMar2001 === true && afterApr2017 === false) {
@@ -873,9 +904,11 @@ function askMotStatusHtml(data) {
     pills.push({ kind: 'neutral', text: ved });
   }
   if (data.euroStatus) pills.push({ kind: 'neutral', text: String(data.euroStatus) });
+  const note = askVedExpensiveNote(data);
   return pills.map(function (pill) {
-    return '<span class="mot-pill mot-pill-' + pill.kind + '">' + askEsc(pill.text) + '</span>';
-  }).join('');
+    const title = note && /\/yr tax/.test(pill.text) ? ' title="' + askEsc(note) + '"' : '';
+    return '<span class="mot-pill mot-pill-' + pill.kind + '"' + title + '>' + askEsc(pill.text) + '</span>';
+  }).join('') + (note ? '<p class="fine ved-note">' + askEsc(note) + '</p>' : '');
 }
 function askKnownMakeModel() {
   const stored = window.daVehicle || {};
@@ -1172,6 +1205,84 @@ function confirmManual() {
   setTimeout(() => focusEl('problem'), 200);
   updateNewSearch();
 }
+function askGarageFieldsFromSaved(car) {
+  const extra = String((car && car.extra) || '');
+  const parts = extra.split(/\s*·\s*/).map(function (part) { return part.trim(); }).filter(Boolean);
+  let fuel = String((car && car.fuel) || '').trim();
+  let engine = String((car && car.engine) || '').trim().replace(/L$/i, '');
+  let trim = String((car && car.trim) || '').trim();
+  if (!fuel && parts[0] && /^(Petrol|Diesel|Hybrid|Electric)$/i.test(parts[0])) fuel = parts[0].charAt(0).toUpperCase() + parts[0].slice(1).toLowerCase();
+  if (fuel) fuel = fuel.charAt(0).toUpperCase() + fuel.slice(1).toLowerCase();
+  if (!engine && parts[1]) engine = String(parts[1]).replace(/L$/i, '');
+  if (!trim && parts[2]) trim = parts[2];
+  let make = String((car && car.make) || '').trim();
+  let model = String((car && car.model) || '').trim();
+  let year = String((car && car.year) || '').trim();
+  const name = String((car && car.name) || '').trim();
+  if ((!make || !model || !year) && name) {
+    const resolvedMake = daResolveMake(make || name);
+    if (resolvedMake) {
+      make = make || resolvedMake;
+      const rest = name.replace(new RegExp('^' + resolvedMake.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), '').trim();
+      const yearMatch = rest.match(/\b((?:19|20)\d{2})\b/);
+      if (!year && yearMatch) year = yearMatch[1];
+      const modelRaw = rest.replace(/\b(?:19|20)\d{2}\b/, '').trim();
+      if (!model && modelRaw) model = daResolveModel(make, modelRaw) || modelRaw;
+    }
+  }
+  if (make) make = daResolveMake(make) || make;
+  if (make && model) model = daResolveModel(make, model) || model;
+  return { make: make, model: model, year: year, fuel: fuel, engine: engine, trim: trim };
+}
+async function restoreSavedCar(car) {
+  if (!car) return false;
+  const reg = String(car.reg || '').trim();
+  if (reg) {
+    const box = document.getElementById('reg');
+    if (box) box.value = formatRegInput(reg);
+    if (typeof setMode === 'function') setMode('plate');
+    await plateLookup();
+    return true;
+  }
+  try { await ensureCatalog(); } catch (e) {}
+  ensureTrims().catch(function () {});
+  ensureMakesListed();
+  const fields = askGarageFieldsFromSaved(car);
+  if (!fields.make || !fields.model) {
+    askStatus('error', 'That saved car is missing the make and model. Look it up again.');
+    return false;
+  }
+  plateHint = null;
+  if (typeof setMode === 'function') setMode('manual');
+  const yearSel = document.getElementById('year');
+  const makeSel = document.getElementById('make');
+  const modelSel = document.getElementById('model');
+  const fuelSel = document.getElementById('fuel');
+  const engineSel = document.getElementById('engine');
+  if (makeSel) makeSel.value = fields.make;
+  onMakeChange();
+  if (yearSel && fields.year) yearSel.value = fields.year;
+  if (modelSel) modelSel.value = fields.model;
+  onModelChange();
+  if (fields.fuel && fuelSel) {
+    fuelSel.value = fields.fuel;
+    onFuelChange();
+  }
+  if (fields.engine && engineSel) {
+    const sizes = Array.from(engineSel.options || []).map(function (opt) { return opt.value; }).filter(Boolean);
+    const match = matchEngineSize(sizes, fields.engine) || (sizes.indexOf(fields.engine) >= 0 ? fields.engine : '') || fields.engine;
+    engineSel.value = match;
+    onEngineChange();
+  }
+  if (fields.trim) {
+    const trimSel = document.getElementById('trim');
+    const trimPick = document.getElementById('trim-pick');
+    if (trimSel && trimPick && !trimPick.hidden) trimSel.value = fields.trim;
+  }
+  confirmManual();
+  return true;
+}
+if (typeof window !== 'undefined') window.restoreSavedCar = restoreSavedCar;
 
 
 // ===== Ask Toby fault engine (expand-200). Loads /data/index.json, /data/general.json and
@@ -1565,6 +1676,63 @@ function daCheckSteps(fix) {
   const parts = text.split(/(?<=\.)\s+/).filter(Boolean).slice(0, 3);
   return parts.length ? parts : [text];
 }
+function askShareText() {
+  const name = (document.getElementById('vehicle-name') && document.getElementById('vehicle-name').textContent) || '';
+  const extraEl = document.getElementById('vehicle-extra');
+  const extra = extraEl ? String(extraEl.textContent || '').trim() : '';
+  const out = document.getElementById('output');
+  const titles = [];
+  if (out && typeof out.querySelectorAll === 'function') {
+    out.querySelectorAll('article.fault h3, .fault-title h3').forEach(function (node) {
+      const title = String(node.textContent || '').trim();
+      if (title) titles.push(title);
+    });
+  }
+  if (!titles.length && out) {
+    const html = String(out.innerHTML || '');
+    const re = /<h3>([\s\S]*?)<\/h3>/g;
+    let match;
+    while ((match = re.exec(html))) {
+      const title = match[1].replace(/<[^>]*>/g, '').trim();
+      if (title) titles.push(title);
+    }
+  }
+  const lines = ['Ask Toby fault list', name, extra].filter(Boolean);
+  titles.forEach(function (title, i) { lines.push((i + 1) + '. ' + title); });
+  lines.push('Guidance only, not a diagnosis.');
+  return lines.join('\n');
+}
+function askShowShareToast(message) {
+  const toast = document.getElementById('share-toast');
+  if (!toast) return;
+  toast.textContent = message || 'Copied';
+  toast.hidden = false;
+  if (toast.classList) toast.classList.remove('hidden');
+  setTimeout(function () {
+    toast.hidden = true;
+    if (toast.classList) toast.classList.add('hidden');
+  }, 1800);
+}
+async function shareResults() {
+  const text = askShareText();
+  const payload = { title: 'Ask Toby', text: text };
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      await navigator.share(payload);
+      return;
+    }
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;
+  }
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      askShowShareToast('Copied');
+      return;
+    }
+  } catch (e) {}
+  askShowShareToast('Copy this list from the page');
+}
 function daRender(causes, info) {
   const out = document.getElementById('output');
   const intro = document.getElementById('intro');
@@ -1622,6 +1790,11 @@ function daRender(causes, info) {
       + '</article>';
   });
   if (causes.some(daIsRecall)) html += '<p class="fine">' + daOglHtml() + '</p>';
+  html += '<div class="result-actions" id="result-actions">'
+    + '<button type="button" class="btn btn-share" id="share-results">Share</button>'
+    + '<button type="button" class="btn btn-print" id="print-results">Print</button>'
+    + '<span class="share-toast" id="share-toast" hidden>Copied</span>'
+    + '</div>';
   out.innerHTML = html;
   if (typeof out.querySelectorAll === 'function') {
     out.querySelectorAll('.gauge').forEach(function (gauge) {
@@ -1741,6 +1914,10 @@ async function showCommonFaults(opts) {
     askUpdateCommonFaultsBtn();
     return;
   }
+  if (!refresh) {
+    const allowed = await askCreditGate('diagnosis');
+    if (!allowed) return;
+  }
   commonFaultsBusy = true;
   const btn = document.getElementById('common-faults-btn');
   const orig = btn ? btn.textContent : '';
@@ -1759,9 +1936,13 @@ async function showCommonFaults(opts) {
     const specific = cands.filter(function (entry) {
       return entry && (entry.type === 'model-specific' || entry.type === 'make-specific' || daIsRecall(entry));
     });
+    const researched = specific.some(function (entry) { return entry && (entry.type === 'model-specific' || daIsRecall(entry)); });
     causes = daCommonFaultList(specific.length ? specific : cands);
     const total = d.modelData ? d.modelData.count : causes.length;
-    note = veh.make + ' ' + veh.model + (total ? ' · ' + total + ' fault entries on file' : '') + (veh.fuel ? ' · ' + veh.fuel : '') + ' · common faults for this car';
+    const label = researched
+      ? 'common faults for this car'
+      : 'General common faults (model-specific research not yet available for this car)';
+    note = veh.make + ' ' + veh.model + (total ? ' · ' + total + ' fault entries on file' : '') + (veh.fuel ? ' · ' + veh.fuel : '') + ' · ' + label;
   } catch (e) {
     causes = [];
     note = veh.make + ' ' + veh.model + ' · common fault list not available right now';
@@ -2010,6 +2191,13 @@ function wireUi() {
   askListen('diagnose-btn', 'click', function () { diagnose(); });
   askListen('common-faults-btn', 'click', function () { showCommonFaults(); });
   askListen('history-btn', 'click', function () { showHistory(); });
+  askListen('output', 'click', function (event) {
+    const target = event && event.target;
+    const btn = target && target.closest ? target.closest('#share-results, #print-results') : target;
+    if (!btn) return;
+    if (btn.id === 'share-results') shareResults();
+    if (btn.id === 'print-results' && typeof window.print === 'function') window.print();
+  });
   askListen('ack-disclaimer', 'click', function () { if (typeof daAckDisclaimer === 'function') daAckDisclaimer(); });
 }
 const ASK_FOLD_KEY = 'asktoby-fold';

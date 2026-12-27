@@ -211,6 +211,12 @@ test("info-box fold hooks are on the website and the app shell", () => {
   }
   assert.match(web, /data-fold="intro"/);
   assert.match(web, /data-fold-persist="1"/);
+  assert.match(web, /<div class="footer-note" data-fold="footer-note"/);
+  assert.doesNotMatch(web, /<p data-fold="footer-note"/);
+  assert.match(web, /<button type="button" class="garage-more" id="garage-count"/);
+  const css = fs.readFileSync(path.join(root, "public/styles.css"), "utf8");
+  assert.match(css, /\.fold-toggle \{[\s\S]*min-height:\s*44px/);
+  assert.match(css, /\.fold-toggle \{[\s\S]*min-width:\s*44px/);
   assert.equal(
     fs.readFileSync(path.join(root, "public/app.js"), "utf8"),
     fs.readFileSync(path.join(root, "mobile/www/app.js"), "utf8")

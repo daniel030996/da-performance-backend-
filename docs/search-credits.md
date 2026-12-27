@@ -7,12 +7,13 @@ Ask Toby uses a server-side search balance for the iOS and Android apps. The pub
 A search is used when:
 
 - a diagnosis returns ranked fault results for a vehicle and a symptom (`Start Diagnosis` / `Ask Toby`)
+- viewing common faults for a selected make and model, when search credits or the website free-search limit are enabled
 - an OBD lookup returns a known code explanation
 
 A search is **not** used for:
 
 - a DVLA registration lookup on its own
-- viewing common faults for a selected make and model
+- viewing common faults on the website while `WEB_FREE_SEARCH_LIMIT` is off
 - opening Handy Guides, My Garage, or search history
 - an automatic re-run after changing year, fuel, engine or trim on the same diagnosis
 - a failed lookup (invalid plate, unknown OBD code, empty symptom)
@@ -34,7 +35,7 @@ The same definition is used for the website free-search limit.
 - `public/web-limit.js` does nothing
 - website diagnosis and OBD lookups stay unlimited
 
-Set `WEB_FREE_SEARCH_LIMIT=3` (or `true`) to give each website visitor 3 free searches, then show App Store and Google Play links.
+Set `WEB_FREE_SEARCH_LIMIT=3` (or `true`) to give each website visitor 3 free searches, then show a paywall. Store buttons stay hidden until live App Store and Google Play URLs are configured; until then the dialog says the apps are coming soon.
 
 ## Persistence
 

@@ -110,6 +110,7 @@ app.use(
       directives: {
         defaultSrc: ["'self'"],
         scriptSrc: ["'self'"],
+        workerSrc: ["'self'"],
         styleSrc: ["'self'"],
         imgSrc: ["'self'", "data:", "https:"],
         fontSrc: ["'self'", "data:"],
@@ -328,8 +329,13 @@ app.get("/", (_req, res) => {
 });
 
 app.get("/sitemap.xml", (_req, res) => {
-  res.set("Cache-Control", "no-cache");
+  res.set("Cache-Control", "public, max-age=300, s-maxage=3600");
   res.type("application/xml").send(seo.sitemapXml());
+});
+
+app.get("/sw.js", (_req, res) => {
+  res.set("Cache-Control", "no-cache");
+  res.type("application/javascript").send(fs.readFileSync(path.join(__dirname, "public", "sw.js"), "utf8"));
 });
 
 app.get("/assets/:name", (req, res) => {
@@ -408,9 +414,11 @@ app.use(
         rel.endsWith("/pocket-web.js") ||
         rel.endsWith("/owner.js") ||
         rel.endsWith("/robots.txt") ||
-        rel.endsWith("/sitemap.xml")
+        rel.endsWith("/sw.js")
       ) {
         res.setHeader("Cache-Control", "no-cache");
+      } else if (rel.endsWith("/sitemap.xml")) {
+        res.setHeader("Cache-Control", "public, max-age=300, s-maxage=3600");
       } else if (/\/obd\/[^/]+\.json$/.test(rel) || /\/(catalog|legacy-faults|safety|trims)\.json$/.test(rel)) {
         res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
       } else if (rel.endsWith("/web-limit.js")) {
