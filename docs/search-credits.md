@@ -12,6 +12,7 @@ A search is used when:
 A search is **not** used for:
 
 - a DVLA registration lookup on its own
+- viewing common faults for a selected make and model
 - opening Handy Guides, My Garage, or search history
 - an automatic re-run after changing year, fuel, engine or trim on the same diagnosis
 - a failed lookup (invalid plate, unknown OBD code, empty symptom)
