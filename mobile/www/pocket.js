@@ -232,7 +232,17 @@
     var reg = ($('reg') && $('reg').value) || '';
     if ($('results-reg')) $('results-reg').textContent = (reg || 'NO REG').toUpperCase();
     if ($('results-symptom')) $('results-symptom').textContent = ($('problem') && $('problem').value) || '';
-    rememberGarage({ name: name, reg: reg, extra: ($('vehicle-extra') && $('vehicle-extra').textContent) || '' });
+    rememberGarage({
+      name: name,
+      reg: reg,
+      extra: ($('vehicle-extra') && $('vehicle-extra').textContent) || '',
+      make: (window.daVehicle && window.daVehicle.make) || (($('make') && $('make').value) || ''),
+      model: (window.daVehicle && window.daVehicle.model) || (($('model') && $('model').value) || ''),
+      year: ($('year') && $('year').value) || '',
+      fuel: (window.daVehicle && window.daVehicle.fuel) || (($('fuel') && $('fuel').value) || ''),
+      engine: ($('engine') && $('engine').value) || '',
+      trim: ($('trim') && $('trim').value) || ''
+    });
     showTab('results');
   };
 
@@ -253,12 +263,12 @@
     var full = $('garage-full');
     var count = $('garage-count');
     if (count) count.textContent = 'See all · ' + list.length + ' saved';
-    var html = list.slice(0, 2).map(function (car) {
-      return '<button type="button" class="gl gcar" data-reg="' + esc(car.reg || '') + '">' + plateHtml(car.reg) + '<div><div class="a">' + esc(car.name || 'Saved car') + '</div><div class="b">' + esc(car.extra || '') + '</div></div></button>';
+    var html = list.slice(0, 2).map(function (car, index) {
+      return '<button type="button" class="gl gcar" data-garage="' + index + '" data-reg="' + esc(car.reg || '') + '">' + plateHtml(car.reg) + '<div><div class="a">' + esc(car.name || 'Saved car') + '</div><div class="b">' + esc(car.extra || '') + '</div></div></button>';
     }).join('') || '<p class="disclaimer">Save a car by looking up a registration or using Manual Search.</p>';
     if (strip) strip.innerHTML = html;
-    if (full) full.innerHTML = list.map(function (car) {
-      return '<button type="button" class="gl gcar" style="width:100%;margin-top:8px" data-reg="' + esc(car.reg || '') + '">' + plateHtml(car.reg) + '<div><div class="a">' + esc(car.name || 'Saved car') + '</div><div class="b">' + esc(car.extra || '') + '</div></div></button>';
+    if (full) full.innerHTML = list.map(function (car, index) {
+      return '<button type="button" class="gl gcar" style="width:100%;margin-top:8px" data-garage="' + index + '" data-reg="' + esc(car.reg || '') + '">' + plateHtml(car.reg) + '<div><div class="a">' + esc(car.name || 'Saved car') + '</div><div class="b">' + esc(car.extra || '') + '</div></div></button>';
     }).join('') || '<p class="disclaimer">No cars saved yet.</p>';
   }
 
@@ -329,12 +339,17 @@
       });
     });
     document.body.addEventListener('click', function (e) {
-      var car = e.target.closest && e.target.closest('[data-reg]');
-      if (!car) return;
-      var reg = car.getAttribute('data-reg');
-      if (reg && $('reg')) {
-        $('reg').value = reg;
-        if (typeof plateLookup === 'function') plateLookup();
+      var carBtn = e.target.closest && e.target.closest('[data-garage]');
+      if (!carBtn) return;
+      var index = Number(carBtn.getAttribute('data-garage'));
+      var car = garage()[index];
+      if (typeof restoreSavedCar === 'function') restoreSavedCar(car);
+      else {
+        var reg = car && car.reg;
+        if (reg && $('reg')) {
+          $('reg').value = reg;
+          if (typeof plateLookup === 'function') plateLookup();
+        }
       }
       showTab('home');
     });

@@ -31,6 +31,9 @@ test("catalog.json lists Corsa 1.6 Petrol and keeps natural numeric engine order
     }
   }
   assert.ok(catalog.vehicleData.Vauxhall.Corsa.Petrol.includes("1.6"));
+  assert.deepEqual(catalog.vehicleData.BMW["3 Series"].Hybrid, ["2.0"]);
+  assert.deepEqual(catalog.vehicleData.Volkswagen.Golf.Hybrid, ["1.4"]);
+  assert.deepEqual(catalog.vehicleData.Mercedes["E-Class"].Hybrid, ["2.0"]);
   assert.ok(catalog.vehicleData.Ford.Fiesta.Petrol.includes("1.6"));
   assert.ok(catalog.vehicleData.Ford.Focus.Petrol.includes("2.0"));
   assert.ok(catalog.vehicleData.Ford.Focus.Petrol.includes("2.3"));
@@ -73,4 +76,28 @@ test("DVLA engineCapacity maps to the exact litre size and never a nearby option
 
   H.run("plateHint = { make: 'Vauxhall', fuel: 'Hybrid', litres: '1.2' }");
   assert.ok(H.run("fuelsFor")("Vauxhall", "Corsa").includes("Hybrid"));
+});
+
+test("trims.json has no make/model/fuel orphans against catalog.json", () => {
+  const catalog = loadCatalog().vehicleData;
+  const body = JSON.parse(fs.readFileSync(path.join(ROOT, "public/trims.json"), "utf8"));
+  const orphans = [];
+  function walk(src, label) {
+    for (const [make, models] of Object.entries(src || {})) {
+      if (!catalog[make]) { orphans.push(label + " missing make " + make); continue; }
+      for (const [model, fuels] of Object.entries(models || {})) {
+        if (!catalog[make][model]) { orphans.push(label + " missing model " + make + " " + model); continue; }
+        for (const fuel of Object.keys(fuels || {})) {
+          if (!catalog[make][model][fuel]) orphans.push(label + " missing fuel " + make + " " + model + " " + fuel);
+        }
+      }
+    }
+  }
+  walk(body.trims, "trims");
+  walk(body.engines, "engines");
+  assert.deepEqual(orphans, []);
+  assert.deepEqual(
+    fs.readFileSync(path.join(ROOT, "public/trims.json")),
+    fs.readFileSync(path.join(ROOT, "mobile/www/trims.json"))
+  );
 });

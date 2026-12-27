@@ -143,6 +143,8 @@ test("home shell is small and points at the split assets", async () => {
   assert.match(html, /src="\/assets\/pocket-web\.[a-f0-9]{10}\.js"/);
   assert.match(html, /src="\/assets\/owner\.[a-f0-9]{10}\.js"/);
   assert.match(html, /src="\/assets\/web-limit\.[a-f0-9]{10}\.js"/);
+  assert.match(html, /rel="manifest"/);
+  assert.doesNotMatch(html, /<p data-fold="footer-note"/);
   assert.match(res.headers.link || "", /rel=preload; as=style/);
   assert.match(res.headers.link || "", /rel=preload; as=script/);
   assert.match(res.headers.link || "", /barlow-condensed-700\.woff2/);
@@ -155,6 +157,7 @@ test("home shell is small and points at the split assets", async () => {
   const csp = res.headers["content-security-policy"];
   assert.match(csp, /connect-src 'self'/);
   assert.match(csp, /script-src 'self'/);
+  assert.match(csp, /worker-src 'self'/);
   assert.doesNotMatch(csp, /unsafe-eval/);
   assert.doesNotMatch(csp, /unsafe-inline/);
   assert.doesNotMatch(csp, /tailwindcss/);
@@ -171,11 +174,17 @@ test("home shell is small and points at the split assets", async () => {
   const pocketJs = await request("GET", pocket[1]);
   assert.equal(pocketJs.status, 200);
   assert.match(pocketJs.headers["cache-control"], /immutable/);
+  const pocketSrc = pocketJs.body.toString("utf8");
+  assert.match(pocketSrc, /restoreSavedCar/);
+  assert.match(pocketSrc, /Show less/);
+  assert.match(pocketSrc, /serviceWorker/);
+  assert.match(js.body.toString("utf8"), /share-results/);
   const cssHref = html.match(/href="(\/assets\/styles\.[a-f0-9]{10}\.css)"/);
   const css = await request("GET", cssHref[1]);
   assert.equal(css.status, 200);
   assert.match(css.headers["cache-control"], /immutable/);
   assert.match(css.body.toString("utf8"), /--hazard/);
+  assert.match(css.body.toString("utf8"), /@media print/);
   const gzip = await request("GET", "/", { headers: { "Accept-Encoding": "gzip" } });
   assert.equal(gzip.headers["content-encoding"], "gzip");
 });
@@ -269,7 +278,16 @@ test("privacy, robots and sitemap", async () => {
   assert.match(xml, new RegExp("<lastmod>" + today + "</lastmod>"));
   assert.match(xml, /https:\/\/asktoby\.co\.uk\/faults\/ford</);
   assert.match(xml, /https:\/\/asktoby\.co\.uk\/faults\/ford\/focus/);
-  assert.equal(sitemap.headers["cache-control"], "no-cache");
+  assert.equal(sitemap.headers["cache-control"], "public, max-age=300, s-maxage=3600");
+  const sw = await request("GET", "/sw.js");
+  assert.equal(sw.status, 200);
+  assert.equal(sw.headers["cache-control"], "no-cache");
+  const swBody = sw.body.toString("utf8");
+  assert.match(swBody, /\/api\//);
+  assert.match(swBody, /\/health/);
+  assert.match(swBody, /\/assets\//);
+  assert.match(swBody, /\/data\//);
+  assert.match(swBody, /network-only|isApi/);
 });
 
 test("sorting is natural and trims follow the engine", () => {

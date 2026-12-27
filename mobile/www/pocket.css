@@ -303,7 +303,7 @@ button { cursor: pointer; border: 0; background: none; }
 #common-faults-btn { margin: 10px 0 4px; }
 .fold-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .fold-bar > h2, .fold-bar > h3, .fold-bar > .kicker, .fold-bar > .sect, .fold-bar > .fold-title, .fold-bar > summary, .fold-bar > .a { margin: 0; flex: 1; }
-.fold-toggle { flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(255,159,10,.35); background: rgba(255,159,10,.08); color: #FFB340; font-size: 11px; font-weight: 700; }
+.fold-toggle { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; min-width: 44px; padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(255,159,10,.35); background: rgba(255,159,10,.08); color: #FFB340; font-size: 11px; font-weight: 700; }
 .fold-chevron { width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-1px); transition: transform .18s ease; }
 .is-collapsed > .fold-bar .fold-chevron { transform: rotate(-45deg) translateY(1px); }
 .is-collapsed > .fold-body { display: none; }

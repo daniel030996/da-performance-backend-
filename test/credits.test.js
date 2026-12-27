@@ -174,4 +174,7 @@ test("website limit stays unused while WEB_FREE_SEARCH_LIMIT is off", async () =
   const js = await request("GET", "/web-limit.js");
   assert.equal(js.status, 200);
   assert.match(js.body.toString("utf8"), /webFreeSearchLimit/);
+  assert.match(js.body.toString("utf8"), /Coming soon to App Store/);
+  assert.doesNotMatch(js.body.toString("utf8"), /apps\.apple\.com\/app\/ask-toby/);
+  assert.doesNotMatch(js.body.toString("utf8"), /play\.google\.com\/store\/apps\/details\?id=uk\.co\.asktoby\.app/);
 });

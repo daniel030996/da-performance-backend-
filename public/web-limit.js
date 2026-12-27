@@ -5,8 +5,8 @@
   'use strict';
 
   var STORE_KEY = 'asktoby-web-credit';
-  var APP_STORE = 'https://apps.apple.com/app/ask-toby';
-  var PLAY_STORE = 'https://play.google.com/store/apps/details?id=uk.co.asktoby.app';
+  var APP_STORE = '';
+  var PLAY_STORE = '';
 
   function api(path) {
     if (typeof askApi === 'function') return askApi(path);
@@ -53,6 +53,14 @@
     balance.textContent = left + (left === 1 ? ' free website search left' : ' free website searches left');
   }
 
+  function storeLinksHtml() {
+    var links = [];
+    if (APP_STORE) links.push('<a href="' + APP_STORE + '">App Store</a>');
+    if (PLAY_STORE) links.push('<a href="' + PLAY_STORE + '">Google Play</a>');
+    if (!links.length) return '<p class="fine">Coming soon to App Store &amp; Google Play</p>';
+    return '<p>' + links.join(' · ') + '</p>';
+  }
+
   function showPrompt(limit) {
     var existing = document.getElementById('web-limit-prompt');
     if (existing) { existing.hidden = false; existing.classList.remove('hidden'); return; }
@@ -64,7 +72,7 @@
     box.innerHTML = '<div class="web-limit-card">'
       + '<p><strong>You’ve used your ' + String(limit) + ' free website searches</strong></p>'
       + '<p>The Ask Toby app includes 5 searches with the £3.99 download, and you can top up 10 more for £1.99. Guidance only, not a professional diagnosis.</p>'
-      + '<p><a href="' + APP_STORE + '">App Store</a> · <a href="' + PLAY_STORE + '">Google Play</a></p>'
+      + storeLinksHtml()
       + '<button type="button" class="btn" id="web-limit-close">Close</button>'
       + '</div>';
     document.body.appendChild(box);

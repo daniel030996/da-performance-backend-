@@ -169,7 +169,7 @@ h3 { line-height: 1.2; }
   border-bottom: 1px solid rgba(255, 159, 10, 0.18);
 }
 
-.disclaimer p, .site-footer p { margin: 0; }
+.disclaimer p, .site-footer p, .site-footer .footer-note { margin: 0; }
 
 .disclaimer .wrap { padding: 10px 0 12px; font-size: 0.92rem; }
 
@@ -391,8 +391,10 @@ textarea { min-height: 96px; resize: vertical; }
   flex: none;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  min-height: 28px;
+  min-height: 44px;
+  min-width: 44px;
   padding: 3px 9px;
   border-radius: 999px;
   border: 1px solid rgba(255, 159, 10, 0.35);
@@ -412,7 +414,7 @@ textarea { min-height: 96px; resize: vertical; }
 }
 .is-collapsed > .fold-bar .fold-chevron { transform: rotate(-45deg) translateY(1px); }
 .is-collapsed > .fold-body { display: none; }
-.disclaimer.is-fold, .site-footer p.is-fold { padding-top: 2px; }
+.disclaimer.is-fold, .site-footer p.is-fold, .site-footer .footer-note.is-fold { padding-top: 2px; }
 .disclaimer .fold-bar, .site-footer .fold-bar { max-width: 960px; margin: 0 auto; }
 .vehicle.is-fold .fold-bar { margin-bottom: 6px; }
 .fault.is-fold .fold-bar { align-items: flex-start; }
@@ -452,13 +454,20 @@ textarea { min-height: 96px; resize: vertical; }
   gap: 8px;
 }
 
-.sect small {
+.sect small, .sect .garage-more {
   font-family: inherit;
   font-size: 0.75rem;
   letter-spacing: 0;
   text-transform: none;
   color: #FFB340;
   font-weight: 600;
+}
+.sect .garage-more {
+  border: 0;
+  background: none;
+  padding: 0;
+  min-height: 44px;
+  cursor: pointer;
 }
 
 .chips, .gcards, .gstrip {
@@ -561,6 +570,7 @@ textarea { min-height: 96px; resize: vertical; }
 .mot-pill-ok { color: #d9ffe8; border-color: rgba(52, 199, 89, 0.45); background: rgba(52, 199, 89, 0.12); }
 .mot-pill-bad { color: #ffd0cc; border-color: rgba(255, 59, 48, 0.5); background: rgba(255, 59, 48, 0.14); }
 .mot-pill-warn, .mot-pill-neutral { color: #ffe7b8; border-color: rgba(255, 159, 10, 0.4); background: rgba(255, 159, 10, 0.1); }
+.ved-note { margin: 6px 0 0; }
 .mot-card { margin-top: 10px; padding: 10px 12px; }
 .mot-card summary { cursor: pointer; font-weight: 700; font-size: 0.92rem; }
 .mot-card summary::-webkit-details-marker { display: none; }
@@ -975,10 +985,48 @@ a.btn { text-decoration: none; }
   .picks { grid-template-columns: 1fr 1fr; }
 }
 
+.result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 12px 0 4px;
+}
+.result-actions .btn {
+  width: auto;
+  min-height: 44px;
+  padding: 8px 14px;
+}
+.share-toast {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #d9ffe8;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation: none !important;
     transition: none !important;
   }
   html { scroll-behavior: auto; }
+}
+
+@media print {
+  body { background: #fff; color: #111; }
+  .skip, .site-header, .disclaimer, .finder, .chips, .gcards, .manual-toggle,
+  .garage-box, .topup-cue, .modes, #intro, #history-btn, #garage-history,
+  #common-faults-btn, #diagnose-btn, #problem, label[for="problem"],
+  .result-actions, .fold-toggle, .site-footer, .firstrun, .web-limit-prompt,
+  #web-credits, #lookup-status, #result-status, .guide-panel {
+    display: none !important;
+  }
+  .layout, .results-col, .wrap, main { display: block; width: 100%; max-width: none; }
+  .vehicle, .summary, article.fault, .empty, .safety {
+    break-inside: avoid;
+    border: 1px solid #ccc;
+    background: #fff;
+    color: #111;
+    box-shadow: none;
+  }
+  a { color: #111; }
 }
