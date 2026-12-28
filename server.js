@@ -324,8 +324,27 @@ function cssHref() {
 
 seo.init(path.join(__dirname, "public", "data", "index.json"));
 
+const HOME_HTML = fs.readFileSync(path.join(__dirname, "public", "index.html"), "utf8");
+const SW_JS = fs.readFileSync(path.join(__dirname, "public", "sw.js"), "utf8");
+const PRIVACY_HTML = fs.readFileSync(path.join(__dirname, "public", "privacy.html"), "utf8");
+const UPSTREAM_TIMEOUT_MS = (() => {
+  const n = Number(process.env.UPSTREAM_TIMEOUT_MS);
+  return Number.isFinite(n) && n > 0 ? n : 9000;
+})();
+
+function isTimeoutError(err) {
+  return !!(err && (err.name === "TimeoutError" || err.name === "AbortError" || err.code === "ABORT_ERR"));
+}
+
+function upstreamSignal() {
+  if (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function") {
+    return AbortSignal.timeout(UPSTREAM_TIMEOUT_MS);
+  }
+  return undefined;
+}
+
 app.get("/", (_req, res) => {
-  sendPage(res, fs.readFileSync(path.join(__dirname, "public", "index.html"), "utf8"));
+  sendPage(res, HOME_HTML);
 });
 
 app.get("/sitemap.xml", (_req, res) => {
@@ -335,7 +354,7 @@ app.get("/sitemap.xml", (_req, res) => {
 
 app.get("/sw.js", (_req, res) => {
   res.set("Cache-Control", "no-cache");
-  res.type("application/javascript").send(fs.readFileSync(path.join(__dirname, "public", "sw.js"), "utf8"));
+  res.type("application/javascript").send(SW_JS);
 });
 
 app.get("/assets/:name", (req, res) => {
@@ -657,6 +676,7 @@ app.post("/api/vehicle", express.json({ limit: "10kb" }), async (req, res) => {
         Accept: "application/json",
       },
       body: JSON.stringify({ registrationNumber: registration }),
+      signal: upstreamSignal(),
     });
 
     if (dvlaRes.status === 404) {
@@ -700,6 +720,9 @@ app.post("/api/vehicle", express.json({ limit: "10kb" }), async (req, res) => {
     return res.json(body);
   } catch (err) {
     console.error("Lookup error", err.message);
+    if (isTimeoutError(err)) {
+      return res.status(504).json({ error: "Vehicle lookup timed out. Please try again." });
+    }
     return res.status(500).json({ error: "Server error during vehicle lookup." });
   }
 });
@@ -727,6 +750,9 @@ app.post("/api/mot", express.json({ limit: "10kb" }), async (req, res) => {
     });
   } catch (err) {
     console.error("MOT history failed", err.message);
+    if (isTimeoutError(err)) {
+      return res.json({ available: true, motHistory: null, timedOut: true });
+    }
     return res.json({ available: true, motHistory: null });
   }
 });
@@ -1123,7 +1149,7 @@ app.get("/api/fault-log", async (req, res) => {
 });
 
 app.get("/privacy", (_req, res) => {
-  sendPage(res, fs.readFileSync(path.join(__dirname, "public", "privacy.html"), "utf8"));
+  sendPage(res, PRIVACY_HTML);
 });
 
 const ownerAuth = owner.mountOwner(app, {

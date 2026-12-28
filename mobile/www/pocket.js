@@ -6,6 +6,13 @@
   var GARAGE = 'asktoby-garage';
 
   function $(id) { return document.getElementById(id); }
+  window.askNativeShare = async function (payload) {
+    var cap = window.Capacitor;
+    var share = cap && cap.Plugins && cap.Plugins.Share;
+    if (!share || typeof share.share !== 'function') return false;
+    await share.share(payload || {});
+    return true;
+  };
   function load(key, fallback) {
     try { return JSON.parse(localStorage.getItem(key) || 'null') || fallback; } catch (e) { return fallback; }
   }

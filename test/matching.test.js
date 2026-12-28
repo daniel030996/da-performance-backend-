@@ -171,6 +171,9 @@ test("recalls outside the selected year are left out of the candidate list", asy
   assert.equal(fits({ recall: { buildStart: "03/09/1998", buildEnd: "18/11/1998" }, title: "Recall: Door latch concern" }, "2018"), false);
   assert.equal(fits({ recall: { buildStart: "01/03/1998", buildEnd: "" }, title: "Recall: Oil filler cap" }, "1997"), false);
   assert.equal(fits({ recall: { buildStart: "01/03/1998", buildEnd: "" }, title: "Recall: Oil filler cap" }, "2010"), true);
+  assert.equal(fits({ recall: { buildStart: "01/01/2001", buildEnd: "", launch: "30/04/2001", number: "R/2001/037" }, title: "Recall: Front airbag control unit concern" }, "2001"), true);
+  assert.equal(fits({ recall: { buildStart: "01/01/2001", buildEnd: "", launch: "30/04/2001", number: "R/2001/037" }, title: "Recall: Front airbag control unit concern" }, "2013"), false);
+  assert.equal(fits({ recall: { buildStart: "01/01/2001", buildEnd: "", launch: "30/04/2001", number: "R/2001/037" }, title: "Recall: Front airbag control unit concern" }, "2025"), false);
   assert.equal(fits({ title: "Worn pads" }, "2018"), true);
 });
 

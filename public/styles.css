@@ -997,6 +997,41 @@ a.btn { text-decoration: none; }
   min-height: 44px;
   padding: 8px 14px;
 }
+.workshop-details {
+  flex: 1 1 100%;
+  margin: 4px 0 0;
+  color: #c5ced8;
+  font-size: 0.88rem;
+}
+.workshop-details summary {
+  cursor: pointer;
+  color: #9fb0c0;
+  font-weight: 700;
+}
+.workshop-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+.workshop-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8rem;
+}
+.workshop-fields input,
+.workshop-fields textarea {
+  min-height: 40px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,.14);
+  background: #10151c;
+  color: #eef3f8;
+}
+.workshop-fields textarea { min-height: 64px; grid-column: 1 / -1; }
+.workshop-fields label:nth-child(4) { grid-column: 1 / -1; }
+.workshop-fields .btn { grid-column: 1 / -1; justify-self: start; }
 .share-toast {
   font-size: 0.82rem;
   font-weight: 700;
@@ -1102,7 +1137,8 @@ a.btn { text-decoration: none; }
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
-  .print-vehicle td { width: 50%; }
+  .print-vehicle td,
+  .print-workshop td { width: 50%; }
   .print-k {
     font-weight: 700;
     color: #0f6b45;

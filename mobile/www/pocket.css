@@ -312,6 +312,12 @@ button { cursor: pointer; border: 0; background: none; }
 .veh.is-fold .fold-bar { width: 100%; }
 .result-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0 4px; }
 .result-actions .btn { width: auto; min-height: 44px; padding: 8px 14px; }
+.workshop-details { flex: 1 1 100%; margin: 4px 0 0; color: #c5ced8; font-size: 13px; }
+.workshop-details summary { cursor: pointer; color: #9fb0c0; font-weight: 700; }
+.workshop-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.workshop-fields label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.workshop-fields input, .workshop-fields textarea { min-height: 40px; padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,.14); background: #10151c; color: #eef3f8; }
+.workshop-fields textarea, .workshop-fields label:nth-child(4), .workshop-fields .btn { grid-column: 1 / -1; }
 .share-toast { font-size: 12px; font-weight: 700; color: #d9ffe8; }
 #print-report { display: none; }
 @media print {
@@ -331,7 +337,7 @@ button { cursor: pointer; border: 0; background: none; }
   .print-table { width: 100%; border-collapse: collapse; margin: 0 0 12px; background: #fff; }
   .print-table th, .print-table td { border: 1px solid #888; padding: 5px 8px; vertical-align: top; text-align: left; color: #111; background: #fff; }
   .print-table th { background: #eef5f1; color: #1e2933; font-weight: 700; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  .print-vehicle td { width: 50%; }
+  .print-vehicle td, .print-workshop td { width: 50%; }
   .print-k { font-weight: 700; color: #0f6b45; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .print-section-bar { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 14px 0 6px; padding: 2px 0 2px 8px; border-left: 4px solid #0f6b45; color: #1e2933; break-after: avoid; page-break-after: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .print-section-bar strong { font-size: 14px; color: #1e2933; }

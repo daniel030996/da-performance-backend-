@@ -11,11 +11,21 @@ const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" })
 
 let indexPath = "";
 let makes = [];
+let sitemapLastmod = "";
 const bySlug = new Map();
 const summaries = new Map();
 
+function stableLastmod(filePath) {
+  try {
+    return fs.statSync(filePath).mtime.toISOString().slice(0, 10);
+  } catch (_) {
+    return new Date().toISOString().slice(0, 10);
+  }
+}
+
 function init(dataIndexPath) {
   indexPath = dataIndexPath;
+  sitemapLastmod = stableLastmod(indexPath);
   const index = JSON.parse(fs.readFileSync(indexPath, "utf8"));
   const next = [];
   for (const [name, entry] of Object.entries(index.makes || {})) {
@@ -61,12 +71,21 @@ function esc(value) {
   }[c]));
 }
 
-function clip(value) {
+function clipAt(value, max, minSpace) {
   const text = String(value || "").replace(/\s+/g, " ").trim();
-  if (text.length <= 180) return text;
-  const cut = text.slice(0, 180);
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
   const space = cut.lastIndexOf(" ");
-  return (space > 120 ? cut.slice(0, space) : cut).replace(/[.,;:]+$/, "") + "…";
+  const base = (space >= minSpace ? cut.slice(0, space) : cut).replace(/[.,;:]+$/, "");
+  return base + "…";
+}
+
+function clip(value) {
+  return clipAt(value, 180, 120);
+}
+
+function clipMeta(value) {
+  return clipAt(value, 158, 80);
 }
 
 function topFaults(list) {
@@ -113,7 +132,50 @@ function searchHref(make, model) {
   return "/?" + params.toString();
 }
 
-function pageShell({ title, description, canonical, robots, cssHref, main }) {
+function jsonLdScript(data) {
+  return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
+}
+
+function socialHead({ title, description, canonical }) {
+  const image = `${SITE}/logo-og.png?v=emerald1`;
+  return `<meta property="og:title" content="${esc(title)}" />
+<meta property="og:description" content="${esc(description)}" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="${esc(canonical)}" />
+<meta property="og:image" content="${esc(image)}" />
+<meta property="og:site_name" content="Ask Toby" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="${esc(title)}" />
+<meta name="twitter:description" content="${esc(description)}" />
+<meta name="twitter:image" content="${esc(image)}" />`;
+}
+
+function breadcrumbLd(items) {
+  return {
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.name,
+      item: item.url,
+    })),
+  };
+}
+
+function faultItemListLd(name, faults) {
+  return {
+    "@type": "ItemList",
+    name,
+    numberOfItems: faults.length,
+    itemListElement: faults.map((fault, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: fault.title,
+    })),
+  };
+}
+
+function pageShell({ title, description, canonical, robots, cssHref, main, social, jsonLd }) {
   return `<!DOCTYPE html>
 <html lang="en-GB">
 <head>
@@ -124,14 +186,14 @@ function pageShell({ title, description, canonical, robots, cssHref, main }) {
 <meta name="theme-color" content="#080A0D" />
 <meta name="robots" content="${esc(robots)}" />
 <link rel="canonical" href="${esc(canonical)}" />
-<link rel="icon" href="/favicon.ico?v=emerald1" sizes="any" />
+${social ? socialHead({ title, description, canonical }) + "\n" : ""}<link rel="icon" href="/favicon.ico?v=emerald1" sizes="any" />
 <link rel="icon" href="/favicon-32x32.png?v=emerald1" type="image/png" sizes="32x32" />
 <link rel="icon" href="/favicon-16x16.png?v=emerald1" type="image/png" sizes="16x16" />
 <link rel="icon" href="/favicon.svg?v=emerald1s" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=emerald1" sizes="180x180" />
 <link rel="manifest" href="/site.webmanifest?v=emerald1" />
 <link rel="stylesheet" href="${esc(cssHref)}" />
-</head>
+${jsonLd ? jsonLdScript(jsonLd) + "\n" : ""}</head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
@@ -190,9 +252,9 @@ function renderMake(slug, cssHref) {
     console.error("SEO make faults", make.slug, err.message);
   }
   const names = faults.slice(0, 2).map((fault) => fault.title);
-  const description = names.length
+  const description = clipMeta(names.length
     ? `Common ${make.name} faults, including ${names.join(" and ")}. Check a model or a registration in Ask Toby. Guidance only, not a diagnosis.`
-    : `Common ${make.name} faults Ask Toby can help with. Pick a model or check a registration. Guidance only, not a diagnosis.`;
+    : `Common ${make.name} faults Ask Toby can help with. Pick a model or check a registration. Guidance only, not a diagnosis.`);
   const modelLinks = make.models.map((model) => {
     const href = model.researched ? `/faults/${make.slug}/${model.slug}` : searchHref(make, model);
     const note = model.researched ? "" : " — check in the lookup";
@@ -207,14 +269,27 @@ function renderMake(slug, cssHref) {
   ${faultList(faults)}
   <h2>Models</h2>
   <ul class="seo-list">${modelLinks.join("")}</ul>`;
+  const title = `${make.name} common faults — Ask Toby`;
+  const canonical = `${SITE}/faults/${make.slug}`;
   return {
     canonicalSlug: make.slug,
     html: pageShell({
-      title: `${make.name} common faults — Ask Toby`,
-      description: description.slice(0, 180),
-      canonical: `${SITE}/faults/${make.slug}`,
+      title,
+      description,
+      canonical,
       robots: "index, follow",
       cssHref,
+      social: true,
+      jsonLd: {
+        "@context": "https://schema.org",
+        "@graph": [
+          breadcrumbLd([
+            { name: "Ask Toby", url: `${SITE}/` },
+            { name: `${make.name} faults`, url: canonical },
+          ]),
+          faultItemListLd(`${make.name} common faults`, faults),
+        ],
+      },
       main,
     }),
   };
@@ -232,9 +307,9 @@ function renderModel(makeSlug, modelSlug, cssHref) {
     console.error("SEO model faults", make.slug, model.slug, err.message);
   }
   const names = faults.slice(0, 2).map((fault) => fault.title);
-  const description = names.length
+  const description = clipMeta(names.length
     ? `Common ${make.name} ${model.name} faults, including ${names.join(" and ")}. Check this car in Ask Toby. Guidance only, not a diagnosis.`
-    : `Common ${make.name} ${model.name} faults. Check this car in Ask Toby and describe the symptom. Guidance only, not a diagnosis.`;
+    : `Common ${make.name} ${model.name} faults. Check this car in Ask Toby and describe the symptom. Guidance only, not a diagnosis.`);
   const main = `
   <p class="kicker">Common faults</p>
   <h1>${esc(make.name)} ${esc(model.name)} faults</h1>
@@ -243,14 +318,28 @@ function renderModel(makeSlug, modelSlug, cssHref) {
   <h2>Often reported</h2>
   ${faultList(faults)}
   <p><a href="${esc(`/faults/${make.slug}`)}">All ${esc(make.name)} models</a></p>`;
+  const title = `${make.name} ${model.name} common faults — Ask Toby`;
+  const canonical = `${SITE}/faults/${make.slug}/${model.slug}`;
   return {
     canonicalSlug: `${make.slug}/${model.slug}`,
     html: pageShell({
-      title: `${make.name} ${model.name} common faults — Ask Toby`,
-      description: description.slice(0, 180),
-      canonical: `${SITE}/faults/${make.slug}/${model.slug}`,
+      title,
+      description,
+      canonical,
       robots: "index, follow",
       cssHref,
+      social: true,
+      jsonLd: {
+        "@context": "https://schema.org",
+        "@graph": [
+          breadcrumbLd([
+            { name: "Ask Toby", url: `${SITE}/` },
+            { name: `${make.name} faults`, url: `${SITE}/faults/${make.slug}` },
+            { name: `${make.name} ${model.name} faults`, url: canonical },
+          ]),
+          faultItemListLd(`${make.name} ${model.name} common faults`, faults),
+        ],
+      },
       main,
     }),
   };
@@ -272,7 +361,7 @@ function renderNotFound(cssHref) {
 }
 
 function sitemapXml() {
-  const lastmod = new Date().toISOString().slice(0, 10);
+  const lastmod = sitemapLastmod || stableLastmod(indexPath);
   const urls = [`${SITE}/`, `${SITE}/privacy`];
   for (const make of makes) {
     urls.push(`${SITE}/faults/${make.slug}`);
@@ -293,5 +382,6 @@ module.exports = {
   renderModel,
   renderNotFound,
   sitemapXml,
+  clipMeta,
   SITE,
 };
