@@ -14,6 +14,11 @@ test("print report CSS is a clean A4 workshop document", () => {
   assert.match(css, /thead\s*\{\s*display:\s*table-header-group;/);
   assert.match(css, /tr\s*\{\s*break-inside:\s*avoid;/);
   assert.match(css, /#print-report/);
+  assert.match(css, /print-color-adjust:\s*exact/);
+  assert.match(css, /-webkit-print-color-adjust:\s*exact/);
+  assert.match(css, /\.print-priority-urgent/);
+  assert.match(css, /\.print-priority-recall/);
+  assert.match(css, /\.print-priority-common/);
   const html = fs.readFileSync(path.join(ROOT, "public/index.html"), "utf8");
   assert.match(html, /id="print-report"/);
   assert.equal(
@@ -56,6 +61,7 @@ test("common faults print report has TOPDON-style header, vehicle grid, findings
   assert.match(html, /Report Type: Common faults lookup/);
   assert.match(html, /Source: Ask Toby \(asktoby.co.uk\)/);
   assert.match(html, /class="print-wordmark">Ask Toby</);
+  assert.match(html, /class="print-logo"[^>]*src="\/asktoby-badge-header\.png\?v=h126"/);
   assert.match(html, /<svg class="print-qr"/);
   assert.match(html, /Make:<\/span> Vauxhall/);
   assert.match(html, /Model:<\/span> Corsa/);
@@ -71,6 +77,7 @@ test("common faults print report has TOPDON-style header, vehicle grid, findings
   assert.match(html, /Known Common Faults \(\d+\)/);
   assert.match(html, /<th>Finding<\/th><th>Priority<\/th><th>Checks &amp; solutions<\/th>/);
   assert.match(html, /Common: \d+%/);
+  assert.match(html, /print-priority-common|print-priority-urgent|print-priority-recall/);
   assert.match(html, /Customer Name: <span class="print-line"><\/span>/);
   assert.match(html, /Technician Name: <span class="print-line"><\/span>/);
   assert.match(html, /Date: <span class="print-line"><\/span>/);

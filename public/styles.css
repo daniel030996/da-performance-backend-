@@ -1034,6 +1034,8 @@ a.btn { text-decoration: none; }
     line-height: 1.35;
     color: #111;
     background: #fff;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
   .print-head {
     display: flex;
@@ -1041,22 +1043,40 @@ a.btn { text-decoration: none; }
     align-items: flex-start;
     gap: 16px;
     margin: 0 0 12px;
+    padding: 0 0 10px;
+    border-bottom: 3px solid #0f6b45;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
   .print-head h1 {
     margin: 0 0 8px;
     font-size: 22px;
     line-height: 1.15;
     font-weight: 700;
-    color: #111;
+    color: #1e2933;
   }
   .print-head p { margin: 0 0 2px; color: #222; }
   .print-head-brand { text-align: right; flex: none; }
-  .print-wordmark {
+  .print-brand-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
     margin: 0 0 6px;
+  }
+  .print-logo {
+    width: 42px;
+    height: 42px;
+    display: block;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .print-wordmark {
+    margin: 0;
     font-size: 20px;
     font-weight: 700;
     letter-spacing: 0.02em;
-    color: #1a1a1a;
+    color: #1e2933;
   }
   .print-qr { display: block; margin-left: auto; }
   .print-table {
@@ -1075,24 +1095,48 @@ a.btn { text-decoration: none; }
     background: #fff;
   }
   .print-table th {
-    background: #f5f6f8;
+    background: #eef5f1;
+    color: #1e2933;
     font-weight: 700;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
   .print-vehicle td { width: 50%; }
-  .print-k { font-weight: 700; }
+  .print-k {
+    font-weight: 700;
+    color: #0f6b45;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
   .print-section-bar {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
     gap: 12px;
     margin: 14px 0 6px;
-    color: #111;
+    padding: 2px 0 2px 8px;
+    border-left: 4px solid #0f6b45;
+    color: #1e2933;
     break-after: avoid;
     page-break-after: avoid;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
-  .print-section-bar strong { font-size: 14px; }
+  .print-section-bar strong { font-size: 14px; color: #1e2933; }
   .print-findings th:nth-child(1) { width: 28%; }
   .print-findings th:nth-child(2) { width: 16%; }
+  .print-priority {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-weight: 700;
+    line-height: 1.35;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .print-priority-urgent { color: #9b1c1c; background: #fdecec; }
+  .print-priority-recall { color: #9a4d00; background: #fff4e5; }
+  .print-priority-common { color: #0f6b45; background: #e8f5ee; }
   .print-table thead { display: table-header-group; }
   .print-table tr { break-inside: avoid; page-break-inside: avoid; }
   .print-signoff {

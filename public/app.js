@@ -1760,6 +1760,12 @@ function askFindingPriority(cause) {
   if (cause.safety || (typeof askSafety === 'function' && askSafety(cause))) return 'Urgent Safety';
   return 'Common: ' + daShownLike(cause) + '%';
 }
+function askPrintPriorityClass(cause) {
+  const label = askFindingPriority(cause);
+  if (label === 'Recall') return 'print-priority print-priority-recall';
+  if (label === 'Urgent Safety') return 'print-priority print-priority-urgent';
+  return 'print-priority print-priority-common';
+}
 function askFindingChecks(cause) {
   if (!cause) return '';
   const bits = [];
@@ -2172,7 +2178,7 @@ function askPrintFindingsTable(title, rows, stamp) {
   html += '<table class="print-table print-findings"><thead><tr><th>Finding</th><th>Priority</th><th>Checks &amp; solutions</th></tr></thead><tbody>';
   rows.forEach(function (cause, i) {
     html += '<tr><td><strong>' + (i + 1) + '. ' + daEsc(cause.title || 'Finding') + '</strong></td>'
-      + '<td>' + daEsc(askFindingPriority(cause)) + '</td>'
+      + '<td><span class="' + askPrintPriorityClass(cause) + '">' + daEsc(askFindingPriority(cause)) + '</span></td>'
       + '<td>' + daEsc(askFindingChecks(cause) || 'N/A') + '</td></tr>';
   });
   html += '</tbody></table>';
@@ -2202,7 +2208,7 @@ function askPrintReportHtml() {
   html += '<p>Generated: ' + daEsc(stamp || 'N/A') + '</p>';
   if (query) html += '<p>Symptom / Query: ' + daEsc(query) + '</p>';
   html += '<p>Source: Ask Toby (asktoby.co.uk)</p>';
-  html += '</div><div class="print-head-brand"><p class="print-wordmark">Ask Toby</p>' + askQrSvg(url) + '</div></header>';
+  html += '</div><div class="print-head-brand"><div class="print-brand-row"><img class="print-logo" src="/asktoby-badge-header.png?v=h126" width="42" height="42" alt="Ask Toby logo" /><p class="print-wordmark">Ask Toby</p></div>' + askQrSvg(url) + '</div></header>';
   html += '<table class="print-table print-vehicle"><tbody>' + askPrintPairRows([
     ['Make', vehicle.make],
     ['Model', vehicle.model],
