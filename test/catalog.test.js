@@ -4,8 +4,45 @@ const fs = require("fs");
 const path = require("path");
 const { make, ROOT } = require("./support/app-harness");
 
+function loadCatalogRaw() {
+  return fs.readFileSync(path.join(ROOT, "public/catalog.json"), "utf8");
+}
+
 function loadCatalog() {
-  return JSON.parse(fs.readFileSync(path.join(ROOT, "public/catalog.json"), "utf8"));
+  return JSON.parse(loadCatalogRaw());
+}
+
+// Object.keys() hoists integer-index keys (e.g. "500", "595") ahead of string keys ("500e"),
+// so verify raw JSON key order directly for vehicleData model lists.
+function extractModelOrder(text) {
+  const out = {};
+  let i = text.indexOf('"vehicleData"');
+  i = text.indexOf("{", i) + 1;
+  let depth = 1;
+  let currentMake = null;
+  while (i < text.length && depth > 0) {
+    const ch = text[i];
+    if (ch === '"') {
+      let j = i + 1;
+      while (j < text.length && text[j] !== '"') {
+        if (text[j] === "\\") j++;
+        j++;
+      }
+      const str = JSON.parse(text.slice(i, j + 1));
+      let k = j + 1;
+      while (k < text.length && /\s/.test(text[k])) k++;
+      if (text[k] === ":") {
+        if (depth === 1) { currentMake = str; out[currentMake] = []; }
+        else if (depth === 2 && currentMake) out[currentMake].push(str);
+      }
+      i = j + 1;
+    } else {
+      if (ch === "{") depth++;
+      else if (ch === "}") depth--;
+      i++;
+    }
+  }
+  return out;
 }
 
 function numericSizes(sizes) {
@@ -13,14 +50,17 @@ function numericSizes(sizes) {
 }
 
 test("catalog.json lists Corsa 1.6 Petrol and keeps natural numeric engine order", () => {
-  const catalog = loadCatalog();
+  const raw = loadCatalogRaw();
+  const catalog = JSON.parse(raw);
+  const rawModelOrder = extractModelOrder(raw);
   const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
   const makes = Object.keys(catalog.vehicleData);
   assert.deepEqual(makes, [...makes].sort(collator.compare));
   for (const [make, models] of Object.entries(catalog.vehicleData)) {
     const names = Object.keys(models);
     assert.equal(names.length, new Set(names).size, make);
-    assert.deepEqual([...names].sort(collator.compare), [...names].sort(collator.compare), make);
+    const rawNames = rawModelOrder[make] || [];
+    assert.deepEqual(rawNames, [...rawNames].sort(collator.compare), make);
     for (const [model, fuels] of Object.entries(models)) {
       for (const [fuel, sizes] of Object.entries(fuels)) {
         assert.ok(Array.isArray(sizes) && sizes.length, make + " " + model + " " + fuel);

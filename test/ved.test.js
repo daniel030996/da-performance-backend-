@@ -268,10 +268,10 @@ test("unresearched models label the fallback list as general common faults", asy
   await H.run("ensureFaults()");
   await H.run("ensureSafety()");
   H.document.getElementById("vehicle-section").classList.remove("hidden");
-  H.document.getElementById("vehicle-name").textContent = "Abarth Punto 2014";
-  H.document.getElementById("year").value = "2014";
+  H.document.getElementById("vehicle-name").textContent = "Chery Tiggo 7 2025";
+  H.document.getElementById("year").value = "2025";
   H.document.getElementById("fuel").value = "Petrol";
-  H.ctx.window.daVehicle = H.run("lookupVehicle")("Abarth", "Punto", "Petrol");
+  H.ctx.window.daVehicle = H.run("lookupVehicle")("Chery", "Tiggo 7", "Petrol");
   await H.run("showCommonFaults()");
   const html = H.document.getElementById("output").innerHTML;
   assert.match(html, /General common faults \(model-specific research not yet available for this car\)/);
