@@ -1,7 +1,7 @@
 {
- "hash": "8c6fbf16469b9cb5d2a4fa332bd045d7a25d3484e95db0dd903cdc3dc4efc334",
+ "hash": "1ca5d48a92b76cf839444f53f5d5fd25e5e56c15ea9e5210cdbe02796a24288c",
  "fileCount": 359,
- "totalBytes": 26946436,
+ "totalBytes": 26948568,
  "files": [
   {
    "path": "faults/abarth.json",
@@ -470,8 +470,8 @@
   },
   {
    "path": "faults/chery.json",
-   "sha256": "763aeaa106e4b06b82344eb5e6316868d744c625af4d119fc6054dec5300fb2e",
-   "bytes": 50502
+   "sha256": "ef4ec10e6bc2838f51409a2ed8f219e0d00b8e46a6aff472ba956aab18b1bfe1",
+   "bytes": 52635
   },
   {
    "path": "faults/chevrolet.json",
@@ -1795,8 +1795,8 @@
   },
   {
    "path": "index.json",
-   "sha256": "d0b23df013c5291045ba80d10e0c71466360dc6ea3ae66133124c09ce27eddde",
-   "bytes": 79769
+   "sha256": "f04a2546b0b1a3da904c40cc53d8dfb6127abd38957e9b29fc41daeb6a20b09e",
+   "bytes": 79768
   }
  ]
 }
