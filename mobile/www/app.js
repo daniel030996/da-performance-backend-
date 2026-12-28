@@ -352,6 +352,7 @@ function clearSearchResults() {
   if (output && output.classList) { output.classList.add('hidden'); output.innerHTML = ''; }
   if (intro && intro.classList) intro.classList.remove('hidden');
   window.daCommonFaults = false;
+  window.daLastReport = null;
   if (typeof askUpdateCommonFaultsBtn === 'function') askUpdateCommonFaultsBtn();
   askStatus('', '');
   askStatus('', '', 'result-status');
@@ -1676,31 +1677,579 @@ function daCheckSteps(fix) {
   const parts = text.split(/(?<=\.)\s+/).filter(Boolean).slice(0, 3);
   return parts.length ? parts : [text];
 }
+function askRememberReport(causes, info) {
+  info = info || {};
+  const problemEl = document.getElementById('problem');
+  window.daLastReport = {
+    causes: (causes || []).slice(),
+    info: info,
+    common: !!info.common,
+    urgent: info.urgent || '',
+    query: problemEl ? String(problemEl.value || '').trim() : '',
+    generatedAt: new Date().toISOString()
+  };
+}
+function askReportStamp(iso) {
+  const d = iso ? new Date(iso) : new Date();
+  if (isNaN(d.getTime())) return '';
+  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const pad = function (n) { return (n < 10 ? '0' : '') + n; };
+  return d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+}
+function askReportNa(value) {
+  const text = String(value == null ? '' : value).replace(/\s+/g, ' ').trim();
+  return text || 'N/A';
+}
+function askReportSlug(value) {
+  return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+function askReportUrl() {
+  const veh = typeof daCurrentVehicle === 'function' ? daCurrentVehicle() : {};
+  const make = askReportSlug(veh && veh.make);
+  const model = askReportSlug(veh && veh.model);
+  if (make && model) return 'https://asktoby.co.uk/faults/' + make + '/' + model;
+  if (make) return 'https://asktoby.co.uk/faults/' + make;
+  return 'https://asktoby.co.uk';
+}
+function askFieldValue(id) {
+  const el = document.getElementById(id);
+  return el ? String(el.value || '').trim() : '';
+}
+function askReportVehicle() {
+  const dvla = window.daDvla && typeof window.daDvla === 'object' ? window.daDvla : {};
+  const veh = typeof daCurrentVehicle === 'function' ? daCurrentVehicle() : {};
+  const stored = window.daVehicle || {};
+  const year = askFieldValue('year') || (veh && veh.year) || dvla.year || dvla.yearOfManufacture || '';
+  const enginePick = askFieldValue('engine');
+  const engine = dvla.engineSize || dvla.engineCapacity || (enginePick ? engineLabel(enginePick) : '');
+  const fuel = (veh && veh.fuel) || stored.fuel || askFieldValue('fuel') || dvla.fuel || dvla.fuelType || '';
+  const trimPick = document.getElementById('trim-pick');
+  const trim = trimPick && !trimPick.hidden ? askFieldValue('trim') : askFieldValue('trim');
+  const mot = typeof askMotPill === 'function' ? askMotPill(dvla) : null;
+  const tax = typeof askTaxPill === 'function' ? askTaxPill(dvla) : null;
+  const ved = typeof askVedLabel === 'function' ? askVedLabel(dvla) : '';
+  const co2 = dvla.co2Emissions != null && dvla.co2Emissions !== '' ? String(dvla.co2Emissions) + ' g/km' : '';
+  return {
+    make: (veh && veh.make) || stored.make || dvla.make || '',
+    model: (veh && veh.model) || stored.model || dvla.model || '',
+    year: year,
+    engine: engine,
+    fuel: fuel,
+    trim: trim,
+    registration: dvla.registration || askFieldValue('reg') || '',
+    colour: dvla.colour ? String(dvla.colour).toLowerCase().replace(/\b[a-z]/g, function (ch) { return ch.toUpperCase(); }) : '',
+    mot: mot ? mot.text : (dvla.motStatus || ''),
+    tax: tax ? tax.text : (dvla.taxStatus || ''),
+    co2: co2,
+    ved: ved
+  };
+}
+function askReportIsCommon() {
+  const report = window.daLastReport || {};
+  return !!(report.common || window.daCommonFaults);
+}
+function askReportTitle() {
+  return askReportIsCommon() ? 'Vehicle Common Faults Report' : 'Vehicle Diagnostic Report';
+}
+function askReportTypeLabel() {
+  return askReportIsCommon() ? 'Common faults lookup' : 'Symptom diagnosis';
+}
+function askFindingPriority(cause) {
+  if (!cause) return 'N/A';
+  if (typeof daIsRecall === 'function' && daIsRecall(cause)) return 'Recall';
+  if (cause.safety || (typeof askSafety === 'function' && askSafety(cause))) return 'Urgent Safety';
+  return 'Common: ' + daShownLike(cause) + '%';
+}
+function askPrintPriorityClass(cause) {
+  const label = askFindingPriority(cause);
+  if (label === 'Recall') return 'print-priority print-priority-recall';
+  if (label === 'Urgent Safety') return 'print-priority print-priority-urgent';
+  return 'print-priority print-priority-common';
+}
+function askFindingChecks(cause) {
+  if (!cause) return '';
+  const bits = [];
+  if (cause.fix) bits.push(String(cause.fix).trim());
+  if (cause.warning) bits.push(String(cause.warning).trim());
+  const cost = [];
+  if (cause.cost) cost.push('Garage: ' + cause.cost);
+  if (cause.diy) cost.push('DIY: ' + cause.diy);
+  if (cost.length) bits.push(cost.join(' · '));
+  return bits.filter(Boolean).join(' ');
+}
+function askClipShare(text, max) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max - 1);
+  const space = cut.lastIndexOf(' ');
+  return (space > 80 ? cut.slice(0, space) : cut).replace(/[.,;:]+$/, '') + '…';
+}
+function askReportCauses() {
+  const report = window.daLastReport;
+  if (report && Array.isArray(report.causes) && report.causes.length) return report.causes;
+  return [];
+}
 function askShareText() {
-  const name = (document.getElementById('vehicle-name') && document.getElementById('vehicle-name').textContent) || '';
-  const extraEl = document.getElementById('vehicle-extra');
-  const extra = extraEl ? String(extraEl.textContent || '').trim() : '';
-  const out = document.getElementById('output');
-  const titles = [];
-  if (out && typeof out.querySelectorAll === 'function') {
-    out.querySelectorAll('article.fault h3, .fault-title h3').forEach(function (node) {
-      const title = String(node.textContent || '').trim();
-      if (title) titles.push(title);
+  const report = window.daLastReport || {};
+  const vehicle = askReportVehicle();
+  const causes = askReportCauses();
+  const name = [vehicle.make, vehicle.model, vehicle.year].filter(Boolean).join(' ')
+    || ((document.getElementById('vehicle-name') && document.getElementById('vehicle-name').textContent) || '');
+  const extraBits = [vehicle.fuel, vehicle.engine, vehicle.trim].filter(Boolean);
+  const lines = [];
+  lines.push('Ask Toby — ' + askReportTitle());
+  lines.push(askReportUrl());
+  lines.push('');
+  lines.push('Vehicle');
+  if (name) lines.push(name);
+  if (extraBits.length) lines.push(extraBits.join(' · '));
+  const idBits = [];
+  if (vehicle.registration) idBits.push('Reg: ' + vehicle.registration);
+  if (vehicle.colour) idBits.push('Colour: ' + vehicle.colour);
+  if (idBits.length) lines.push(idBits.join(' · '));
+  const motTax = [];
+  if (vehicle.mot) motTax.push(vehicle.mot);
+  if (vehicle.tax) motTax.push(vehicle.tax);
+  if (vehicle.co2) motTax.push('CO2 ' + vehicle.co2);
+  if (vehicle.ved) motTax.push(vehicle.ved);
+  if (motTax.length) {
+    lines.push('');
+    lines.push('MOT / Tax');
+    motTax.forEach(function (row) { lines.push(row); });
+  }
+  if (!askReportIsCommon() && report.query) {
+    lines.push('');
+    lines.push('Symptom / Query');
+    lines.push(report.query);
+  }
+  if (report.urgent) {
+    lines.push('');
+    lines.push('Urgent Safety');
+    lines.push(String(report.urgent));
+  }
+  const heading = askReportIsCommon() ? 'Known common faults' : 'Diagnostic findings';
+  lines.push('');
+  lines.push(heading + (causes.length ? ' (' + causes.length + ')' : ''));
+  if (!causes.length) {
+    const out = document.getElementById('output');
+    const titles = [];
+    if (out && typeof out.querySelectorAll === 'function') {
+      out.querySelectorAll('article.fault h3, .fault-title h3').forEach(function (node) {
+        const title = String(node.textContent || '').trim();
+        if (title) titles.push(title);
+      });
+    }
+    titles.forEach(function (title, i) { lines.push((i + 1) + '. ' + title); });
+  } else {
+    causes.forEach(function (cause, i) {
+      lines.push((i + 1) + '. ' + String(cause.title || 'Finding') + ' — ' + askFindingPriority(cause));
+      const checks = askClipShare(askFindingChecks(cause), 220);
+      if (checks) lines.push('   ' + checks);
     });
   }
-  if (!titles.length && out) {
-    const html = String(out.innerHTML || '');
-    const re = /<h3>([\s\S]*?)<\/h3>/g;
-    let match;
-    while ((match = re.exec(html))) {
-      const title = match[1].replace(/<[^>]*>/g, '').trim();
-      if (title) titles.push(title);
+  lines.push('');
+  lines.push('Guidance only, not a diagnosis. Verify before repair.');
+  lines.push('https://asktoby.co.uk');
+  return lines.join('\n');
+}
+// Compact QR encoder: byte mode, ECC M, versions 1–10. Generated in JS so print works offline.
+const ASK_QR_EXP = new Uint8Array(512);
+const ASK_QR_LOG = new Uint8Array(256);
+(function () {
+  let x = 1;
+  for (let i = 0; i < 255; i++) {
+    ASK_QR_EXP[i] = x;
+    ASK_QR_LOG[x] = i;
+    x <<= 1;
+    if (x & 0x100) x ^= 0x11d;
+  }
+  for (let i = 255; i < 512; i++) ASK_QR_EXP[i] = ASK_QR_EXP[i - 255];
+})();
+const ASK_QR_M = [
+  null,
+  { data: 16, ec: 10, blocks: [16] },
+  { data: 28, ec: 16, blocks: [28] },
+  { data: 44, ec: 26, blocks: [44] },
+  { data: 64, ec: 18, blocks: [32, 32] },
+  { data: 86, ec: 24, blocks: [43, 43] },
+  { data: 108, ec: 16, blocks: [27, 27, 27, 27] },
+  { data: 124, ec: 18, blocks: [31, 31, 31, 31] },
+  { data: 154, ec: 22, blocks: [38, 38, 39, 39] },
+  { data: 182, ec: 22, blocks: [36, 36, 36, 37, 37] },
+  { data: 216, ec: 26, blocks: [43, 43, 43, 43, 44] }
+];
+const ASK_QR_ALIGN = [[], [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]];
+const ASK_QR_FORMAT_M = [0x5412, 0x5125, 0x5e7c, 0x5b4b, 0x45f9, 0x40ce, 0x4f97, 0x4aa0];
+function askQrMul(a, b) {
+  if (!a || !b) return 0;
+  return ASK_QR_EXP[ASK_QR_LOG[a] + ASK_QR_LOG[b]];
+}
+function askQrUtf8(text) {
+  const raw = String(text || '');
+  if (typeof TextEncoder === 'function') return Array.from(new TextEncoder().encode(raw));
+  const out = [];
+  for (let i = 0; i < raw.length; i++) {
+    let c = raw.charCodeAt(i);
+    if (c < 0x80) out.push(c);
+    else if (c < 0x800) out.push(0xc0 | (c >> 6), 0x80 | (c & 63));
+    else out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+  }
+  return out;
+}
+function askQrRs(data, ecLen) {
+  let gen = [1];
+  for (let i = 0; i < ecLen; i++) {
+    const next = new Array(gen.length + 1).fill(0);
+    for (let j = 0; j < gen.length; j++) {
+      next[j] ^= gen[j];
+      next[j + 1] ^= askQrMul(gen[j], ASK_QR_EXP[i]);
+    }
+    gen = next;
+  }
+  const buf = data.concat(new Array(ecLen).fill(0));
+  for (let i = 0; i < data.length; i++) {
+    const factor = buf[i];
+    if (!factor) continue;
+    for (let j = 0; j < gen.length; j++) buf[i + j] ^= askQrMul(gen[j], factor);
+  }
+  return buf.slice(data.length);
+}
+function askQrVersion(byteLen) {
+  for (let v = 1; v <= 10; v++) {
+    const bits = ASK_QR_M[v].data * 8;
+    if (4 + 8 + byteLen * 8 <= bits) return v;
+  }
+  return 10;
+}
+function askQrData(bytes, version) {
+  const spec = ASK_QR_M[version];
+  const bits = [];
+  const push = function (value, len) {
+    for (let i = len - 1; i >= 0; i--) bits.push((value >> i) & 1);
+  };
+  push(4, 4);
+  push(bytes.length, 8);
+  bytes.forEach(function (b) { push(b, 8); });
+  const cap = spec.data * 8;
+  const term = Math.min(4, cap - bits.length);
+  for (let i = 0; i < term; i++) bits.push(0);
+  while (bits.length % 8) bits.push(0);
+  const data = [];
+  for (let i = 0; i < bits.length; i += 8) {
+    let n = 0;
+    for (let j = 0; j < 8; j++) n = (n << 1) | bits[i + j];
+    data.push(n);
+  }
+  let pad = 0xec;
+  while (data.length < spec.data) {
+    data.push(pad);
+    pad = pad === 0xec ? 0x11 : 0xec;
+  }
+  const blocks = [];
+  let offset = 0;
+  spec.blocks.forEach(function (size) {
+    const slice = data.slice(offset, offset + size);
+    offset += size;
+    blocks.push({ data: slice, ec: askQrRs(slice, spec.ec) });
+  });
+  const out = [];
+  const maxData = Math.max.apply(null, spec.blocks);
+  for (let i = 0; i < maxData; i++) blocks.forEach(function (block) { if (i < block.data.length) out.push(block.data[i]); });
+  for (let i = 0; i < spec.ec; i++) blocks.forEach(function (block) { out.push(block.ec[i]); });
+  return out;
+}
+function askQrSize(version) { return 21 + (version - 1) * 4; }
+function askQrBlank(size) {
+  const grid = [];
+  for (let r = 0; r < size; r++) grid.push(new Array(size).fill(null));
+  return grid;
+}
+function askQrPlaceFinder(grid, row, col) {
+  for (let r = -1; r <= 7; r++) {
+    for (let c = -1; c <= 7; c++) {
+      const rr = row + r, cc = col + c;
+      if (rr < 0 || cc < 0 || rr >= grid.length || cc >= grid.length) continue;
+      const on = r >= 0 && r <= 6 && c >= 0 && c <= 6 && (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4));
+      grid[rr][cc] = on ? 1 : 0;
     }
   }
-  const lines = ['Ask Toby fault list', name, extra].filter(Boolean);
-  titles.forEach(function (title, i) { lines.push((i + 1) + '. ' + title); });
-  lines.push('Guidance only, not a diagnosis.');
-  return lines.join('\n');
+}
+function askQrPlaceAlign(grid, version) {
+  const pos = ASK_QR_ALIGN[version] || [];
+  for (let i = 0; i < pos.length; i++) {
+    for (let j = 0; j < pos.length; j++) {
+      const row = pos[i], col = pos[j];
+      if (grid[row][col] != null) continue;
+      for (let r = -2; r <= 2; r++) {
+        for (let c = -2; c <= 2; c++) {
+          grid[row + r][col + c] = (Math.max(Math.abs(r), Math.abs(c)) !== 1) ? 1 : 0;
+        }
+      }
+    }
+  }
+}
+function askQrReserveFormat(grid) {
+  const size = grid.length;
+  for (let i = 0; i < 9; i++) {
+    if (grid[8][i] == null) grid[8][i] = 0;
+    if (grid[i][8] == null) grid[i][8] = 0;
+  }
+  for (let i = 0; i < 8; i++) {
+    if (grid[8][size - 1 - i] == null) grid[8][size - 1 - i] = 0;
+    if (grid[size - 1 - i][8] == null) grid[size - 1 - i][8] = 0;
+  }
+  grid[size - 8][8] = 1;
+}
+function askQrPlaceVersion(grid, version) {
+  if (version < 7) return;
+  let bits = version << 12;
+  let d = bits;
+  for (let i = 0; i < 12; i++) {
+    if (d & (1 << (17 - i))) d ^= 0x1f25 << (5 - i);
+  }
+  bits |= d & 0xfff;
+  const size = grid.length;
+  for (let i = 0; i < 18; i++) {
+    const bit = (bits >> i) & 1;
+    const a = Math.floor(i / 3), b = i % 3;
+    grid[a][size - 11 + b] = bit;
+    grid[size - 11 + b][a] = bit;
+  }
+}
+function askQrMaskFn(mask, r, c) {
+  switch (mask) {
+    case 0: return (r + c) % 2 === 0;
+    case 1: return r % 2 === 0;
+    case 2: return c % 3 === 0;
+    case 3: return (r + c) % 3 === 0;
+    case 4: return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0;
+    case 5: return ((r * c) % 2) + ((r * c) % 3) === 0;
+    case 6: return (((r * c) % 2) + ((r * c) % 3)) % 2 === 0;
+    default: return (((r + c) % 2) + ((r * c) % 3)) % 2 === 0;
+  }
+}
+function askQrPlaceData(grid, data, remainder) {
+  const size = grid.length;
+  const bits = [];
+  data.forEach(function (b) { for (let i = 7; i >= 0; i--) bits.push((b >> i) & 1); });
+  for (let i = 0; i < remainder; i++) bits.push(0);
+  let k = 0;
+  let dir = -1;
+  for (let col = size - 1; col > 0; col -= 2) {
+    if (col === 6) col--;
+    for (let i = 0; i < size; i++) {
+      const row = dir < 0 ? size - 1 - i : i;
+      for (let c = 0; c < 2; c++) {
+        const cc = col - c;
+        if (grid[row][cc] != null) continue;
+        grid[row][cc] = bits[k] ? 1 : 0;
+        k++;
+      }
+    }
+    dir = -dir;
+  }
+}
+function askQrApplyMask(grid, reserved, mask) {
+  const size = grid.length;
+  const out = askQrBlank(size);
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      const bit = grid[r][c] ? 1 : 0;
+      out[r][c] = reserved[r][c] ? bit : (askQrMaskFn(mask, r, c) ? bit ^ 1 : bit);
+    }
+  }
+  return out;
+}
+function askQrPlaceFormat(grid, mask) {
+  const bits = ASK_QR_FORMAT_M[mask];
+  const size = grid.length;
+  const get = function (i) { return (bits >> (14 - i)) & 1; };
+  for (let i = 0; i <= 5; i++) grid[8][i] = get(i);
+  grid[8][7] = get(6);
+  grid[8][8] = get(7);
+  grid[7][8] = get(8);
+  for (let i = 9; i <= 14; i++) grid[14 - i][8] = get(i);
+  for (let i = 0; i <= 6; i++) grid[size - 1 - i][8] = get(i);
+  for (let i = 7; i <= 14; i++) grid[8][size - 15 + i] = get(i);
+  grid[size - 8][8] = 1;
+}
+function askQrPenalty(grid) {
+  const size = grid.length;
+  let score = 0;
+  const runScore = function (line) {
+    let run = 1;
+    for (let i = 1; i < line.length; i++) {
+      if (line[i] === line[i - 1]) run++;
+      else {
+        if (run >= 5) score += 3 + (run - 5);
+        run = 1;
+      }
+    }
+    if (run >= 5) score += 3 + (run - 5);
+  };
+  for (let r = 0; r < size; r++) runScore(grid[r]);
+  for (let c = 0; c < size; c++) {
+    const col = [];
+    for (let r = 0; r < size; r++) col.push(grid[r][c]);
+    runScore(col);
+  }
+  for (let r = 0; r < size - 1; r++) {
+    for (let c = 0; c < size - 1; c++) {
+      const v = grid[r][c];
+      if (v === grid[r][c + 1] && v === grid[r + 1][c] && v === grid[r + 1][c + 1]) score += 3;
+    }
+  }
+  const finder = [1, 0, 1, 1, 1, 0, 1];
+  const hasFinder = function (line, i) {
+    for (let k = 0; k < 7; k++) if (line[i + k] !== finder[k]) return false;
+    const left = i >= 4 && line[i - 1] === 0 && line[i - 2] === 0 && line[i - 3] === 0 && line[i - 4] === 0;
+    const right = i + 10 < line.length && line[i + 7] === 0 && line[i + 8] === 0 && line[i + 9] === 0 && line[i + 10] === 0;
+    return left || right;
+  };
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c <= size - 7; c++) if (hasFinder(grid[r], c)) score += 40;
+  }
+  for (let c = 0; c < size; c++) {
+    const col = [];
+    for (let r = 0; r < size; r++) col.push(grid[r][c]);
+    for (let r = 0; r <= size - 7; r++) if (hasFinder(col, r)) score += 40;
+  }
+  let dark = 0;
+  for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) dark += grid[r][c];
+  const pct = (dark * 100) / (size * size);
+  score += Math.floor(Math.abs(pct - 50) / 5) * 10;
+  return score;
+}
+function askQrModules(text) {
+  const bytes = askQrUtf8(text).slice(0, 213);
+  const version = askQrVersion(bytes.length);
+  const size = askQrSize(version);
+  const data = askQrData(bytes, version);
+  const remainder = version >= 2 && version <= 6 ? 7 : 0;
+  const base = askQrBlank(size);
+  askQrPlaceFinder(base, 0, 0);
+  askQrPlaceFinder(base, 0, size - 7);
+  askQrPlaceFinder(base, size - 7, 0);
+  for (let i = 8; i < size - 8; i++) {
+    base[6][i] = i % 2 === 0 ? 1 : 0;
+    base[i][6] = i % 2 === 0 ? 1 : 0;
+  }
+  askQrPlaceAlign(base, version);
+  askQrReserveFormat(base);
+  askQrPlaceVersion(base, version);
+  const reserved = base.map(function (row) { return row.map(function (cell) { return cell != null; }); });
+  askQrPlaceData(base, data, remainder);
+  let best = null, bestScore = Infinity, bestMask = 0;
+  for (let mask = 0; mask < 8; mask++) {
+    const candidate = askQrApplyMask(base, reserved, mask);
+    askQrPlaceFormat(candidate, mask);
+    const score = askQrPenalty(candidate);
+    if (score < bestScore) { bestScore = score; best = candidate; bestMask = mask; }
+  }
+  void bestMask;
+  return best;
+}
+function askQrSvg(text) {
+  const modules = askQrModules(text);
+  const size = modules.length;
+  const quiet = 2;
+  const dim = size + quiet * 2;
+  let rects = '';
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      if (modules[r][c]) rects += '<rect x="' + (c + quiet) + '" y="' + (r + quiet) + '" width="1" height="1"/>';
+    }
+  }
+  return '<svg class="print-qr" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + dim + ' ' + dim + '" width="86" height="86" role="img" aria-label="QR code for ' + daEsc(text) + '" shape-rendering="crispEdges"><rect width="' + dim + '" height="' + dim + '" fill="#fff"/> <g fill="#111">' + rects + '</g></svg>';
+}
+function askPrintPairRows(pairs) {
+  let html = '';
+  for (let i = 0; i < pairs.length; i += 2) {
+    const left = pairs[i];
+    const right = pairs[i + 1] || ['', ''];
+    html += '<tr><td><span class="print-k">' + daEsc(left[0]) + ':</span> ' + daEsc(askReportNa(left[1])) + '</td>'
+      + '<td><span class="print-k">' + daEsc(right[0]) + ':</span> ' + daEsc(askReportNa(right[1])) + '</td></tr>';
+  }
+  return html;
+}
+function askPrintFindingsTable(title, rows, stamp) {
+  if (!rows.length) return '';
+  let html = '<div class="print-section-bar"><strong>' + daEsc(title) + ' (' + rows.length + ')</strong><span>' + daEsc(stamp) + '</span></div>';
+  html += '<table class="print-table print-findings"><thead><tr><th>Finding</th><th>Priority</th><th>Checks &amp; solutions</th></tr></thead><tbody>';
+  rows.forEach(function (cause, i) {
+    html += '<tr><td><strong>' + (i + 1) + '. ' + daEsc(cause.title || 'Finding') + '</strong></td>'
+      + '<td><span class="' + askPrintPriorityClass(cause) + '">' + daEsc(askFindingPriority(cause)) + '</span></td>'
+      + '<td>' + daEsc(askFindingChecks(cause) || 'N/A') + '</td></tr>';
+  });
+  html += '</tbody></table>';
+  return html;
+}
+function askPrintReportHtml() {
+  const report = window.daLastReport || {};
+  const vehicle = askReportVehicle();
+  const causes = askReportCauses();
+  const stamp = askReportStamp(report.generatedAt);
+  const url = askReportUrl();
+  const recalls = causes.filter(function (cause) { return typeof daIsRecall === 'function' && daIsRecall(cause); });
+  const urgent = causes.filter(function (cause) {
+    if (typeof daIsRecall === 'function' && daIsRecall(cause)) return false;
+    return !!(cause && (cause.safety || (typeof askSafety === 'function' && askSafety(cause))));
+  });
+  const findings = causes.filter(function (cause) {
+    if (typeof daIsRecall === 'function' && daIsRecall(cause)) return false;
+    return !(cause && (cause.safety || (typeof askSafety === 'function' && askSafety(cause))));
+  });
+  const findingsTitle = askReportIsCommon() ? 'Known Common Faults' : 'Diagnostic Findings';
+  const query = !askReportIsCommon() ? (report.query || '') : '';
+  let html = '<article class="print-doc">';
+  html += '<header class="print-head"><div class="print-head-main">';
+  html += '<h1>' + daEsc(askReportTitle()) + '</h1>';
+  html += '<p>Report Type: ' + daEsc(askReportTypeLabel()) + '</p>';
+  html += '<p>Generated: ' + daEsc(stamp || 'N/A') + '</p>';
+  if (query) html += '<p>Symptom / Query: ' + daEsc(query) + '</p>';
+  html += '<p>Source: Ask Toby (asktoby.co.uk)</p>';
+  html += '</div><div class="print-head-brand"><div class="print-brand-row"><img class="print-logo" src="/asktoby-badge.png" width="96" height="96" alt="Ask Toby logo" /><p class="print-wordmark">Ask Toby</p></div>' + askQrSvg(url) + '</div></header>';
+  html += '<table class="print-table print-vehicle"><tbody>' + askPrintPairRows([
+    ['Make', vehicle.make],
+    ['Model', vehicle.model],
+    ['Year', vehicle.year],
+    ['Engine / Displacement', vehicle.engine],
+    ['Fuel Type', vehicle.fuel],
+    ['Trim', vehicle.trim],
+    ['Registration No.', vehicle.registration],
+    ['Colour', vehicle.colour],
+    ['MOT Status', vehicle.mot],
+    ['Road Tax (VED)', vehicle.tax],
+    ['CO2 Emissions', vehicle.co2],
+    ['Est. Annual Tax', vehicle.ved]
+  ]) + '</tbody></table>';
+  if (report.urgent) {
+    html += '<div class="print-section-bar"><strong>Urgent Safety Warnings</strong><span>' + daEsc(stamp) + '</span></div>';
+    html += '<table class="print-table"><thead><tr><th>Warning</th><th>Action</th></tr></thead><tbody><tr><td>' + daEsc(report.urgent) + '</td><td>Check before driving. If it does not feel safe, stop and recover the car.</td></tr></tbody></table>';
+  }
+  html += askPrintFindingsTable('Urgent Safety Warnings', urgent, stamp);
+  html += askPrintFindingsTable('DVSA Recalls', recalls, stamp);
+  html += askPrintFindingsTable(findingsTitle, findings, stamp);
+  html += '<div class="print-signoff"><p>Customer Name: <span class="print-line"></span></p>'
+    + '<p>Technician Name: <span class="print-line"></span></p>'
+    + '<p>Date: <span class="print-line"></span></p></div>';
+  html += '<p class="print-foot">Generated by Ask Toby · asktoby.co.uk · Diagnostic guidance only; verify before repair.</p>';
+  html += '</article>';
+  return html;
+}
+function askPreparePrintReport() {
+  const html = askPrintReportHtml();
+  const box = document.getElementById('print-report');
+  if (!box) return html;
+  box.innerHTML = html;
+  box.hidden = false;
+  if (box.removeAttribute) box.removeAttribute('hidden');
+  if (box.classList) box.classList.remove('hidden');
+  return html;
+}
+function askPrintResults() {
+  askPreparePrintReport();
+  if (typeof window.print === 'function') window.print();
 }
 function askShowShareToast(message) {
   const toast = document.getElementById('share-toast');
@@ -1742,11 +2291,13 @@ function daRender(causes, info) {
   causes = daOrderByCommon((causes || []).map(daSafetyOf));
   if (window.daMotHistory) causes = askApplyMotFlags(causes, window.daMotHistory);
   if (!causes.length) {
+    window.daLastReport = null;
     out.innerHTML = '<div class="empty"><p class="empty-title">Nothing lined up for that.</p><p>Add when it happens — cold, accelerating, braking, turning — and any warning lights.</p></div>';
     out.classList.remove('hidden');
     if (typeof askBindFolds === 'function') askBindFolds(out);
     return;
   }
+  askRememberReport(causes, info);
   const cats = askSort((info.cats || []).map(c => DA_CAT_LABEL[c] || c));
   const L = DA_SAFETY ? DA_SAFETY.labels : {};
   const safetyCount = causes.filter(c => c && (c.safety || askSafety(c))).length;
@@ -1792,7 +2343,7 @@ function daRender(causes, info) {
   if (causes.some(daIsRecall)) html += '<p class="fine">' + daOglHtml() + '</p>';
   html += '<div class="result-actions" id="result-actions">'
     + '<button type="button" class="btn btn-share" id="share-results">Share</button>'
-    + '<button type="button" class="btn btn-print" id="print-results">Print</button>'
+    + '<button type="button" class="btn btn-print" id="print-results">Print / Save PDF</button>'
     + '<span class="share-toast" id="share-toast" hidden>Copied</span>'
     + '</div>';
   out.innerHTML = html;
@@ -2196,7 +2747,7 @@ function wireUi() {
     const btn = target && target.closest ? target.closest('#share-results, #print-results') : target;
     if (!btn) return;
     if (btn.id === 'share-results') shareResults();
-    if (btn.id === 'print-results' && typeof window.print === 'function') window.print();
+    if (btn.id === 'print-results') askPrintResults();
   });
   askListen('ack-disclaimer', 'click', function () { if (typeof daAckDisclaimer === 'function') daAckDisclaimer(); });
 }
@@ -2342,4 +2893,7 @@ populateYears();
 warmAssets();
 wireUi();
 askInitFolds();
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('beforeprint', function () { askPreparePrintReport(); });
+}
 if (typeof URLSearchParams === 'function' && typeof location !== 'undefined' && location.search) applySearchLink();

@@ -194,11 +194,13 @@
     causes = typeof daOrderByCommon === 'function' ? daOrderByCommon((causes || []).map(typeof daSafetyOf === 'function' ? daSafetyOf : function (x) { return x; })) : (causes || []);
     if (typeof askApplyMotFlags === 'function' && window.daMotHistory) causes = askApplyMotFlags(causes, window.daMotHistory);
     if (!causes.length) {
+      window.daLastReport = null;
       out.innerHTML = '<div class="gl" style="padding:14px;border-radius:16px"><p>Nothing lined up for that yet. Add when it happens — cold, accelerating, braking — and try again.</p></div>';
       out.classList.remove('hidden');
       showTab('results');
       return;
     }
+    if (typeof askRememberReport === 'function') askRememberReport(causes, info);
     var html = '';
     if (info.urgent) {
       html += '<div class="urgent"><div class="uh"><span class="wi">!</span><span class="t">Urgent Safety</span><span class="vd">Check before driving</span></div>'
@@ -226,6 +228,11 @@
       });
       html += '</div>';
     }
+    html += '<div class="result-actions" id="result-actions">'
+      + '<button type="button" class="btn btn-share" id="share-results">Share</button>'
+      + '<button type="button" class="btn btn-print" id="print-results">Print / Save PDF</button>'
+      + '<span class="share-toast" id="share-toast" hidden>Copied</span>'
+      + '</div>';
     out.innerHTML = html;
     out.classList.remove('hidden');
     var name = ($('vehicle-name') && $('vehicle-name').textContent) || '';
