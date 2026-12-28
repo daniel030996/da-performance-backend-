@@ -339,6 +339,32 @@ input[type="text"], input[type="email"], input[type="password"], textarea, selec
 
 textarea { min-height: 96px; resize: vertical; }
 
+.symptom-label,
+label.symptom-label {
+  color: #ff4d4d;
+  font-weight: 700;
+}
+
+textarea.symptom-box {
+  color: #f4f6f8;
+  background: rgba(255, 77, 77, 0.10);
+  border: 2px solid #ff4d4d;
+  box-shadow: 0 0 0 1px rgba(255, 77, 77, 0.22), 0 0 18px rgba(255, 77, 77, 0.32);
+}
+
+textarea.symptom-box::placeholder {
+  color: #ffc9c9;
+  opacity: 1;
+}
+
+textarea.symptom-box:focus,
+textarea.symptom-box:focus-visible {
+  outline: 3px solid #ff6b6b;
+  outline-offset: 2px;
+  border-color: #ff6b6b;
+  box-shadow: 0 0 0 1px rgba(255, 107, 107, 0.40), 0 0 22px rgba(255, 77, 77, 0.48);
+}
+
 #reg {
   flex: 1;
   border: 0;

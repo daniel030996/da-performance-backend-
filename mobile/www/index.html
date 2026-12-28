@@ -47,8 +47,8 @@
         <button type="submit" class="cta" id="plate-submit">Start Diagnosis →</button>
       </form>
       <div class="trust">Real Mechanical Knowledge <i></i> Model-Specific Fault Data</div>
-      <label class="sr" for="problem-home">What’s it doing?</label>
-      <textarea id="problem-home" class="field" rows="2" placeholder="Knocking over bumps, a warning light, overheating…" style="margin-top:10px"></textarea>
+      <label class="sr symptom-label" for="problem-home">What’s it doing?</label>
+      <textarea id="problem-home" class="field symptom-box" rows="2" placeholder="Knocking over bumps, a warning light, overheating…" style="margin-top:10px"></textarea>
       <button type="button" class="cta" id="ask-home">Ask Toby</button>
     </div>
 
@@ -128,9 +128,9 @@
       <div id="mot-history-body"></div>
     </details>
     <button type="button" class="btn hidden" id="common-faults-btn" hidden>View common faults</button>
-    <div class="sym">What’s it doing? <span class="q" id="results-symptom"></span></div>
+    <div class="sym symptom-label">What’s it doing? <span class="q" id="results-symptom"></span></div>
     <label class="sr" for="problem">What’s it doing?</label>
-    <textarea id="problem" rows="2" class="field" placeholder="Describe the symptom"></textarea>
+    <textarea id="problem" rows="2" class="field symptom-box" placeholder="Describe the symptom"></textarea>
     <button type="button" class="hidden" id="diagnose-btn">Ask Toby</button>
     <div id="result-status" class="status" hidden></div>
     <div id="output" class="hidden"></div>
