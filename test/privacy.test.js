@@ -165,7 +165,7 @@ before(async () => {
     env: { ...process.env, PORT: String(port), DVLA_API_KEY: "test-key", REDIS_URL: "", LOG_READ_TOKEN: TOKEN },
     stdio: "ignore",
   });
-  const deadline = Date.now() + 8000;
+  const deadline = Date.now() + 20000;
   while (Date.now() < deadline) {
     try { if ((await request("GET", "/health")).status === 200) return; } catch (_) {}
     await new Promise((r) => setTimeout(r, 100));

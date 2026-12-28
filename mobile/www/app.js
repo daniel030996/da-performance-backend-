@@ -66,9 +66,13 @@ function plateMakeMatches(make) {
 function platePrefill(data) {
   const rawMake = data && data.make ? String(data.make) : '';
   const make = daResolveMake(rawMake) || '';
-  const yearNum = Number(data && data.year);
   const newest = new Date().getFullYear() + 1;
-  const year = Number.isInteger(yearNum) && yearNum >= 1980 && yearNum <= newest ? String(yearNum) : '';
+  const yearFrom = function (raw) {
+    const yearNum = Number(raw);
+    return Number.isInteger(yearNum) && yearNum >= 1980 && yearNum <= newest ? String(yearNum) : '';
+  };
+  const monthYear = String((data && data.monthOfFirstRegistration) || '').trim().match(/^(\d{4})/);
+  const year = yearFrom(data && data.year) || yearFrom(data && data.yearOfManufacture) || (monthYear ? yearFrom(monthYear[1]) : '');
   let fuelRaw = String(data && data.fuel || '');
   if (/HEAVY\s*OIL/i.test(fuelRaw)) fuelRaw = 'Diesel';
   return {
@@ -203,7 +207,16 @@ function engineLabel(size) {
   return (Number.isInteger(n) ? n.toFixed(1) : String(n)) + 'L';
 }
 function lookupVehicle(make, model, fuel) {
-  return { make: make || '', model: model || '', fuel: fuel || '', source: 'manual' };
+  const yearEl = typeof document !== 'undefined' ? document.getElementById('year') : null;
+  const engineEl = typeof document !== 'undefined' ? document.getElementById('engine') : null;
+  return {
+    make: make || '',
+    model: model || '',
+    fuel: fuel || '',
+    year: yearEl && yearEl.value ? String(yearEl.value) : '',
+    engine: engineEl && engineEl.value ? String(engineEl.value) : '',
+    source: 'manual'
+  };
 }
 function askLoadCatalog(data, trims) {
   if (data) vehicleData = data;
@@ -758,13 +771,19 @@ function askMotPill(data) {
   if (/not valid/i.test(status)) return { kind: 'bad', text: when ? 'MOT expired ' + when : 'MOT expired' };
   return { kind: 'warn', text: 'MOT ' + status };
 }
-function askVedHistoricExempt(data) {
-  if (askVedHistoric(data)) return true;
+function askVedStatusExempt(data) {
   const status = String((data && data.taxStatus) || '').trim();
   return /exempt/i.test(status);
 }
+function askVedHistoricExempt(data) {
+  return askVedHistoric(data);
+}
+function askVedTaxExempt(data) {
+  return askVedHistoric(data) || askVedStatusExempt(data);
+}
 function askTaxPill(data) {
-  if (askVedHistoricExempt(data)) return { kind: 'ok', text: 'Tax Exempt (Historic)' };
+  if (askVedHistoric(data)) return { kind: 'ok', text: 'Tax Exempt (Historic)' };
+  if (askVedStatusExempt(data)) return { kind: 'ok', text: 'Tax Exempt' };
   const status = String((data && data.taxStatus) || '').trim();
   if (!status) return null;
   const when = data.taxDueDate ? askFormatDate(data.taxDueDate) : '';
@@ -860,7 +879,7 @@ function askVedCo2BandRate(co2, before23Mar2006) {
 // GOV.UK 2026/27 VED annual rates from 1 April 2026. Returns null when a required DVLA field is missing.
 function askVedAnnual(data) {
   if (!data || typeof data !== 'object') return null;
-  if (askVedHistoric(data)) return null;
+  if (askVedTaxExempt(data)) return null;
   const approval = String(data.typeApproval || '').trim().toUpperCase();
   const afterMar2001 = askVedOnOrAfter(data, '2001-03');
   if (approval === 'N1') {
@@ -1121,7 +1140,7 @@ async function plateLookup() {
     if (typeof askExpandFold === 'function') askExpandFold('vehicle');
     askShowMotStatus(data);
     askLoadMot(data.registration || compact);
-    window.daVehicle = { make: data.make || '', model: data.model || '', fuel: data.fuel || '', source: 'plate' };
+    window.daVehicle = { make: data.make || '', model: data.model || '', fuel: data.fuel || '', year: platePrefill(data).year, engine: ccToLitres(data.engineSize), source: 'plate' };
     askStatus('ok', 'DVLA found ' + previewName + '. Choose the model, then describe the fault.');
     try { await catalogReady; } catch (e) {}
     const plan = platePrefill(data);
@@ -1134,7 +1153,7 @@ async function plateLookup() {
     document.getElementById('vehicle-extra').innerHTML = rows.map(r => '<p>' + askEsc(r) + '</p>').join('')
       + '<p class="honest">DVLA doesn’t send the model. Choose it in the list — the rest is filled in from the registration.</p>'
       + '<p class="honest"><a href="https://www.gov.uk/check-vehicle-recall" target="_blank" rel="noopener">Check this registration on the GOV.UK vehicle recall checker</a></p>';
-    window.daVehicle = { make: plan.make || data.make || '', model: data.model || '', fuel: plan.fuel || data.fuel || '', source: 'plate' };
+    window.daVehicle = { make: plan.make || data.make || '', model: data.model || '', fuel: plan.fuel || data.fuel || '', year: plan.year || '', engine: plan.litres || '', source: 'plate' };
     askStatus('ok', plateMismatchMessage() || prefillSummary(plan));
   } catch (e) {
     if (e.name === 'AbortError') askStatus('error', 'That took too long. Wait a moment and try the registration once more.');
@@ -1375,8 +1394,13 @@ function daCurrentVehicle() {
     model = daResolveModel(make, rest);
   }
   const yearEl = document.getElementById('year');
-  const year = yearEl && yearEl.value ? String(yearEl.value) : '';
-  return { make, model, fuel: daFuel(v.fuel || (document.getElementById('fuel') && v.source === 'manual' ? document.getElementById('fuel').value : '')), name, year };
+  const yearFromEl = yearEl && yearEl.value ? String(yearEl.value) : '';
+  const year = yearFromEl || (v.year ? String(v.year) : '');
+  const engineEl = document.getElementById('engine');
+  const engineFromEl = engineEl && engineEl.value ? String(engineEl.value) : '';
+  const dvla = window.daDvla && typeof window.daDvla === 'object' ? window.daDvla : {};
+  const engine = engineFromEl || (v.engine ? String(v.engine) : '') || ccToLitres(dvla.engineSize || dvla.engineCapacity) || '';
+  return { make, model, fuel: daFuel(v.fuel || (document.getElementById('fuel') && v.source === 'manual' ? document.getElementById('fuel').value : '')), name, year, engine };
 }
 // Symptom -> category rules, in priority order. Several can match; the first match is the primary category.
 const DA_SYMPTOMS = [
@@ -1441,10 +1465,139 @@ function daRecallFitsYear(entry, year) {
   if (!daIsRecall(entry)) return true;
   const rec = entry.recall && typeof entry.recall === 'object' ? entry.recall : {};
   const start = daParseUkDate(rec.buildStart);
-  const end = daParseUkDate(rec.buildEnd);
+  let end = daParseUkDate(String(rec.buildEnd || '').trim());
+  const launch = daParseUkDate(rec.launch);
+  if (!end && launch) {
+    const launchYear = start ? Math.max(launch.year, start.year) : launch.year;
+    end = { day: launch.day, month: launch.month, year: launchYear };
+  }
   if (!start && !end) return true;
   if (start && y < start.year) return false;
   if (end && y > end.year) return false;
+  return true;
+}
+function daFaultCueText(entry) {
+  if (!entry) return '';
+  return [entry.title, entry.fix, entry.applies].filter(Boolean).join(' ');
+}
+function daFaultLooksIceOrHybrid(text) {
+  return /\b(petrol|diesel|hybrid|phev|mhev|48\s*v|dpf|adblue|cdti|tdi|turbo d)\b/i.test(String(text || ''));
+}
+function daFaultLooksEvOnly(text) {
+  const t = String(text || '');
+  if (!t) return false;
+  if (/\b(electric power steering|electric powered|electric windows?|electric parking|electric push-button|electrical)\b/i.test(t)
+      && !/\b(corsa-e|e-208|onboard charger|traction battery)\b/i.test(t)
+      && !/\bEV\b/.test(t)
+      && !/\bF Electric\b/i.test(t)) {
+    return false;
+  }
+  if (daFaultLooksIceOrHybrid(t) && !/\b(corsa-e|e-208|vivaro-e)\b/i.test(t)) return false;
+  if (/\b(corsa-e|corsa e electric|e-208|e208|vivaro-e)\b/i.test(t)) return true;
+  if (/\b(onboard charger|on-board charger)\b/i.test(t)) return true;
+  if (/\b(hv battery|traction battery|high[- ]voltage battery)\b/i.test(t)) return true;
+  if (/\bEV\b/.test(t)) return true;
+  if (/\b(fully electric|battery electric|electric vehicle|electric only)\b/i.test(t)) return true;
+  if (/\bElectric\b/.test(t) && /\b(\d+(?:\.\d+)?\s*kW|charger|traction|high[- ]voltage)\b/i.test(t)) return true;
+  if (/\b(?:Corsa|Mokka|208|e-208)\s+F?\s*Electric\b/i.test(t)) return true;
+  return false;
+}
+function daFaultEngineSizes(text) {
+  const sizes = [];
+  const source = String(text || '');
+  const add = function (raw) {
+    const n = Number(raw);
+    if (Number.isFinite(n) && sizes.indexOf(n) < 0) sizes.push(n);
+  };
+  const pair = /\b(\d\.\d)\s*\/\s*(\d\.\d)\b/g;
+  let match;
+  while ((match = pair.exec(source))) { add(match[1]); add(match[2]); }
+  const re = /\b(\d\.\d)\s*(?:l\b|litre|liter)?\s*(?:turbo|tsi|tfsi|tdi|cdti|dci|hdi|puretech|ecoboost|tce|mpi|petrol|diesel)\b/gi;
+  while ((match = re.exec(source))) add(match[1]);
+  return sizes;
+}
+function daVehicleEngineLitres(veh) {
+  const raw = veh && veh.engine != null ? String(veh.engine) : '';
+  if (!raw || /electric/i.test(raw)) return 0;
+  const fromCc = typeof ccToLitres === 'function' ? Number(ccToLitres(raw)) : 0;
+  if (fromCc) return fromCc;
+  const n = Number(String(raw).replace(/l$/i, ''));
+  return Number.isFinite(n) && n > 0 && n < 12 ? n : 0;
+}
+const DA_GENERATION_YEARS = {
+  corsa: { A: [1982, 1993], B: [1993, 2000], C: [2000, 2006], D: [2006, 2014], E: [2014, 2019], F: [2019, 2035] },
+  astra: { G: [1998, 2004], H: [2004, 2010], J: [2009, 2015], K: [2015, 2021], L: [2021, 2035] },
+  focus: { '1': [1998, 2004], '2': [2004, 2011], '3': [2011, 2018], '4': [2018, 2035] },
+  fiesta: { '5': [2002, 2008], '6': [2008, 2017], '7': [2017, 2023], '8': [2022, 2035] },
+  golf: { '4': [1997, 2003], '5': [2003, 2008], '6': [2008, 2012], '7': [2012, 2019], '8': [2019, 2035] },
+  polo: { '4': [2001, 2009], '5': [2009, 2017], '6': [2017, 2035] }
+};
+function daYearFitsRange(year, start, end) {
+  if (!year) return true;
+  if (start && year < start) return false;
+  if (end && year > end) return false;
+  return true;
+}
+function daFaultYearCues(text) {
+  const cues = [];
+  const source = String(text || '');
+  let match;
+  const plus = /\b((?:19|20)\d{2})\s*\+/g;
+  while ((match = plus.exec(source))) cues.push({ start: Number(match[1]), end: 0 });
+  const onwards = /\b((?:19|20)\d{2})\s*(?:onwards|onward)\b/gi;
+  while ((match = onwards.exec(source))) cues.push({ start: Number(match[1]), end: 0 });
+  const from = /\b(?:from|since)\s+((?:19|20)\d{2})\b/gi;
+  while ((match = from.exec(source))) cues.push({ start: Number(match[1]), end: 0 });
+  const pre = /\b(?:pre[- ]?|before\s+)((?:19|20)\d{2})\b/gi;
+  while ((match = pre.exec(source))) cues.push({ start: 0, end: Number(match[1]) - 1 });
+  const span = /\b((?:19|20)\d{2})\s*[-–]\s*((?:19|20)\d{2})\b/g;
+  while ((match = span.exec(source))) cues.push({ start: Number(match[1]), end: Number(match[2]) });
+  return cues;
+}
+function daFaultGenerationCues(text, model) {
+  const cues = [];
+  const source = String(text || '');
+  const modelName = String(model || '').trim();
+  if (modelName) {
+    const escaped = modelName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const letter = new RegExp('\\b' + escaped + '\\s+([A-L])(?:\\s*/\\s*([A-L]))?\\b', 'gi');
+    let match;
+    while ((match = letter.exec(source))) {
+      cues.push({ kind: 'letter', value: match[1].toUpperCase() });
+      if (match[2]) cues.push({ kind: 'letter', value: match[2].toUpperCase() });
+    }
+    const mk = new RegExp('\\b' + escaped + '\\s+(?:mk|mark)\\s*([1-8])\\b', 'gi');
+    while ((match = mk.exec(source))) cues.push({ kind: 'mk', value: match[1] });
+  }
+  const mkOnly = /\b(?:mk|mark)\s*([1-8])\b/gi;
+  let mkMatch;
+  while ((mkMatch = mkOnly.exec(source))) cues.push({ kind: 'mk', value: mkMatch[1] });
+  return cues;
+}
+function daGenerationFitsYear(model, cue, year) {
+  const table = DA_GENERATION_YEARS[String(model || '').toLowerCase()];
+  if (!table || !year) return true;
+  const range = table[cue.value];
+  if (!range) return true;
+  return year >= range[0] && year <= range[1];
+}
+function daFaultFitsVehicle(entry, veh) {
+  if (!entry) return true;
+  veh = veh || {};
+  const text = daFaultCueText(entry);
+  const fuel = String(veh.fuel || '');
+  const fuelsTagged = Array.isArray(entry.fuels) && entry.fuels.length;
+  if ((fuel === 'Petrol' || fuel === 'Diesel') && !fuelsTagged && daFaultLooksEvOnly(text)) return false;
+  const engine = daVehicleEngineLitres(veh);
+  const sizes = daFaultEngineSizes(text);
+  if (engine && sizes.length && !sizes.some(function (size) { return Math.abs(size - engine) < 0.06; })) return false;
+  const year = Number(veh.year);
+  if (Number.isInteger(year) && year >= 1980) {
+    const yearCues = daFaultYearCues(text);
+    if (yearCues.length && !yearCues.some(function (cue) { return daYearFitsRange(year, cue.start, cue.end); })) return false;
+    const genCues = daFaultGenerationCues(text, veh.model);
+    if (genCues.length && !genCues.some(function (cue) { return daGenerationFitsYear(veh.model, cue, year); })) return false;
+  }
   return true;
 }
 // Mirrors safety.classify() in Python: pass 1 title, pass 2 category, pass 3 fix / recall defect text.
@@ -1576,10 +1729,14 @@ function daCandidates(d, veh) {
   if (d.modelData) for (const e of d.modelData.specific || []) {
     if (e.fuels && veh.fuel && e.fuels.indexOf(veh.fuel) < 0) continue;
     if (!daRecallFitsYear(e, veh.year)) continue;
+    if (!daFaultFitsVehicle(e, veh)) continue;
     add(e);
   }
   const embedded = (typeof vehicleFaults !== 'undefined' && veh.make) ? Object.keys(vehicleFaults).find(k => k.toUpperCase() === veh.make.toUpperCase()) : null;
-  for (const e of (d.makeData && d.makeData.makeFaults) || []) add(e);
+  for (const e of (d.makeData && d.makeData.makeFaults) || []) {
+    if (!daFaultFitsVehicle(e, veh)) continue;
+    add(e);
+  }
   if (embedded) for (const key of Object.keys(vehicleFaults[embedded])) for (const e of vehicleFaults[embedded][key]) add(e, { category: key === 'knock_accel' ? 'knocking' : 'engine', type: 'make-specific', kw: key === 'knock_accel' ? ['knock','clunk','bump'] : ['egr','swirl','diesel'], sources: ['Earlier vehicle fault notes'], applies: key === 'diesel_common' ? 'Diesel versions only' : undefined });
   if (d.modelData) {
     for (const g of d.modelData.general || []) {
@@ -2184,12 +2341,105 @@ function askPrintFindingsTable(title, rows, stamp) {
   html += '</tbody></table>';
   return html;
 }
+const ASK_WORKSHOP_KEY = 'asktoby-workshop';
+function askWorkshopEmpty() {
+  return { shopName: '', telephone: '', technician: '', notes: '' };
+}
+function askWorkshopLoad() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(ASK_WORKSHOP_KEY) || '{}');
+    if (!parsed || typeof parsed !== 'object') return askWorkshopEmpty();
+    return {
+      shopName: String(parsed.shopName || '').trim(),
+      telephone: String(parsed.telephone || '').trim(),
+      technician: String(parsed.technician || '').trim(),
+      notes: String(parsed.notes || '').trim()
+    };
+  } catch (e) {
+    return askWorkshopEmpty();
+  }
+}
+function askWorkshopSave(details) {
+  const next = {
+    shopName: String((details && details.shopName) || '').trim(),
+    telephone: String((details && details.telephone) || '').trim(),
+    technician: String((details && details.technician) || '').trim(),
+    notes: String((details && details.notes) || '').trim()
+  };
+  try { localStorage.setItem(ASK_WORKSHOP_KEY, JSON.stringify(next)); } catch (e) {}
+  return next;
+}
+function askWorkshopFilled(details) {
+  const d = details || askWorkshopLoad();
+  return !!(d.shopName || d.telephone || d.technician || d.notes);
+}
+function askWorkshopFormHtml() {
+  const d = askWorkshopLoad();
+  return '<details class="workshop-details" id="workshop-details">'
+    + '<summary>Workshop details</summary>'
+    + '<div class="workshop-fields">'
+    + '<label>Shop Name <input id="workshop-shop" type="text" maxlength="80" value="' + daEsc(d.shopName) + '" /></label>'
+    + '<label>Telephone <input id="workshop-phone" type="tel" maxlength="40" value="' + daEsc(d.telephone) + '" /></label>'
+    + '<label>Technician Name <input id="workshop-tech" type="text" maxlength="80" value="' + daEsc(d.technician) + '" /></label>'
+    + '<label>Notes <textarea id="workshop-notes" maxlength="240" rows="2">' + daEsc(d.notes) + '</textarea></label>'
+    + '<button type="button" class="btn" id="workshop-save">Save workshop details</button>'
+    + '</div></details>';
+}
+function askWorkshopReadForm() {
+  const val = function (id) {
+    const el = document.getElementById(id);
+    return el ? String(el.value || '').trim() : '';
+  };
+  return askWorkshopSave({
+    shopName: val('workshop-shop'),
+    telephone: val('workshop-phone'),
+    technician: val('workshop-tech'),
+    notes: val('workshop-notes')
+  });
+}
+function askPrintUrgentTable(report, urgent, stamp) {
+  const rows = [];
+  if (report && report.urgent) {
+    rows.push({
+      title: String(report.urgent),
+      checks: 'Check before driving. If it does not feel safe, stop and recover the car.',
+      banner: true
+    });
+  }
+  (urgent || []).forEach(function (cause) {
+    const title = String((cause && cause.title) || 'Finding');
+    if (rows.some(function (row) { return String(row.title).toLowerCase() === title.toLowerCase(); })) return;
+    rows.push({ title: title, checks: askFindingChecks(cause) || 'N/A', cause: cause });
+  });
+  if (!rows.length) return '';
+  let html = '<div class="print-section-bar"><strong>Urgent Safety Warnings (' + rows.length + ')</strong><span>' + daEsc(stamp) + '</span></div>';
+  html += '<table class="print-table print-findings"><thead><tr><th>Finding</th><th>Priority</th><th>Checks &amp; solutions</th></tr></thead><tbody>';
+  rows.forEach(function (row, i) {
+    const priority = row.banner ? 'Urgent Safety' : askFindingPriority(row.cause);
+    const klass = row.banner ? 'print-priority print-priority-urgent' : askPrintPriorityClass(row.cause);
+    html += '<tr><td><strong>' + (i + 1) + '. ' + daEsc(row.title) + '</strong></td>'
+      + '<td><span class="' + klass + '">' + daEsc(priority) + '</span></td>'
+      + '<td>' + daEsc(row.checks) + '</td></tr>';
+  });
+  html += '</tbody></table>';
+  return html;
+}
+function askPrintWorkshopHtml(details) {
+  if (!askWorkshopFilled(details)) return '';
+  return '<table class="print-table print-workshop"><tbody>' + askPrintPairRows([
+    ['Shop Name', details.shopName],
+    ['Telephone', details.telephone],
+    ['Technician Name', details.technician],
+    ['Notes', details.notes]
+  ]) + '</tbody></table>';
+}
 function askPrintReportHtml() {
   const report = window.daLastReport || {};
   const vehicle = askReportVehicle();
   const causes = askReportCauses();
   const stamp = askReportStamp(report.generatedAt);
   const url = askReportUrl();
+  const workshop = askWorkshopLoad();
   const recalls = causes.filter(function (cause) { return typeof daIsRecall === 'function' && daIsRecall(cause); });
   const urgent = causes.filter(function (cause) {
     if (typeof daIsRecall === 'function' && daIsRecall(cause)) return false;
@@ -2209,6 +2459,7 @@ function askPrintReportHtml() {
   if (query) html += '<p>Symptom / Query: ' + daEsc(query) + '</p>';
   html += '<p>Source: Ask Toby (asktoby.co.uk)</p>';
   html += '</div><div class="print-head-brand"><div class="print-brand-row"><img class="print-logo" src="/asktoby-badge.png" width="96" height="96" alt="Ask Toby logo" /><p class="print-wordmark">Ask Toby</p></div>' + askQrSvg(url) + '</div></header>';
+  html += askPrintWorkshopHtml(workshop);
   html += '<table class="print-table print-vehicle"><tbody>' + askPrintPairRows([
     ['Make', vehicle.make],
     ['Model', vehicle.model],
@@ -2223,15 +2474,12 @@ function askPrintReportHtml() {
     ['CO2 Emissions', vehicle.co2],
     ['Est. Annual Tax', vehicle.ved]
   ]) + '</tbody></table>';
-  if (report.urgent) {
-    html += '<div class="print-section-bar"><strong>Urgent Safety Warnings</strong><span>' + daEsc(stamp) + '</span></div>';
-    html += '<table class="print-table"><thead><tr><th>Warning</th><th>Action</th></tr></thead><tbody><tr><td>' + daEsc(report.urgent) + '</td><td>Check before driving. If it does not feel safe, stop and recover the car.</td></tr></tbody></table>';
-  }
-  html += askPrintFindingsTable('Urgent Safety Warnings', urgent, stamp);
+  html += askPrintUrgentTable(report, urgent, stamp);
   html += askPrintFindingsTable('DVSA Recalls', recalls, stamp);
   html += askPrintFindingsTable(findingsTitle, findings, stamp);
+  const tech = workshop.technician ? daEsc(workshop.technician) : '';
   html += '<div class="print-signoff"><p>Customer Name: <span class="print-line"></span></p>'
-    + '<p>Technician Name: <span class="print-line"></span></p>'
+    + '<p>Technician Name: <span class="print-line">' + tech + '</span></p>'
     + '<p>Date: <span class="print-line"></span></p></div>';
   html += '<p class="print-foot">Generated by Ask Toby · asktoby.co.uk · Diagnostic guidance only; verify before repair.</p>';
   html += '</article>';
@@ -2247,8 +2495,31 @@ function askPreparePrintReport() {
   if (box.classList) box.classList.remove('hidden');
   return html;
 }
-function askPrintResults() {
+function askWaitForPrintLogo(timeoutMs) {
+  const limit = timeoutMs || 400;
+  return new Promise(function (resolve) {
+    let done = false;
+    const finish = function () { if (!done) { done = true; resolve(); } };
+    const timer = setTimeout(finish, limit);
+    const img = document.querySelector ? document.querySelector('#print-report img.print-logo, #print-report .print-logo') : null;
+    if (!img) { clearTimeout(timer); finish(); return; }
+    const ready = function () {
+      const decode = typeof img.decode === 'function' ? img.decode() : Promise.resolve();
+      Promise.resolve(decode).catch(function () {}).then(function () { clearTimeout(timer); finish(); });
+    };
+    if (img.complete && img.naturalWidth) { ready(); return; }
+    if (typeof img.addEventListener === 'function') {
+      img.addEventListener('load', ready);
+      img.addEventListener('error', function () { clearTimeout(timer); finish(); });
+    } else {
+      ready();
+    }
+  });
+}
+async function askPrintResults() {
+  if (document.getElementById('workshop-shop')) askWorkshopReadForm();
   askPreparePrintReport();
+  await askWaitForPrintLogo(400);
   if (typeof window.print === 'function') window.print();
 }
 function askShowShareToast(message) {
@@ -2262,12 +2533,30 @@ function askShowShareToast(message) {
     if (toast.classList) toast.classList.add('hidden');
   }, 1800);
 }
+function askCapacitorShare() {
+  const cap = typeof window !== 'undefined' ? window.Capacitor : null;
+  const plugins = cap && cap.Plugins ? cap.Plugins : null;
+  return plugins && plugins.Share && typeof plugins.Share.share === 'function' ? plugins.Share : null;
+}
 async function shareResults() {
   const text = askShareText();
-  const payload = { title: 'Ask Toby', text: text };
+  const payload = { title: 'Ask Toby', text: text, dialogTitle: 'Share Ask Toby results' };
+  try {
+    if (typeof window.askNativeShare === 'function') {
+      const used = await window.askNativeShare(payload);
+      if (used) return;
+    }
+    const nativeShare = askCapacitorShare();
+    if (nativeShare) {
+      await nativeShare.share(payload);
+      return;
+    }
+  } catch (e) {
+    if (e && (e.name === 'AbortError' || /cancel/i.test(String(e && e.message || '')))) return;
+  }
   try {
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-      await navigator.share(payload);
+      await navigator.share({ title: payload.title, text: payload.text });
       return;
     }
   } catch (e) {
@@ -2344,6 +2633,7 @@ function daRender(causes, info) {
   html += '<div class="result-actions" id="result-actions">'
     + '<button type="button" class="btn btn-share" id="share-results">Share</button>'
     + '<button type="button" class="btn btn-print" id="print-results">Print / Save PDF</button>'
+    + askWorkshopFormHtml()
     + '<span class="share-toast" id="share-toast" hidden>Copied</span>'
     + '</div>';
   out.innerHTML = html;
@@ -2744,6 +3034,8 @@ function wireUi() {
   askListen('history-btn', 'click', function () { showHistory(); });
   askListen('output', 'click', function (event) {
     const target = event && event.target;
+    const save = target && target.closest ? target.closest('#workshop-save') : null;
+    if (save) { askWorkshopReadForm(); return; }
     const btn = target && target.closest ? target.closest('#share-results, #print-results') : target;
     if (!btn) return;
     if (btn.id === 'share-results') shareResults();

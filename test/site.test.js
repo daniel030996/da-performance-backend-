@@ -273,9 +273,11 @@ test("privacy, robots and sitemap", async () => {
   assert.match(robots.body.toString("utf8"), /Disallow: \/api\//);
   const sitemap = await request("GET", "/sitemap.xml");
   const xml = sitemap.body.toString("utf8");
-  const today = new Date().toISOString().slice(0, 10);
+  const lastmod = fs.statSync(path.join(root, "public/data/index.json")).mtime.toISOString().slice(0, 10);
   assert.match(xml, /https:\/\/asktoby\.co\.uk\/privacy/);
-  assert.match(xml, new RegExp("<lastmod>" + today + "</lastmod>"));
+  assert.match(xml, new RegExp("<lastmod>" + lastmod + "</lastmod>"));
+  const sitemapAgain = await request("GET", "/sitemap.xml");
+  assert.equal(sitemapAgain.body.toString("utf8"), xml);
   assert.match(xml, /https:\/\/asktoby\.co\.uk\/faults\/ford</);
   assert.match(xml, /https:\/\/asktoby\.co\.uk\/faults\/ford\/focus/);
   assert.equal(sitemap.headers["cache-control"], "public, max-age=300, s-maxage=3600");
@@ -287,6 +289,8 @@ test("privacy, robots and sitemap", async () => {
   assert.match(swBody, /\/health/);
   assert.match(swBody, /\/assets\//);
   assert.match(swBody, /\/data\//);
+  assert.match(swBody, /staleWhileRevalidate|stale-while-revalidate/);
+  assert.match(swBody, /\/catalog\.json/);
   assert.match(swBody, /network-only|isApi/);
 });
 
@@ -903,6 +907,12 @@ test("favicon, branded 404, fault pages and the private 404 log", async () => {
   assert.match(makeHtml, /<title>Ford common faults — Ask Toby<\/title>/);
   assert.match(makeHtml, /name="description" content="[^"]+Ford/);
   assert.match(makeHtml, /rel="canonical" href="https:\/\/asktoby\.co\.uk\/faults\/ford"/);
+  assert.match(makeHtml, /property="og:title"/);
+  assert.match(makeHtml, /name="twitter:card"/);
+  assert.match(makeHtml, /application\/ld\+json/);
+  const makeDesc = (makeHtml.match(/name="description" content="([^"]*)"/) || [])[1] || "";
+  assert.ok(makeDesc.length <= 160, "make description should stay within ~160 chars");
+  assert.doesNotMatch(makeDesc, /\s[A-Za-z]$/);
   assert.match(makeHtml, /Common: /);
   assert.match(makeHtml, /href="\/faults\/ford\/focus"/);
   assert.match(makeHtml, /href="\/\?make=Ford"/);
@@ -917,6 +927,11 @@ test("favicon, branded 404, fault pages and the private 404 log", async () => {
   const focusHtml = focus.body.toString("utf8");
   assert.match(focusHtml, /<title>Ford Focus common faults — Ask Toby<\/title>/);
   assert.match(focusHtml, /rel="canonical" href="https:\/\/asktoby\.co\.uk\/faults\/ford\/focus"/);
+  assert.match(focusHtml, /property="og:url" content="https:\/\/asktoby\.co\.uk\/faults\/ford\/focus"/);
+  assert.match(focusHtml, /"@type":"BreadcrumbList"/);
+  assert.match(focusHtml, /"@type":"ItemList"/);
+  const focusDesc = (focusHtml.match(/name="description" content="([^"]*)"/) || [])[1] || "";
+  assert.ok(focusDesc.length <= 160, "model description should stay within ~160 chars");
   assert.match(focusHtml, /href="\/\?make=Ford&amp;model=Focus"/);
   assert.match(focusHtml, /Common: /);
   assert.doesNotMatch(focusHtml, /vehicleFaults|carried over/);

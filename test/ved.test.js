@@ -157,8 +157,10 @@ test("THE CAR card shows the VED price with CO2 and omits it when fields are mis
   assert.match(historic, /Tax Exempt \(Historic\)/);
   assert.doesNotMatch(historic, /\/yr tax/);
 
-  const exemptStatus = htmlFor({ taxStatus: "Exempt", yearOfManufacture: 2018 });
-  assert.match(exemptStatus, /Tax Exempt \(Historic\)/);
+  const exemptStatus = htmlFor({ taxStatus: "Exempt", yearOfManufacture: 2018, monthOfFirstRegistration: "2018-06", fuelType: "PETROL", typeApproval: "M1" });
+  assert.match(exemptStatus, /Tax Exempt/);
+  assert.doesNotMatch(exemptStatus, /Tax Exempt \(Historic\)/);
+  assert.doesNotMatch(exemptStatus, /\/yr tax/);
 
   const newer = htmlFor({
     monthOfFirstRegistration: "2018-06",

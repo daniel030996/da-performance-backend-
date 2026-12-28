@@ -8,6 +8,8 @@
 
 const MOT_TTL_SEC = 86400;
 const TOKEN_SKEW_MS = 60 * 1000;
+const MOT_MEM_MAX = 500;
+const MOT_FETCH_MS = 9000;
 const DEFAULT_TOKEN_URL =
   "https://login.microsoftonline.com/a455b827-244f-4c97-b5b4-ce5d13b4d00c/oauth2/v2.0/token";
 const DEFAULT_SCOPE = "https://tapi.dvsa.gov.uk/.default";
@@ -158,11 +160,27 @@ function flagMotCauses(causes, history) {
   });
 }
 
-function createMotService({ fetch: fetchImpl, getRedis, env, now, ttlSec } = {}) {
+function fetchTimeoutMs(env) {
+  const raw = env && env.UPSTREAM_TIMEOUT_MS != null ? env.UPSTREAM_TIMEOUT_MS : process.env.UPSTREAM_TIMEOUT_MS;
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? n : MOT_FETCH_MS;
+}
+
+function withTimeout(opts, ms) {
+  const next = Object.assign({}, opts || {});
+  if (!next.signal && typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function") {
+    next.signal = AbortSignal.timeout(ms);
+  }
+  return next;
+}
+
+function createMotService({ fetch: fetchImpl, getRedis, env, now, ttlSec, memMax } = {}) {
   const cfg = dvsaConfig(env);
   const http = fetchImpl || fetch;
   const clock = typeof now === "function" ? now : () => Date.now();
   const ttl = Number.isFinite(ttlSec) && ttlSec > 0 ? ttlSec : MOT_TTL_SEC;
+  const maxMem = Number.isFinite(memMax) && memMax > 0 ? memMax : MOT_MEM_MAX;
+  const timeoutMs = fetchTimeoutMs(env);
   const mem = new Map();
   let token = { value: "", exp: 0 };
   let pendingToken = null;
@@ -175,6 +193,15 @@ function createMotService({ fetch: fetchImpl, getRedis, env, now, ttlSec } = {})
       return null;
     }
     return hit.value;
+  }
+
+  function remember(key, value) {
+    if (mem.has(key)) mem.delete(key);
+    mem.set(key, { exp: clock() + ttl * 1000, value });
+    while (mem.size > maxMem) {
+      const oldest = mem.keys().next().value;
+      mem.delete(oldest);
+    }
   }
 
   async function readCache(registration) {
@@ -204,7 +231,7 @@ function createMotService({ fetch: fetchImpl, getRedis, env, now, ttlSec } = {})
         console.error("MOT cache write failed", err.message);
       }
     }
-    mem.set(key, { exp: clock() + ttl * 1000, value });
+    remember(key, value);
   }
 
   async function requestToken() {
@@ -214,11 +241,11 @@ function createMotService({ fetch: fetchImpl, getRedis, env, now, ttlSec } = {})
       client_secret: cfg.clientSecret,
       scope: cfg.scope,
     });
-    const res = await http(cfg.tokenUrl, {
+    const res = await http(cfg.tokenUrl, withTimeout({
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
       body: body.toString(),
-    });
+    }, timeoutMs));
     if (!res || !res.ok) {
       const status = res && res.status ? res.status : 0;
       throw new Error("DVSA token failed " + status);
@@ -243,20 +270,23 @@ function createMotService({ fetch: fetchImpl, getRedis, env, now, ttlSec } = {})
 
   return {
     configured: cfg.configured,
+    memSize() {
+      return mem.size;
+    },
     async lookup(registration) {
       if (!cfg.configured) return { available: false };
       const reg = String(registration || "").replace(/\s+/g, "").toUpperCase();
       const cached = await readCache(reg);
       if (cached) return { available: true, motHistory: cached };
       const access = await accessToken();
-      const res = await http(cfg.historyRoot + encodeURIComponent(reg), {
+      const res = await http(cfg.historyRoot + encodeURIComponent(reg), withTimeout({
         method: "GET",
         headers: {
           Authorization: "Bearer " + access,
           "X-API-Key": cfg.apiKey,
           Accept: "application/json",
         },
-      });
+      }, timeoutMs));
       if (res && res.status === 404) return { available: true, motHistory: null };
       if (!res || !res.ok) {
         const status = res && res.status ? res.status : 0;
@@ -271,6 +301,8 @@ function createMotService({ fetch: fetchImpl, getRedis, env, now, ttlSec } = {})
 
 module.exports = {
   MOT_TTL_SEC,
+  MOT_MEM_MAX,
+  MOT_FETCH_MS,
   TOKEN_SKEW_MS,
   DEFAULT_TOKEN_URL,
   DEFAULT_SCOPE,

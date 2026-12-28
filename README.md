@@ -12,8 +12,8 @@ The live site is the Render web service `da-performance-dvla-api` (https://da-pe
 | `GET /privacy` | Privacy policy |
 | `GET /faults/<make>` | Crawlable common-fault page for a make |
 | `GET /faults/<make>/<model>` | Same for a popular (researched) model |
-| `GET /sitemap.xml` | Generated at startup, with that day’s `lastmod`, including the fault pages. Cached for 5 minutes in the browser and 1 hour on the edge. |
-| `GET /sw.js` | Lightweight service worker for the website. HTML is network-first, hashed `/assets/*` and `/data/*` are cache-first, and `/api/*` plus `/health` stay network-only. |
+| `GET /sitemap.xml` | Generated at startup, with a stable `lastmod` from `public/data/index.json` mtime, including the fault pages. Cached for 5 minutes in the browser and 1 hour on the edge. |
+| `GET /sw.js` | Lightweight service worker for the website. HTML is network-first, hashed `/assets/*` and startup JSON (`catalog.json`, `trims.json`, `safety.json`, `/obd/*`) are cache-first, `/data/*` is stale-while-revalidate, and `/api/*` plus `/health` stay network-only. |
 | `GET /favicon.ico` | Icon built from the existing 32×32 favicon |
 | `GET /log.js` | Anonymous search logging used by the page |
 | `GET /health` | `{"ok":true}` |

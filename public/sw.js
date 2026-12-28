@@ -1,12 +1,24 @@
 /* Ask Toby offline shell. API and health stay network-only so lookups never go stale. */
-const CACHE = 'asktoby-shell-v3';
+const CACHE = 'asktoby-shell-v4';
 
 function isApi(url) {
   return url.pathname === '/health' || url.pathname.indexOf('/api/') === 0;
 }
 
-function isHashedOrData(url) {
-  return url.pathname.indexOf('/assets/') === 0 || url.pathname.indexOf('/data/') === 0;
+function isHashedAsset(url) {
+  return url.pathname.indexOf('/assets/') === 0;
+}
+
+function isData(url) {
+  return url.pathname.indexOf('/data/') === 0;
+}
+
+function isShellJson(url) {
+  return url.pathname === '/catalog.json'
+    || url.pathname === '/trims.json'
+    || url.pathname === '/safety.json'
+    || url.pathname === '/legacy-faults.json'
+    || url.pathname.indexOf('/obd/') === 0;
 }
 
 function isHtml(request, url) {
@@ -16,10 +28,53 @@ function isHtml(request, url) {
   return url.pathname === '/' || /\.html$/.test(url.pathname);
 }
 
+function cacheFirst(request, ignoreSearch) {
+  return caches.open(CACHE).then(function (cache) {
+    return cache.match(request).then(function (hit) {
+      if (hit) return hit;
+      if (ignoreSearch) {
+        return cache.match(request, { ignoreSearch: true }).then(function (loose) {
+          if (loose) return loose;
+          return fetchAndStore(cache, request);
+        });
+      }
+      return fetchAndStore(cache, request);
+    });
+  });
+}
+
+function fetchAndStore(cache, request) {
+  return fetch(request).then(function (res) {
+    if (res && res.ok) cache.put(request, res.clone());
+    return res;
+  });
+}
+
+function staleWhileRevalidate(request) {
+  return caches.open(CACHE).then(function (cache) {
+    return cache.match(request).then(function (hit) {
+      const refresh = fetch(request).then(function (res) {
+        if (res && res.ok) cache.put(request, res.clone());
+        return res;
+      }).catch(function () { return hit; });
+      return hit || refresh;
+    });
+  });
+}
+
 self.addEventListener('install', function (event) {
   event.waitUntil(
     caches.open(CACHE).then(function (cache) {
-      return cache.addAll(['/', '/site.webmanifest', '/asktoby-badge.png', '/asktoby-badge-header.png?v=h126']).catch(function () {});
+      return cache.addAll([
+        '/',
+        '/site.webmanifest',
+        '/asktoby-badge.png',
+        '/asktoby-badge-header.png?v=h126',
+        '/catalog.json',
+        '/trims.json',
+        '/safety.json',
+        '/legacy-faults.json'
+      ]).catch(function () {});
     }).then(function () { return self.skipWaiting(); })
   );
 });
@@ -45,31 +100,15 @@ self.addEventListener('fetch', function (event) {
     return;
   }
   if (url.pathname === '/asktoby-badge.png' || url.pathname === '/asktoby-badge-header.png') {
-    event.respondWith(
-      caches.open(CACHE).then(function (cache) {
-        return cache.match(request).then(function (hit) {
-          if (hit) return hit;
-          return fetch(request).then(function (res) {
-            if (res && res.ok) cache.put(request, res.clone());
-            return res;
-          });
-        });
-      })
-    );
+    event.respondWith(cacheFirst(request, true));
     return;
   }
-  if (isHashedOrData(url)) {
-    event.respondWith(
-      caches.open(CACHE).then(function (cache) {
-        return cache.match(request).then(function (hit) {
-          if (hit) return hit;
-          return fetch(request).then(function (res) {
-            if (res && res.ok) cache.put(request, res.clone());
-            return res;
-          });
-        });
-      })
-    );
+  if (isHashedAsset(url) || isShellJson(url)) {
+    event.respondWith(cacheFirst(request, true));
+    return;
+  }
+  if (isData(url)) {
+    event.respondWith(staleWhileRevalidate(request));
     return;
   }
   if (isHtml(request, url)) {

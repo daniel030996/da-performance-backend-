@@ -91,6 +91,7 @@ before(async () => {
       try {
         registration = JSON.parse(Buffer.concat(chunks).toString("utf8")).registrationNumber || registration;
       } catch (_) {}
+      if (registration === "ZZ99ZZZ") return;
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({
         registrationNumber: registration,
@@ -119,6 +120,7 @@ before(async () => {
       PORT: String(port),
       DVLA_API_KEY: "test-key",
       DVLA_API_URL: "http://127.0.0.1:" + mockPort + "/vehicle",
+      UPSTREAM_TIMEOUT_MS: "400",
       REDIS_URL: "",
       DVSA_API_KEY: "",
       DVSA_CLIENT_ID: "",
@@ -165,6 +167,12 @@ test("edge cache headers for data, app.js and styles.css keep HTML and API priva
 
   const home = await request("GET", "/");
   assert.equal(home.headers["cache-control"], "public, max-age=0, s-maxage=300, stale-while-revalidate=600");
+  const privacyPage = await request("GET", "/privacy");
+  assert.equal(privacyPage.status, 200);
+  assert.match(privacyPage.body, /What this site keeps/);
+  const sw = await request("GET", "/sw.js");
+  assert.equal(sw.status, 200);
+  assert.equal(sw.headers["cache-control"], "no-cache");
   const privacy = await request("GET", "/privacy.html");
   assert.equal(privacy.status, 200);
   assert.equal(privacy.headers["cache-control"], "no-cache");
@@ -225,6 +233,17 @@ test("repeat registration lookups skip DVLA and return MOT and tax fields", asyn
   assert.equal(other.status, 200);
   assert.equal(JSON.parse(other.body).registration, "AB13CDE");
   assert.equal(dvlaHits, beforeHits + 2);
+});
+
+test("stalled DVLA lookups time out instead of hanging Express", async () => {
+  const started = Date.now();
+  const res = await request("POST", "/api/vehicle", {
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ registration: "ZZ99ZZZ" }),
+  });
+  assert.equal(res.status, 504);
+  assert.match(res.body, /timed out/i);
+  assert.ok(Date.now() - started < 4000, "timeout should fire quickly in tests");
 });
 
 test("vehicle cache uses Redis for 6 hours and memory when Redis is down", async () => {
