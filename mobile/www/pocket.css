@@ -46,9 +46,11 @@ button { cursor: pointer; border: 0; background: none; }
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   min-height: 48px;
 }
-.crest { display: flex; align-items: center; gap: 11px; }
+.crest { display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1; }
+.crest > div:last-child { min-width: 0; }
 .crest .bd {
   width: 42px; height: 42px; border-radius: 11px;
   filter: drop-shadow(0 6px 12px rgba(0,0,0,.55));
@@ -61,21 +63,28 @@ button { cursor: pointer; border: 0; background: none; }
 .crest .n { font-family: Workshop, sans-serif; font-size: 27px; line-height: 1; color: #f6f7f9; }
 .crest .n b { color: var(--amber); font-weight: 700; }
 .crest .sub {
-  display: flex; align-items: center; gap: 6px; margin-top: 4px;
-  font-size: 9.5px; font-weight: 700; letter-spacing: 1.8px;
+  display: block; margin-top: 4px;
+  font-size: 9px; font-weight: 700; letter-spacing: 0.45px;
+  line-height: 1.25;
   color: var(--gold); text-transform: uppercase;
 }
 .credits {
-  display: flex; align-items: center; gap: 7px;
+  display: flex; align-items: center; gap: 7px; flex-shrink: 0;
   background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
   border: 1px solid rgba(255,255,255,.10); border-radius: 999px;
   padding: 5px 12px 5px 6px; font-size: 12.5px; font-weight: 600;
+  white-space: nowrap;
 }
 .credits .dot {
   width: 22px; height: 22px; border-radius: 50%;
   background: linear-gradient(180deg, #FFC25C, #FF9F0A);
   color: #120c02; display: flex; align-items: center; justify-content: center;
   font-size: 12px; font-weight: 800;
+}
+@media (max-width: 340px) {
+  .crest { gap: 8px; }
+  .crest .sub { font-size: 8.5px; letter-spacing: 0.12px; }
+  .credits { gap: 5px; padding: 4px 8px 4px 5px; font-size: 12px; }
 }
 
 .gl {
