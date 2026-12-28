@@ -61,7 +61,10 @@ test("common faults print report has TOPDON-style header, vehicle grid, findings
   assert.match(html, /Report Type: Common faults lookup/);
   assert.match(html, /Source: Ask Toby \(asktoby.co.uk\)/);
   assert.match(html, /class="print-wordmark">Ask Toby</);
-  assert.match(html, /class="print-logo"[^>]*src="\/asktoby-badge-header\.png\?v=h126"/);
+  assert.match(html, /class="print-logo"[^>]*src="\/asktoby-badge\.png"/);
+  assert.match(html, /width="96" height="96"/);
+  assert.match(fs.readFileSync(path.join(ROOT, "public/styles.css"), "utf8"), /\.print-logo\s*\{[^}]*width:\s*96px/);
+  assert.match(fs.readFileSync(path.join(ROOT, "public/sw.js"), "utf8"), /\/asktoby-badge\.png/);
   assert.match(html, /<svg class="print-qr"/);
   assert.match(html, /Make:<\/span> Vauxhall/);
   assert.match(html, /Model:<\/span> Corsa/);

@@ -2208,7 +2208,7 @@ function askPrintReportHtml() {
   html += '<p>Generated: ' + daEsc(stamp || 'N/A') + '</p>';
   if (query) html += '<p>Symptom / Query: ' + daEsc(query) + '</p>';
   html += '<p>Source: Ask Toby (asktoby.co.uk)</p>';
-  html += '</div><div class="print-head-brand"><div class="print-brand-row"><img class="print-logo" src="/asktoby-badge-header.png?v=h126" width="42" height="42" alt="Ask Toby logo" /><p class="print-wordmark">Ask Toby</p></div>' + askQrSvg(url) + '</div></header>';
+  html += '</div><div class="print-head-brand"><div class="print-brand-row"><img class="print-logo" src="/asktoby-badge.png" width="96" height="96" alt="Ask Toby logo" /><p class="print-wordmark">Ask Toby</p></div>' + askQrSvg(url) + '</div></header>';
   html += '<table class="print-table print-vehicle"><tbody>' + askPrintPairRows([
     ['Make', vehicle.make],
     ['Model', vehicle.model],

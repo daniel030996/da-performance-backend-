@@ -1,5 +1,5 @@
 /* Ask Toby offline shell. API and health stay network-only so lookups never go stale. */
-const CACHE = 'asktoby-shell-v2';
+const CACHE = 'asktoby-shell-v3';
 
 function isApi(url) {
   return url.pathname === '/health' || url.pathname.indexOf('/api/') === 0;
@@ -19,7 +19,7 @@ function isHtml(request, url) {
 self.addEventListener('install', function (event) {
   event.waitUntil(
     caches.open(CACHE).then(function (cache) {
-      return cache.addAll(['/', '/site.webmanifest', '/asktoby-badge-header.png?v=h126']).catch(function () {});
+      return cache.addAll(['/', '/site.webmanifest', '/asktoby-badge.png', '/asktoby-badge-header.png?v=h126']).catch(function () {});
     }).then(function () { return self.skipWaiting(); })
   );
 });
@@ -44,7 +44,7 @@ self.addEventListener('fetch', function (event) {
     event.respondWith(fetch(request));
     return;
   }
-  if (url.pathname === '/asktoby-badge-header.png') {
+  if (url.pathname === '/asktoby-badge.png' || url.pathname === '/asktoby-badge-header.png') {
     event.respondWith(
       caches.open(CACHE).then(function (cache) {
         return cache.match(request).then(function (hit) {

@@ -1061,19 +1061,20 @@ a.btn { text-decoration: none; }
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 8px;
-    margin: 0 0 6px;
+    gap: 10px;
+    margin: 0 0 8px;
   }
   .print-logo {
-    width: 42px;
-    height: 42px;
+    width: 96px;
+    height: 96px;
     display: block;
+    object-fit: contain;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
   .print-wordmark {
     margin: 0;
-    font-size: 20px;
+    font-size: 22px;
     font-weight: 700;
     letter-spacing: 0.02em;
     color: #1e2933;
