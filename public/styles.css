@@ -99,6 +99,12 @@ h3 { line-height: 1.2; }
   color: inherit;
   text-decoration: none;
   min-height: 48px;
+  min-width: 0;
+}
+
+.brand > span:last-child,
+.crest > span:last-child {
+  min-width: 0;
 }
 
 .crest-badge {
@@ -131,13 +137,16 @@ h3 { line-height: 1.2; }
   margin-top: 4px;
   font-size: 0.62rem;
   font-weight: 700;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.08em;
+  line-height: 1.25;
   text-transform: uppercase;
   color: var(--gold);
+  max-width: 100%;
 }
 
 .credits-pill {
   display: none;
+  flex-shrink: 0;
   align-items: center;
   gap: 7px;
   border: 1px solid rgba(255, 255, 255, 0.10);
@@ -968,6 +977,16 @@ a.btn { text-decoration: none; }
   .chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gcards, .gstrip, .costs { grid-template-columns: 1fr; }
   .header-inner, .wrap, .site-footer .wrap { width: min(1120px, calc(100% - 20px)); }
+  .crest-sub, .brand-tag {
+    font-size: 0.58rem;
+    letter-spacing: 0.04em;
+  }
+}
+
+@media (max-width: 380px) {
+  .crest-sub, .brand-tag {
+    letter-spacing: 0.02em;
+  }
 }
 
 @media (min-width: 880px) {
