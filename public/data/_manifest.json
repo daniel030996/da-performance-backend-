@@ -1,7 +1,7 @@
 {
- "hash": "b7c2042df0c965525466361d332d4acc7f31dffe3d9ee94d9c7b9b800b3e4575",
+ "hash": "bb96d6e6da6371135f3050fb5604c3eaa838e5fb071d0eff4e557b657edb354f",
  "fileCount": 359,
- "totalBytes": 26956593,
+ "totalBytes": 26960638,
  "files": [
   {
    "path": "faults/abarth.json",
@@ -1550,8 +1550,8 @@
   },
   {
    "path": "faults/skoda.json",
-   "sha256": "090ab8d8b074454b3bcdf97321d5a72723c745412ffc6816aee5256e41dd9c25",
-   "bytes": 324549
+   "sha256": "0c6951796dd6402c721779e2d689fce0ee59f4eeff8e9a280fce5266fe3d669c",
+   "bytes": 326948
   },
   {
    "path": "faults/skywell.json",
@@ -1575,8 +1575,8 @@
   },
   {
    "path": "faults/suzuki.json",
-   "sha256": "2adfbe72293f2f5983ae2f6cc12ade62e129a62e7689477e71e6f3d58616c31d",
-   "bytes": 381026
+   "sha256": "a6917e0f6b9420a3f70198f555b76b57f26729675f7fe51f75a74a94c5b44823",
+   "bytes": 382674
   },
   {
    "path": "faults/tata.json",
@@ -1795,8 +1795,8 @@
   },
   {
    "path": "index.json",
-   "sha256": "b658b471cb2ef46d1ce0d8b067771739786cc839e83c202adbfecc104f0d29f7",
-   "bytes": 79766
+   "sha256": "9ba2eaadcefea24311c62e4deb0451f62cebdab4bc35e0e19309f38c29de4823",
+   "bytes": 79764
   }
  ]
 }
