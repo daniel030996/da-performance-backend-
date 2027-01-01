@@ -13,11 +13,11 @@ The live site is the Render web service `da-performance-dvla-api` (https://da-pe
 | `GET /faults/<make>` | Crawlable common-fault page for a make |
 | `GET /faults/<make>/<model>` | Same for a popular (researched) model |
 | `GET /sitemap.xml` | Generated at startup, with a stable `lastmod` from `public/data/index.json` mtime, including the fault pages. Cached for 5 minutes in the browser and 1 hour on the edge. |
-| `GET /sw.js` | Lightweight service worker for the website. HTML is network-first, hashed `/assets/*` and startup JSON (`catalog.json`, `trims.json`, `safety.json`, `/obd/*`) are cache-first, `/data/*` is stale-while-revalidate, and `/api/*` plus `/health` stay network-only. |
+| `GET /sw.js` | Lightweight service worker for the website. HTML is network-first, hashed `/assets/*` and startup JSON (`catalog.json`, `trims.json`, `safety.json`, `/obd/*`) try the network for a fresh versioned URL first and only reuse an older query-string match when offline, `/data/*` is stale-while-revalidate, and `/api/*` plus `/health` stay network-only. |
 | `GET /favicon.ico` | Icon built from the existing 32×32 favicon |
 | `GET /log.js` | Anonymous search logging used by the page |
 | `GET /health` | `{"ok":true}` |
-| `GET /api/site-hash` | `{sha256, bytes, files}` of the page shell and the assets split out of it (app script, catalog, legacy faults, safety rules, OBD shards, styles, privacy, robots, sitemap). `public/data/` is not part of the hash. |
+| `GET /api/site-hash` | `{sha256, bytes, files}` of the page shell and the assets split out of it (app script, catalog, legacy faults, safety rules, OBD shards, styles, privacy, robots). `/sitemap.xml` is generated at request time and is not part of the hash. `public/data/` is not part of the hash. |
 | `POST /api/vehicle` | `{registration}` → DVLA Vehicle Enquiry (make, year, fuel, engine size, colour, MOT status, MOT expiry, tax status, tax due date, CO₂, Euro status, month of first registration, type approval, revenue weight). DVLA does not return the model, BHP or ECU. A successful result is cached for 6 hours at `dvla:v1:<REG>`. |
 | `POST /api/log` | Anonymous search log `{type, make, model, query, matchedFault, count}` (`count` is the number of results shown, a whole number 0 to 50, optional). Registrations, VINs, NI numbers, postcodes, emails and phone numbers are stripped (see `scrub.js`). Plate lookups store no query text. |
 | `GET /api/log?since=<id>&limit=1000` | Read log entries. Needs `Authorization: Bearer $LOG_READ_TOKEN` |

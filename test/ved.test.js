@@ -255,7 +255,8 @@ test("View common faults lists the selected car without a symptom and keeps Ask 
   for (let i = 1; i < plain.length; i++) assert.ok(plain[i].pct <= plain[i - 1].pct);
 
   await H.run("diagnose()");
-  assert.match(H.document.getElementById("result-status").textContent, /Tell me what the car is doing/);
+  assert.match(String(H.document.getElementById("symptom-warning").textContent || H.document.getElementById("result-status").textContent), /Tell me what the car is doing/);
+  assert.equal(H.document.getElementById("problem")._attrs["aria-invalid"], "true");
   assert.equal(gated, 1, "an empty symptom still does not use a credit");
 
   H.document.getElementById("problem").value = "knocking over bumps";

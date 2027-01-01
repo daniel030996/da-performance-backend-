@@ -167,9 +167,10 @@ test("print waits for the logo and share prefers Capacitor Share", async () => {
   assert.match(native.text, /Ask Toby/);
 
   const sw = fs.readFileSync(path.join(ROOT, "public/sw.js"), "utf8");
-  assert.match(sw, /asktoby-shell-v4/);
+  assert.match(sw, /asktoby-shell-v5/);
   assert.match(sw, /\/obd\//);
   assert.match(sw, /ignoreSearch:\s*true/);
+  assert.match(sw, /fetchAndStore\(cache, request\)\.catch/);
   assert.match(fs.readFileSync(path.join(ROOT, "mobile/package.json"), "utf8"), /@capacitor\/share/);
   assert.match(fs.readFileSync(path.join(ROOT, "mobile/www/pocket.js"), "utf8"), /Capacitor\.Plugins\.Share|Plugins\.Share/);
   assert.equal(

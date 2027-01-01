@@ -42,7 +42,6 @@ function siteHashLocal() {
     "public/safety.json",
     "public/trims.json",
     "public/robots.txt",
-    "public/sitemap.xml",
   ];
   const shards = fs
     .readdirSync(path.join(root, "public", "obd"))

@@ -48,12 +48,13 @@
       </form>
       <div class="trust">Real Mechanical Knowledge <i></i> Model-Specific Fault Data</div>
       <label class="sr symptom-label" for="problem-home">What’s it doing?</label>
-      <textarea id="problem-home" class="field symptom-box" rows="2" placeholder="Knocking over bumps, a warning light, overheating…" style="margin-top:10px"></textarea>
+      <textarea id="problem-home" class="field symptom-box" rows="2" placeholder="Knocking over bumps, a warning light, overheating…" style="margin-top:10px" aria-describedby="symptom-warning"></textarea>
+      <p id="symptom-warning" class="symptom-warning hidden" role="alert" hidden></p>
       <button type="button" class="cta" id="ask-home">Ask Toby</button>
     </div>
 
-    <div class="sect">Quick symptoms <small>Tap to diagnose</small></div>
-    <div class="chips">
+    <div class="sect">Quick symptoms <small>Tap to add</small></div>
+    <div class="chips" id="symptom-chips">
       <button type="button" class="gl chipS" data-symptom="engine light on">Engine Light</button>
       <button type="button" class="gl chipS hot" data-symptom="overheating temperature gauge in the red">Overheating</button>
       <button type="button" class="gl chipS" data-symptom="brakes feel spongy">Brakes</button>
@@ -88,7 +89,7 @@
     <div id="mode-plate" class="hidden"></div>
     <div id="mode-obd" class="hidden">
       <form id="obd-form">
-        <input id="obd-code" class="field" maxlength="7" placeholder="P0420" />
+        <input id="obd-code" class="field" maxlength="80" placeholder="P0420, P0300" />
         <button type="submit" class="cta" id="obd-submit">Explain the code</button>
       </form>
       <div id="obd-result" class="hidden"></div>
@@ -130,7 +131,8 @@
     <button type="button" class="btn hidden" id="common-faults-btn" hidden>View common faults</button>
     <div class="sym symptom-label">What’s it doing? <span class="q" id="results-symptom"></span></div>
     <label class="sr" for="problem">What’s it doing?</label>
-    <textarea id="problem" rows="2" class="field symptom-box" placeholder="Describe the symptom"></textarea>
+    <textarea id="problem" rows="2" class="field symptom-box" placeholder="Describe the symptom" aria-describedby="symptom-warning-results"></textarea>
+    <p id="symptom-warning-results" class="symptom-warning hidden" role="alert" hidden></p>
     <button type="button" class="hidden" id="diagnose-btn">Ask Toby</button>
     <div id="result-status" class="status" hidden></div>
     <div id="output" class="hidden"></div>
@@ -152,9 +154,9 @@
 
   <section id="screen-codes" class="panel">
     <div class="sect">OBD codes <small>Works offline</small></div>
-    <p class="lede" style="margin-top:8px;color:#aab3bf">Type the letter and four characters from a scanner, like P0420.</p>
+    <p class="lede" style="margin-top:8px;color:#aab3bf">Type the letter and four characters from a scanner, like P0420. You can paste several codes, separated by commas or spaces.</p>
     <form id="codes-form">
-      <input id="codes-input" class="field" maxlength="7" placeholder="P0420" style="margin-top:10px" />
+      <input id="codes-input" class="field" maxlength="80" placeholder="P0420, P0300" style="margin-top:10px" />
       <button type="submit" class="cta">Explain the code</button>
     </form>
     <div id="codes-out" style="margin-top:12px"></div>

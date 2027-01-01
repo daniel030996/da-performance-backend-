@@ -510,6 +510,7 @@ function showVehicle(name, extra) {
   document.getElementById('output').classList.add('hidden');
   window.daCommonFaults = false;
   if (typeof askExpandFold === 'function') askExpandFold('vehicle');
+  if (typeof window.askRefreshSymptomChips === 'function') window.askRefreshSymptomChips();
   updateNewSearch();
 }
 function askNativeHost() {
@@ -655,11 +656,62 @@ function applyPlateHint() {
     scrollToEl(makeSel);
   }
 }
+function askSharePageUrl() {
+  const params = new URLSearchParams();
+  const obdCodes = window.daLastObdCodes;
+  if (Array.isArray(obdCodes) && obdCodes.length) {
+    params.set('obd', obdCodes.join(','));
+  } else {
+    const veh = typeof daCurrentVehicle === 'function' ? daCurrentVehicle() : {};
+    if (veh && veh.make) params.set('make', veh.make);
+    if (veh && veh.model) params.set('model', veh.model);
+    if (veh && veh.year) params.set('year', veh.year);
+    const problem = document.getElementById('problem');
+    const q = problem ? String(problem.value || '').trim() : '';
+    if (q) params.set('q', q);
+  }
+  const query = params.toString();
+  const origin = (typeof location !== 'undefined' && location.origin && location.origin !== 'null')
+    ? location.origin
+    : 'https://asktoby.co.uk';
+  return origin.replace(/\/$/, '') + '/' + (query ? '?' + query : '');
+}
+function askUpdateShareUrl() {
+  if (typeof history === 'undefined' || typeof history.replaceState !== 'function') return;
+  if (typeof location === 'undefined') return;
+  try {
+    const next = askSharePageUrl();
+    const path = next.replace(/^https?:\/\/[^/]+/, '') || '/';
+    history.replaceState(null, '', path);
+  } catch (e) {}
+}
 function applySearchLink() {
   let params;
   try { params = new URLSearchParams(location.search || ''); } catch (e) { return; }
+  const obdQ = String(params.get('obd') || '').trim();
+  if (obdQ) {
+    setMode('obd');
+    const input = document.getElementById('obd-code');
+    if (input) input.value = obdQ;
+    if (typeof lookupOBD === 'function') lookupOBD();
+    return;
+  }
   const makeQ = params.get('make');
-  if (!makeQ) return;
+  const yearQ = String(params.get('year') || '').trim();
+  const queryQ = String(params.get('q') || '').trim();
+  if (!makeQ && !queryQ) return;
+  const runQuery = function () {
+    if (!queryQ) return;
+    const problem = document.getElementById('problem');
+    if (problem) problem.value = queryQ;
+    const home = document.getElementById('problem-home');
+    if (home) home.value = queryQ;
+    if (typeof diagnose === 'function') diagnose();
+  };
+  if (!makeQ) {
+    runQuery();
+    return;
+  }
   ensureCatalog().then(function () {
     ensureMakesListed();
     const make = daResolveMake(makeQ);
@@ -673,13 +725,24 @@ function applySearchLink() {
     const makeSel = document.getElementById('make');
     if (makeSel) makeSel.value = make;
     onMakeChange();
+    const yearSel = document.getElementById('year');
+    if (yearSel && yearQ) yearSel.value = yearQ;
     const modelQ = params.get('model');
     const model = modelQ ? daResolveModel(make, modelQ) : '';
     const modelSel = document.getElementById('model');
     if (model && modelSel) {
       modelSel.value = model;
       onModelChange();
+      if (yearQ && model) {
+        confirmManual();
+        runQuery();
+        return;
+      }
       askStatus('ok', 'Make and model filled in. Add the year if you know it, then describe the fault.');
+      if (queryQ) {
+        const problem = document.getElementById('problem');
+        if (problem) problem.value = queryQ;
+      }
       if (!focusNextOpen()) focusEl('manual-submit');
     } else {
       askStatus('ok', make + ' is selected. Choose the model, then describe the fault.');
@@ -1400,7 +1463,9 @@ function daCurrentVehicle() {
   const engineFromEl = engineEl && engineEl.value ? String(engineEl.value) : '';
   const dvla = window.daDvla && typeof window.daDvla === 'object' ? window.daDvla : {};
   const engine = engineFromEl || (v.engine ? String(v.engine) : '') || ccToLitres(dvla.engineSize || dvla.engineCapacity) || '';
-  return { make, model, fuel: daFuel(v.fuel || (document.getElementById('fuel') && v.source === 'manual' ? document.getElementById('fuel').value : '')), name, year, engine };
+  const monthMatch = String(dvla.monthOfFirstRegistration || '').match(/^(\d{4})-(\d{2})/);
+  const month = monthMatch && String(year) === monthMatch[1] ? Number(monthMatch[2]) : 0;
+  return { make, model, fuel: daFuel(v.fuel || (document.getElementById('fuel') && v.source === 'manual' ? document.getElementById('fuel').value : '')), name, year, engine, month };
 }
 // Symptom -> category rules, in priority order. Several can match; the first match is the primary category.
 const DA_SYMPTOMS = [
@@ -1480,6 +1545,10 @@ function daFaultCueText(entry) {
   if (!entry) return '';
   return [entry.title, entry.fix, entry.applies].filter(Boolean).join(' ');
 }
+function daFaultFitText(entry) {
+  if (!entry) return '';
+  return [entry.title, entry.applies].filter(Boolean).join(' ');
+}
 function daFaultLooksIceOrHybrid(text) {
   return /\b(petrol|diesel|hybrid|phev|mhev|48\s*v|dpf|adblue|cdti|tdi|turbo d)\b/i.test(String(text || ''));
 }
@@ -1507,11 +1576,16 @@ function daFaultEngineSizes(text) {
   const source = String(text || '');
   const add = function (raw) {
     const n = Number(raw);
-    if (Number.isFinite(n) && sizes.indexOf(n) < 0) sizes.push(n);
+    if (Number.isFinite(n) && n >= 0.6 && n <= 8.4 && sizes.indexOf(n) < 0) sizes.push(n);
   };
-  const pair = /\b(\d\.\d)\s*\/\s*(\d\.\d)\b/g;
+  const pair = /\b(\d\.\d)\s*\/\s*(\d\.\d)(?!\s*kW)/gi;
   let match;
-  while ((match = pair.exec(source))) { add(match[1]); add(match[2]); }
+  while ((match = pair.exec(source))) {
+    const after = source.slice(match.index + match[0].length, match.index + match[0].length + 12);
+    if (/^\s*(?:kW|kw|kWh|bar|mm|Nm|psi)\b/.test(after)) continue;
+    add(match[1]);
+    add(match[2]);
+  }
   const re = /\b(\d\.\d)\s*(?:l\b|litre|liter)?\s*(?:turbo|tsi|tfsi|tdi|cdti|dci|hdi|puretech|ecoboost|tce|mpi|petrol|diesel)\b/gi;
   while ((match = re.exec(source))) add(match[1]);
   return sizes;
@@ -1530,18 +1604,72 @@ const DA_GENERATION_YEARS = {
   focus: { '1': [1998, 2004], '2': [2004, 2011], '3': [2011, 2018], '4': [2018, 2035] },
   fiesta: { '5': [2002, 2008], '6': [2008, 2017], '7': [2017, 2023], '8': [2022, 2035] },
   golf: { '4': [1997, 2003], '5': [2003, 2008], '6': [2008, 2012], '7': [2012, 2019], '8': [2019, 2035] },
-  polo: { '4': [2001, 2009], '5': [2009, 2017], '6': [2017, 2035] }
+  polo: { '4': [2001, 2009], '5': [2009, 2017], '6': [2017, 2035] },
+  '3 series': {
+    E21: [1975, 1983], E30: [1982, 1994], E36: [1990, 2000], E46: [1998, 2006],
+    E90: [2005, 2013], E91: [2005, 2013], E92: [2006, 2013], E93: [2007, 2013],
+    F30: [2012, 2019], F31: [2012, 2019], F34: [2013, 2019],
+    G20: [2019, 2035], G21: [2019, 2035]
+  },
+  qashqai: { J10: [2007, 2014], J11: [2014, 2021], J12: [2021, 2035], '1': [2007, 2014], '2': [2014, 2021], '3': [2021, 2035] },
+  hatch: { R50: [2001, 2006], R53: [2002, 2006], R56: [2006, 2013], F55: [2014, 2024], F56: [2014, 2024], F66: [2024, 2035] },
+  a3: { '8L': [1996, 2003], '8P': [2003, 2013], '8V': [2012, 2020], '8Y': [2020, 2035] },
+  '208': { '1': [2012, 2019], '2': [2019, 2035] },
+  clio: { '1': [1991, 1998], '2': [1998, 2005], '3': [2005, 2012], '4': [2012, 2019], '5': [2019, 2035] }
 };
+const DA_GENERATION_CODES = {
+  '3 series': ['E21', 'E30', 'E36', 'E46', 'E90', 'E91', 'E92', 'E93', 'F30', 'F31', 'F34', 'G20', 'G21'],
+  qashqai: ['J10', 'J11', 'J12'],
+  hatch: ['R50', 'R53', 'R56', 'F55', 'F56', 'F66'],
+  a3: ['8L', '8P', '8V', '8Y']
+};
+const DA_MONTHS = {
+  jan: 1, january: 1, feb: 2, february: 2, mar: 3, march: 3, apr: 4, april: 4,
+  may: 5, jun: 6, june: 6, jul: 7, july: 7, aug: 8, august: 8,
+  sep: 9, sept: 9, september: 9, oct: 10, october: 10, nov: 11, november: 11, dec: 12, december: 12
+};
+function daMonthNumber(raw) {
+  return DA_MONTHS[String(raw || '').toLowerCase()] || 0;
+}
 function daYearFitsRange(year, start, end) {
   if (!year) return true;
   if (start && year < start) return false;
   if (end && year > end) return false;
   return true;
 }
+function daYearFitsCue(year, month, cue) {
+  if (!year) return true;
+  if (!daYearFitsRange(year, cue.start, cue.end)) return false;
+  if (!month) return true;
+  if (cue.start && year === cue.start && cue.startMonth && month < cue.startMonth) return false;
+  if (cue.end && year === cue.end && cue.endMonth && month > cue.endMonth) return false;
+  return true;
+}
 function daFaultYearCues(text) {
   const cues = [];
   const source = String(text || '');
   let match;
+  const month = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+  const preMonth = new RegExp('\\b(?:pre[- ]?|before\\s+)' + month + '\\.?\\s+((?:19|20)\\d{2})\\b', 'gi');
+  while ((match = preMonth.exec(source))) {
+    const m = daMonthNumber(match[1]);
+    const year = Number(match[2]);
+    cues.push({ start: 0, end: m > 1 ? year : year - 1, endMonth: m > 1 ? m - 1 : 12 });
+  }
+  const fromMonth = new RegExp('\\b(?:from|since)\\s+' + month + '\\.?\\s+((?:19|20)\\d{2})\\b', 'gi');
+  while ((match = fromMonth.exec(source))) {
+    cues.push({ start: Number(match[2]), end: 0, startMonth: daMonthNumber(match[1]) });
+  }
+  const afterMonth = new RegExp('\\bafter\\s+' + month + '\\.?\\s+((?:19|20)\\d{2})\\b', 'gi');
+  while ((match = afterMonth.exec(source))) {
+    const m = daMonthNumber(match[1]);
+    const year = Number(match[2]);
+    cues.push({ start: m < 12 ? year : year + 1, end: 0, startMonth: m < 12 ? m + 1 : 1 });
+  }
+  const untilMonth = new RegExp('\\b(?:until|up to|to)\\s+' + month + '\\.?\\s+((?:19|20)\\d{2})\\b', 'gi');
+  while ((match = untilMonth.exec(source))) {
+    cues.push({ start: 0, end: Number(match[2]), endMonth: daMonthNumber(match[1]) });
+  }
   const plus = /\b((?:19|20)\d{2})\s*\+/g;
   while ((match = plus.exec(source))) cues.push({ start: Number(match[1]), end: 0 });
   const onwards = /\b((?:19|20)\d{2})\s*(?:onwards|onward)\b/gi;
@@ -1572,6 +1700,11 @@ function daFaultGenerationCues(text, model) {
   const mkOnly = /\b(?:mk|mark)\s*([1-8])\b/gi;
   let mkMatch;
   while ((mkMatch = mkOnly.exec(source))) cues.push({ kind: 'mk', value: mkMatch[1] });
+  const codes = DA_GENERATION_CODES[String(model || '').toLowerCase()] || [];
+  codes.forEach(function (code) {
+    const rx = new RegExp('\\b' + code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i');
+    if (rx.test(source)) cues.push({ kind: 'code', value: code });
+  });
   return cues;
 }
 function daGenerationFitsYear(model, cue, year) {
@@ -1585,17 +1718,19 @@ function daFaultFitsVehicle(entry, veh) {
   if (!entry) return true;
   veh = veh || {};
   const text = daFaultCueText(entry);
+  const fitText = daFaultFitText(entry);
   const fuel = String(veh.fuel || '');
   const fuelsTagged = Array.isArray(entry.fuels) && entry.fuels.length;
   if ((fuel === 'Petrol' || fuel === 'Diesel') && !fuelsTagged && daFaultLooksEvOnly(text)) return false;
   const engine = daVehicleEngineLitres(veh);
-  const sizes = daFaultEngineSizes(text);
+  const sizes = daFaultEngineSizes(fitText);
   if (engine && sizes.length && !sizes.some(function (size) { return Math.abs(size - engine) < 0.06; })) return false;
   const year = Number(veh.year);
+  const month = Number(veh.month) || 0;
   if (Number.isInteger(year) && year >= 1980) {
-    const yearCues = daFaultYearCues(text);
-    if (yearCues.length && !yearCues.some(function (cue) { return daYearFitsRange(year, cue.start, cue.end); })) return false;
-    const genCues = daFaultGenerationCues(text, veh.model);
+    const yearCues = daFaultYearCues(fitText);
+    if (yearCues.length && !yearCues.some(function (cue) { return daYearFitsCue(year, month, cue); })) return false;
+    const genCues = daFaultGenerationCues(fitText, veh.model);
     if (genCues.length && !genCues.some(function (cue) { return daGenerationFitsYear(veh.model, cue, year); })) return false;
   }
   return true;
@@ -1905,10 +2040,16 @@ function askReportIsCommon() {
   const report = window.daLastReport || {};
   return !!(report.common || window.daCommonFaults);
 }
+function askReportIsObd() {
+  const report = window.daLastReport || {};
+  return !!report.obd;
+}
 function askReportTitle() {
+  if (askReportIsObd()) return 'Vehicle OBD Code Report';
   return askReportIsCommon() ? 'Vehicle Common Faults Report' : 'Vehicle Diagnostic Report';
 }
 function askReportTypeLabel() {
+  if (askReportIsObd()) return 'OBD code lookup';
   return askReportIsCommon() ? 'Common faults lookup' : 'Symptom diagnosis';
 }
 function askFindingPriority(cause) {
@@ -1974,9 +2115,9 @@ function askShareText() {
     lines.push('MOT / Tax');
     motTax.forEach(function (row) { lines.push(row); });
   }
-  if (!askReportIsCommon() && report.query) {
+  if (report.query && (askReportIsObd() || !askReportIsCommon())) {
     lines.push('');
-    lines.push('Symptom / Query');
+    lines.push(askReportIsObd() ? 'OBD codes' : 'Symptom / Query');
     lines.push(report.query);
   }
   if (report.urgent) {
@@ -1984,7 +2125,7 @@ function askShareText() {
     lines.push('Urgent Safety');
     lines.push(String(report.urgent));
   }
-  const heading = askReportIsCommon() ? 'Known common faults' : 'Diagnostic findings';
+  const heading = askReportIsObd() ? 'OBD codes' : (askReportIsCommon() ? 'Known common faults' : 'Diagnostic findings');
   lines.push('');
   lines.push(heading + (causes.length ? ' (' + causes.length + ')' : ''));
   if (!causes.length) {
@@ -2006,7 +2147,7 @@ function askShareText() {
   }
   lines.push('');
   lines.push('Guidance only, not a diagnosis. Verify before repair.');
-  lines.push('https://asktoby.co.uk');
+  lines.push(typeof askSharePageUrl === 'function' ? askSharePageUrl() : 'https://asktoby.co.uk');
   return lines.join('\n');
 }
 // Compact QR encoder: byte mode, ECC M, versions 1–10. Generated in JS so print works offline.
@@ -2449,14 +2590,14 @@ function askPrintReportHtml() {
     if (typeof daIsRecall === 'function' && daIsRecall(cause)) return false;
     return !(cause && (cause.safety || (typeof askSafety === 'function' && askSafety(cause))));
   });
-  const findingsTitle = askReportIsCommon() ? 'Known Common Faults' : 'Diagnostic Findings';
-  const query = !askReportIsCommon() ? (report.query || '') : '';
+  const findingsTitle = askReportIsObd() ? 'OBD Codes' : (askReportIsCommon() ? 'Known Common Faults' : 'Diagnostic Findings');
+  const query = askReportIsObd() ? (report.query || '') : (!askReportIsCommon() ? (report.query || '') : '');
   let html = '<article class="print-doc">';
   html += '<header class="print-head"><div class="print-head-main">';
   html += '<h1>' + daEsc(askReportTitle()) + '</h1>';
   html += '<p>Report Type: ' + daEsc(askReportTypeLabel()) + '</p>';
   html += '<p>Generated: ' + daEsc(stamp || 'N/A') + '</p>';
-  if (query) html += '<p>Symptom / Query: ' + daEsc(query) + '</p>';
+  if (query) html += '<p>' + (askReportIsObd() ? 'OBD codes: ' : 'Symptom / Query: ') + daEsc(query) + '</p>';
   html += '<p>Source: Ask Toby (asktoby.co.uk)</p>';
   html += '</div><div class="print-head-brand"><div class="print-brand-row"><img class="print-logo" src="/asktoby-badge.png" width="96" height="96" alt="Ask Toby logo" /><p class="print-wordmark">Ask Toby</p></div>' + askQrSvg(url) + '</div></header>';
   html += askPrintWorkshopHtml(workshop);
@@ -2556,7 +2697,8 @@ async function shareResults() {
   }
   try {
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-      await navigator.share({ title: payload.title, text: payload.text });
+      const shareUrl = typeof askSharePageUrl === 'function' ? askSharePageUrl() : '';
+      await navigator.share({ title: payload.title, text: payload.text, url: shareUrl || undefined });
       return;
     }
   } catch (e) {
@@ -2637,6 +2779,7 @@ function daRender(causes, info) {
     + '<span class="share-toast" id="share-toast" hidden>Copied</span>'
     + '</div>';
   out.innerHTML = html;
+  if (typeof askUpdateShareUrl === 'function') askUpdateShareUrl();
   if (typeof out.querySelectorAll === 'function') {
     out.querySelectorAll('.gauge').forEach(function (gauge) {
       if (gauge.style && gauge.style.setProperty) gauge.style.setProperty('--pct', gauge.getAttribute('data-pct') || '0');
@@ -2796,20 +2939,89 @@ async function showCommonFaults(opts) {
   if (!refresh) scrollToEl(document.getElementById('output'));
   updateNewSearch();
 }
+function askPrefersReducedMotion() {
+  try {
+    return typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch (e) {
+    return false;
+  }
+}
+function askClearSymptomWarning(box) {
+  const warns = [];
+  const primary = document.getElementById('symptom-warning');
+  if (primary) warns.push(primary);
+  if (typeof document.querySelectorAll === 'function') {
+    Array.prototype.forEach.call(document.querySelectorAll('.symptom-warning'), function (node) {
+      if (warns.indexOf(node) < 0) warns.push(node);
+    });
+  }
+  warns.forEach(function (warn) {
+    warn.hidden = true;
+    warn.textContent = '';
+    if (warn.classList) warn.classList.add('hidden');
+  });
+  if (box) {
+    box.removeAttribute('aria-invalid');
+    if (box.classList) box.classList.remove('is-invalid', 'is-shake');
+  }
+  const home = document.getElementById('problem-home');
+  if (home && home !== box) {
+    home.removeAttribute('aria-invalid');
+    if (home.classList) home.classList.remove('is-invalid', 'is-shake');
+  }
+}
+function askWarnEmptySymptom(box) {
+  const message = 'Tell me what the car is doing — a noise, a warning light, or when it happens — then press Ask Toby.';
+  const target = box || document.getElementById('problem') || document.getElementById('problem-home');
+  askStatus('', '', 'result-status');
+  let warn = null;
+  if (target && target.parentNode && typeof target.parentNode.querySelector === 'function') {
+    warn = target.parentNode.querySelector('.symptom-warning');
+  }
+  if (!warn) warn = document.getElementById('symptom-warning');
+  if (!warn && target && target.parentNode && typeof document.createElement === 'function') {
+    warn = document.createElement('p');
+    warn.id = 'symptom-warning';
+    warn.className = 'symptom-warning';
+    warn.setAttribute('role', 'alert');
+    if (target.nextSibling) target.parentNode.insertBefore(warn, target.nextSibling);
+    else target.parentNode.appendChild(warn);
+  }
+  if (warn) {
+    warn.hidden = false;
+    if (warn.classList) warn.classList.remove('hidden');
+    warn.textContent = message;
+  }
+  if (target) {
+    target.setAttribute('aria-invalid', 'true');
+    const described = target.getAttribute ? String(target.getAttribute('aria-describedby') || '') : '';
+    const warnId = (warn && warn.id) || 'symptom-warning';
+    if (described.indexOf(warnId) < 0) {
+      target.setAttribute('aria-describedby', (described ? described + ' ' : '') + warnId);
+    }
+    if (target.classList) {
+      target.classList.add('is-invalid');
+      target.classList.remove('is-shake');
+      if (!askPrefersReducedMotion()) {
+        void target.offsetWidth;
+        target.classList.add('is-shake');
+      }
+    }
+    if (target.focus) target.focus();
+  }
+}
 async function diagnose(opts) {
   const refresh = !!(opts && opts.refresh === true);
-  const problem = document.getElementById('problem').value.trim().toLowerCase();
   const problemBox = document.getElementById('problem');
+  const problem = problemBox ? String(problemBox.value || '').trim().toLowerCase() : '';
   if (diagnoseBusy) return;
   if (!problem) {
-    askStatus('error', 'Tell me what the car is doing — a noise, a warning light, or when it happens — then press Ask Toby.', 'result-status');
-    problemBox.setAttribute('aria-invalid', 'true');
-    if (problemBox.focus) problemBox.focus();
+    askWarnEmptySymptom(problemBox);
     return;
   }
   diagnoseBusy = true;
   window.daCommonFaults = false;
-  problemBox.removeAttribute('aria-invalid');
+  askClearSymptomWarning(problemBox);
   if (!refresh) {
     const allowed = await askCreditGate('diagnosis');
     if (!allowed) {
@@ -2865,25 +3077,66 @@ async function diagnose(opts) {
   updateNewSearch();
 }
 if (typeof document !== 'undefined') daInitDisclaimer();
+function askParseObdCodes(raw) {
+  const seen = [];
+  String(raw || '').toUpperCase().split(/[^A-Z0-9]+/).forEach(function (part) {
+    const code = String(part || '').replace(/[\s-]+/g, '');
+    if (!code) return;
+    if (seen.indexOf(code) < 0) seen.push(code);
+  });
+  return seen;
+}
+function askObdCardHtml(code, d) {
+  if (!d) {
+    return '<div class="obd-card"><p class="kicker">' + askEsc(code) + '</p><p class="empty-title">I don’t have ' + askEsc(code) + ' on file.</p><p>Check the letter and four digits. Or describe the symptom and I’ll rank likely faults instead.</p></div>';
+  }
+  const obdSafe = typeof daObdSafety === 'function' ? daObdSafety(code, d) : null;
+  const kind = askSafety({ title: d.title, advice: d.advice, category: '' });
+  return '<div class="obd-card"><p class="kicker">' + askEsc(code) + '</p><h3>' + askEsc(d.title) + '</h3>'
+    + (obdSafe ? '<p class="safety"><strong>See a professional.</strong> ' + daShow(obdSafe.note) + '</p>' : (kind ? askSafetyHtml(kind) : ''))
+    + '<p>' + askEsc(d.advice) + '</p>'
+    + '<p class="fine">Code meanings are general. They are not a diagnosis for this car.</p></div>';
+}
+function askRememberObdReport(rows, query) {
+  const causes = (rows || []).map(function (row) {
+    return {
+      title: row.code + (row.data && row.data.title ? ' — ' + row.data.title : ''),
+      fix: row.data ? String(row.data.advice || '') : 'Not on file',
+      like: 0,
+      cost: '',
+      diy: ''
+    };
+  });
+  window.daLastObdCodes = (rows || []).map(function (row) { return row.code; });
+  window.daLastReport = {
+    causes: causes,
+    info: { obd: true },
+    common: false,
+    obd: true,
+    urgent: '',
+    query: query || '',
+    generatedAt: new Date().toISOString()
+  };
+}
 async function lookupOBD() {
   if (obdBusy) return;
   const input = document.getElementById('obd-code');
-  const code = input.value.trim().toUpperCase().replace(/[\s-]+/g, '');
-  if (code !== input.value) input.value = code;
-  if (!code) {
+  const typed = askParseObdCodes(input && input.value);
+  if (input && typed.length) input.value = typed.join(', ');
+  if (!typed.length) {
     askStatus('error', 'Type a code, like P0420, then press Explain the code.');
-    input.setAttribute('aria-invalid', 'true');
-    input.focus();
+    if (input) { input.setAttribute('aria-invalid', 'true'); input.focus(); }
     return;
   }
-  if (!/^[PCBU][0-9A-F]{4}$/.test(code)) {
+  const invalid = typed.filter(function (code) { return !/^[PCBU][0-9A-F]{4}$/.test(code); });
+  if (invalid.length === typed.length) {
     askStatus('error', 'OBD codes look like P0420: the letter P, B, C or U, then four characters (digits, or A–F). Check it and try again.');
-    input.setAttribute('aria-invalid', 'true');
-    input.focus();
+    if (input) { input.setAttribute('aria-invalid', 'true'); input.focus(); }
     return;
   }
+  const codesWanted = typed.filter(function (code) { return /^[PCBU][0-9A-F]{4}$/.test(code); });
   obdBusy = true;
-  input.removeAttribute('aria-invalid');
+  if (input) input.removeAttribute('aria-invalid');
   const obdAllowed = await askCreditGate('obd');
   if (!obdAllowed) {
     obdBusy = false;
@@ -2892,11 +3145,16 @@ async function lookupOBD() {
   const obdBtn = document.getElementById('obd-submit');
   const obdLabel = obdBtn ? obdBtn.textContent : '';
   if (obdBtn) { obdBtn.disabled = true; obdBtn.textContent = 'Looking it up…'; }
-  askStatus('wait', 'Looking up ' + code + '…');
-  let codes = null;
+  askStatus('wait', codesWanted.length > 1 ? 'Looking up ' + codesWanted.length + ' codes…' : 'Looking up ' + codesWanted[0] + '…');
+  const rows = [];
   try {
     await ensureSafety().catch(function () {});
-    codes = await ensureObdShard(code.slice(0, 3));
+    for (let i = 0; i < codesWanted.length; i++) {
+      const code = codesWanted[i];
+      const shard = await ensureObdShard(code.slice(0, 3));
+      const known = shard && Object.prototype.hasOwnProperty.call(shard, code);
+      rows.push({ code: code, data: known ? shard[code] : null });
+    }
   } catch (e) {
     askStatus('error', 'The code list didn’t load. Check your connection and try again.');
     obdBusy = false;
@@ -2905,25 +3163,19 @@ async function lookupOBD() {
   }
   obdBusy = false;
   if (obdBtn) { obdBtn.disabled = false; obdBtn.textContent = obdLabel || 'Explain the code'; }
-  askStatus('', '');
-    const box = document.getElementById('obd-result');
-  const known = Object.prototype.hasOwnProperty.call(codes, code);
-  const d = known ? codes[code] : null;
-  if (!known) {
-    box.innerHTML = '<div class="obd-card"><p class="empty-title">I don’t have ' + askEsc(code) + ' on file.</p><p>Check the letter and four digits. Or describe the symptom and I’ll rank likely faults instead.</p></div>';
-    box.classList.remove('hidden');
-    if (typeof askBindFolds === 'function') askBindFolds(box);
-    scrollToEl(box);
-    updateNewSearch();
-    return;
-  }
-  const obdSafe = typeof daObdSafety === 'function' ? daObdSafety(code, d) : null;
-  const kind = askSafety({ title: d.title, advice: d.advice, category: '' });
-  box.innerHTML = '<div class="obd-card"><p class="kicker">' + askEsc(code) + '</p><h3>' + askEsc(d.title) + '</h3>'
-    + (obdSafe ? '<p class="safety"><strong>See a professional.</strong> ' + daShow(obdSafe.note) + '</p>' : (kind ? askSafetyHtml(kind) : ''))
-    + '<p>' + askEsc(d.advice) + '</p>'
-    + '<p class="fine">Code meanings are general. They are not a diagnosis for this car.</p></div>';
+  askStatus(invalid.length ? 'error' : '', invalid.length ? 'Some entries were not OBD codes and were skipped: ' + invalid.join(', ') : '');
+  const box = document.getElementById('obd-result');
+  let html = rows.map(function (row) { return askObdCardHtml(row.code, row.data); }).join('');
+  html += '<div class="result-actions" id="obd-result-actions">'
+    + '<button type="button" class="btn btn-share" id="share-results">Share</button>'
+    + '<button type="button" class="btn btn-print" id="print-results">Print / Save PDF</button>'
+    + askWorkshopFormHtml()
+    + '<span class="share-toast" id="share-toast" hidden>Copied</span>'
+    + '</div>';
+  box.innerHTML = html;
   box.classList.remove('hidden');
+  askRememberObdReport(rows, codesWanted.join(', '));
+  if (typeof askUpdateShareUrl === 'function') askUpdateShareUrl();
   if (typeof askBindFolds === 'function') askBindFolds(box);
   scrollToEl(box);
   updateNewSearch();
@@ -3032,7 +3284,7 @@ function wireUi() {
   askListen('diagnose-btn', 'click', function () { diagnose(); });
   askListen('common-faults-btn', 'click', function () { showCommonFaults(); });
   askListen('history-btn', 'click', function () { showHistory(); });
-  askListen('output', 'click', function (event) {
+  function askHandleResultAction(event) {
     const target = event && event.target;
     const save = target && target.closest ? target.closest('#workshop-save') : null;
     if (save) { askWorkshopReadForm(); return; }
@@ -3040,6 +3292,12 @@ function wireUi() {
     if (!btn) return;
     if (btn.id === 'share-results') shareResults();
     if (btn.id === 'print-results') askPrintResults();
+  }
+  askListen('output', 'click', askHandleResultAction);
+  askListen('obd-result', 'click', askHandleResultAction);
+  askListen('problem', 'input', function () {
+    const box = document.getElementById('problem');
+    if (box && String(box.value || '').trim()) askClearSymptomWarning(box);
   });
   askListen('ack-disclaimer', 'click', function () { if (typeof daAckDisclaimer === 'function') daAckDisclaimer(); });
 }
@@ -3189,3 +3447,57 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
   window.addEventListener('beforeprint', function () { askPreparePrintReport(); });
 }
 if (typeof URLSearchParams === 'function' && typeof location !== 'undefined' && location.search) applySearchLink();
+if (typeof window !== 'undefined') {
+  window.askSymptomChips = function (fuel) {
+    const kind = String(fuel || '').toLowerCase();
+    if (kind === 'diesel') {
+      return [
+        { label: 'Engine Light', symptom: 'engine light on' },
+        { label: 'DPF', symptom: 'DPF warning light' },
+        { label: 'AdBlue', symptom: 'AdBlue warning' },
+        { label: 'Glow plugs', symptom: 'glow plug light won’t start' }
+      ];
+    }
+    if (kind === 'electric') {
+      return [
+        { label: 'Charging', symptom: 'won’t charge' },
+        { label: 'Range', symptom: 'reduced range' },
+        { label: '12V battery', symptom: '12V battery flat' },
+        { label: 'Warning light', symptom: 'EV warning light on' }
+      ];
+    }
+    if (kind === 'hybrid') {
+      return [
+        { label: 'Charging', symptom: 'hybrid won’t charge' },
+        { label: 'Range', symptom: 'reduced electric range' },
+        { label: '12V battery', symptom: '12V battery flat' },
+        { label: 'Engine Light', symptom: 'engine light on' }
+      ];
+    }
+    if (kind === 'petrol') {
+      return [
+        { label: 'Engine Light', symptom: 'engine light on' },
+        { label: 'Misfire', symptom: 'engine misfire' },
+        { label: 'Overheating', symptom: 'overheating temperature gauge in the red' },
+        { label: 'Won’t start', symptom: 'won’t start when hot' }
+      ];
+    }
+    return [
+      { label: 'Engine Light', symptom: 'engine light on' },
+      { label: 'Overheating', symptom: 'overheating temperature gauge in the red' },
+      { label: 'Brakes', symptom: 'brakes feel spongy' },
+      { label: 'Misfire', symptom: 'engine misfire' }
+    ];
+  };
+  window.askAddSymptomChip = function (text) {
+    const add = String(text || '').trim();
+    if (!add) return;
+    ['problem', 'problem-home'].forEach(function (id) {
+      const box = document.getElementById(id);
+      if (!box) return;
+      const current = String(box.value || '').trim();
+      if (!current) box.value = add;
+      else if (current.toLowerCase().indexOf(add.toLowerCase()) < 0) box.value = current + ', ' + add;
+    });
+  };
+}

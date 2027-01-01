@@ -1,5 +1,5 @@
 /* Ask Toby offline shell. API and health stay network-only so lookups never go stale. */
-const CACHE = 'asktoby-shell-v4';
+const CACHE = 'asktoby-shell-v5';
 
 function isApi(url) {
   return url.pathname === '/health' || url.pathname.indexOf('/api/') === 0;
@@ -32,13 +32,13 @@ function cacheFirst(request, ignoreSearch) {
   return caches.open(CACHE).then(function (cache) {
     return cache.match(request).then(function (hit) {
       if (hit) return hit;
-      if (ignoreSearch) {
+      return fetchAndStore(cache, request).catch(function () {
+        if (!ignoreSearch) return Promise.reject();
         return cache.match(request, { ignoreSearch: true }).then(function (loose) {
           if (loose) return loose;
-          return fetchAndStore(cache, request);
+          return Promise.reject();
         });
-      }
-      return fetchAndStore(cache, request);
+      });
     });
   });
 }

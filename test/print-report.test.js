@@ -150,7 +150,7 @@ test("share text is structured with vehicle, MOT/tax, numbered findings and the 
   assert.match(text, /1\. .+\ — Common: \d+%/);
   assert.match(text, /Garage:/);
   assert.match(text, /Guidance only, not a diagnosis\. Verify before repair\./);
-  assert.match(text, /https:\/\/asktoby\.co\.uk$/m);
+  assert.match(text, /https:\/\/asktoby\.co\.uk\/\?make=Vauxhall&model=Corsa&year=2013/);
 });
 
 test("QR encoder draws a self-contained SVG with finder patterns", () => {

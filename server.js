@@ -50,7 +50,6 @@ const SITE_HASH_FILES = [
   "public/safety.json",
   "public/trims.json",
   "public/robots.txt",
-  "public/sitemap.xml",
 ];
 
 if (!DVLA_API_KEY) {
@@ -436,8 +435,6 @@ app.use(
         rel.endsWith("/sw.js")
       ) {
         res.setHeader("Cache-Control", "no-cache");
-      } else if (rel.endsWith("/sitemap.xml")) {
-        res.setHeader("Cache-Control", "public, max-age=300, s-maxage=3600");
       } else if (/\/obd\/[^/]+\.json$/.test(rel) || /\/(catalog|legacy-faults|safety|trims)\.json$/.test(rel)) {
         res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
       } else if (rel.endsWith("/web-limit.js")) {

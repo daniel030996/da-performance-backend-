@@ -138,8 +138,8 @@
       <div id="mode-obd" class="hidden" role="tabpanel" aria-labelledby="tab-obd" hidden>
         <form id="obd-form">
           <label class="stack" for="obd-code">OBD code</label>
-          <input id="obd-code" name="obd" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="7" placeholder="P0420" aria-describedby="obd-hint lookup-status" />
-          <p id="obd-hint" class="hint">The letter and four characters from a scanner, like P0420 or B0001. Press Enter to look it up.</p>
+          <input id="obd-code" name="obd" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="80" placeholder="P0420, P0300" aria-describedby="obd-hint lookup-status" />
+          <p id="obd-hint" class="hint">The letter and four characters from a scanner, like P0420 or B0001. You can paste several codes, separated by commas or spaces. Press Enter to look them up.</p>
           <button type="submit" class="btn" id="obd-submit">Explain the code</button>
         </form>
         <div id="obd-result" class="hidden"></div>
@@ -151,8 +151,8 @@
     </section>
 
     <section class="results-col" aria-label="Faults">
-      <div class="sect">Quick symptoms <small>Tap to diagnose</small></div>
-      <div class="chips">
+      <div class="sect">Quick symptoms <small>Tap to add</small></div>
+      <div class="chips" id="symptom-chips">
         <button type="button" class="chipS" data-symptom="engine light on">Engine Light</button>
         <button type="button" class="chipS hot" data-symptom="overheating temperature gauge in the red">Overheating</button>
         <button type="button" class="chipS" data-symptom="brakes feel spongy">Brakes</button>
@@ -196,7 +196,8 @@
         </div>
         <button type="button" class="btn btn-common hidden" id="common-faults-btn" hidden>View common faults</button>
         <label class="stack symptom-label" for="problem">What’s it doing?</label>
-        <textarea id="problem" class="symptom-box" rows="3" placeholder="Knocking over bumps, a warning light, won’t start when hot…" aria-describedby="result-status"></textarea>
+        <textarea id="problem" class="symptom-box" rows="3" placeholder="Knocking over bumps, a warning light, won’t start when hot…" aria-describedby="symptom-warning result-status"></textarea>
+        <p id="symptom-warning" class="symptom-warning hidden" role="alert" hidden></p>
         <button type="button" class="btn" id="diagnose-btn">Ask Toby</button>
         <div id="result-status" class="status" role="status" hidden></div>
       </div>
