@@ -55,7 +55,40 @@
   }
 
   function garageButton(car, index) {
-    return '<button type="button" class="gcar" data-garage="' + index + '" data-reg="' + esc(car.reg || '') + '"><span class="a">' + esc(car.name || 'Saved car') + '</span><span class="b">' + esc(car.reg || car.extra || '') + '</span></button>';
+    var label = car.name || car.reg || 'saved car';
+    return '<div class="gcar-wrap"><button type="button" class="gcar" data-garage="' + index + '" data-reg="' + esc(car.reg || '') + '"><span class="a">' + esc(car.name || 'Saved car') + '</span><span class="b">' + esc(car.reg || car.extra || '') + '</span></button>'
+      + '<button type="button" class="gcar-remove" data-garage-remove="' + index + '" aria-label="Remove ' + esc(label) + ' from My Garage">Remove</button></div>';
+  }
+
+  function currentFuel() {
+    if (typeof daCurrentVehicle === 'function') {
+      var veh = daCurrentVehicle();
+      if (veh && veh.fuel) return veh.fuel;
+    }
+    return fieldValue('fuel') || ((window.daVehicle && window.daVehicle.fuel) || '');
+  }
+
+  function drawSymptomChips() {
+    var box = document.querySelector('.chips');
+    if (!box || typeof window.askSymptomChips !== 'function') return;
+    var chips = window.askSymptomChips(currentFuel());
+    box.innerHTML = chips.map(function (chip, i) {
+      return '<button type="button" class="chipS' + (i === 1 ? ' hot' : '') + '" data-symptom="' + esc(chip.symptom) + '">' + esc(chip.label) + '</button>';
+    }).join('');
+  }
+
+  function addChipSymptom(text) {
+    if (typeof window.askAddSymptomChip === 'function') window.askAddSymptomChip(text);
+    else {
+      var problem = $('problem');
+      if (problem) problem.value = text || '';
+    }
+    var section = $('vehicle-section');
+    if (section && section.classList.contains('hidden')) {
+      if (typeof askStatus === 'function') askStatus('error', 'Look up the car or choose make and model first, then tap a symptom.', 'lookup-status');
+      return;
+    }
+    if (typeof diagnose === 'function') diagnose();
   }
 
   function drawGarage() {
@@ -126,17 +159,10 @@
   }
 
   function wire() {
-    document.querySelectorAll('[data-symptom]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var problem = $('problem');
-        var section = $('vehicle-section');
-        if (problem) problem.value = btn.getAttribute('data-symptom') || '';
-        if (section && section.classList.contains('hidden')) {
-          if (typeof askStatus === 'function') askStatus('error', 'Look up the car or choose make and model first, then tap a symptom.', 'lookup-status');
-          return;
-        }
-        if (typeof diagnose === 'function') diagnose();
-      });
+    document.body.addEventListener('click', function (e) {
+      var chip = e.target.closest && e.target.closest('[data-symptom]');
+      if (!chip) return;
+      addChipSymptom(chip.getAttribute('data-symptom') || '');
     });
     document.querySelectorAll('[data-guide]').forEach(function (btn) {
       btn.addEventListener('click', function () { openGuide(btn.getAttribute('data-guide')); });
@@ -154,6 +180,20 @@
       });
     }
     document.body.addEventListener('click', function (e) {
+      var removeBtn = e.target.closest && e.target.closest('[data-garage-remove]');
+      if (removeBtn) {
+        e.preventDefault();
+        var removeIndex = Number(removeBtn.getAttribute('data-garage-remove'));
+        var current = loadGarage();
+        var visible = garageExpanded ? current.slice(0, 12) : current.slice(0, 4);
+        var doomed = visible[removeIndex] || current[removeIndex];
+        if (!doomed) return;
+        saveGarage(current.filter(function (row) {
+          return (row.reg || row.name) !== (doomed.reg || doomed.name);
+        }));
+        drawGarage();
+        return;
+      }
       var carBtn = e.target.closest && e.target.closest('[data-garage]');
       if (!carBtn) return;
       var index = Number(carBtn.getAttribute('data-garage'));
@@ -178,6 +218,8 @@
       };
     }
     drawGarage();
+    drawSymptomChips();
+    window.askRefreshSymptomChips = drawSymptomChips;
     registerWorker();
   }
 

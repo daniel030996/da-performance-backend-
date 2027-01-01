@@ -238,6 +238,7 @@
     html += '<div class="result-actions" id="result-actions">'
       + '<button type="button" class="btn btn-share" id="share-results">Share</button>'
       + '<button type="button" class="btn btn-print" id="print-results">Print / Save PDF</button>'
+      + (typeof askWorkshopFormHtml === 'function' ? askWorkshopFormHtml() : '')
       + '<span class="share-toast" id="share-toast" hidden>Copied</span>'
       + '</div>';
     out.innerHTML = html;
@@ -277,13 +278,38 @@
     var full = $('garage-full');
     var count = $('garage-count');
     if (count) count.textContent = 'See all · ' + list.length + ' saved';
-    var html = list.slice(0, 2).map(function (car, index) {
-      return '<button type="button" class="gl gcar" data-garage="' + index + '" data-reg="' + esc(car.reg || '') + '">' + plateHtml(car.reg) + '<div><div class="a">' + esc(car.name || 'Saved car') + '</div><div class="b">' + esc(car.extra || '') + '</div></div></button>';
-    }).join('') || '<p class="disclaimer">Save a car by looking up a registration or using Manual Search.</p>';
-    if (strip) strip.innerHTML = html;
-    if (full) full.innerHTML = list.map(function (car, index) {
-      return '<button type="button" class="gl gcar" style="width:100%;margin-top:8px" data-garage="' + index + '" data-reg="' + esc(car.reg || '') + '">' + plateHtml(car.reg) + '<div><div class="a">' + esc(car.name || 'Saved car') + '</div><div class="b">' + esc(car.extra || '') + '</div></div></button>';
-    }).join('') || '<p class="disclaimer">No cars saved yet.</p>';
+    function carHtml(car, index, extraStyle) {
+      var label = car.name || car.reg || 'saved car';
+      return '<div class="gcar-wrap"><button type="button" class="gl gcar"' + (extraStyle || '') + ' data-garage="' + index + '" data-reg="' + esc(car.reg || '') + '">' + plateHtml(car.reg) + '<div><div class="a">' + esc(car.name || 'Saved car') + '</div><div class="b">' + esc(car.extra || '') + '</div></div></button>'
+        + '<button type="button" class="gcar-remove" data-garage-remove="' + index + '" aria-label="Remove ' + esc(label) + ' from My Garage">Remove</button></div>';
+    }
+    if (strip) {
+      strip.innerHTML = list.slice(0, 2).map(function (car, index) {
+        return carHtml(car, index, '');
+      }).join('') || '<p class="disclaimer">Save a car by looking up a registration or using Manual Search.</p>';
+    }
+    if (full) {
+      full.innerHTML = list.map(function (car, index) {
+        return carHtml(car, index, ' style="width:100%;margin-top:8px"');
+      }).join('') || '<p class="disclaimer">No cars saved yet.</p>';
+    }
+  }
+
+  function currentFuel() {
+    if (typeof daCurrentVehicle === 'function') {
+      var veh = daCurrentVehicle();
+      if (veh && veh.fuel) return veh.fuel;
+    }
+    return (($('fuel') && $('fuel').value) || (window.daVehicle && window.daVehicle.fuel) || '');
+  }
+
+  function drawSymptomChips() {
+    var box = document.querySelector('.chips');
+    if (!box || typeof window.askSymptomChips !== 'function') return;
+    var chips = window.askSymptomChips(currentFuel());
+    box.innerHTML = chips.map(function (chip, i) {
+      return '<button type="button" class="gl chipS' + (i === 1 ? ' hot' : '') + '" data-symptom="' + esc(chip.symptom) + '">' + esc(chip.label) + '</button>';
+    }).join('');
   }
 
   var GUIDES = {
@@ -315,12 +341,13 @@
     document.querySelectorAll('.tabs .tb').forEach(function (tb) {
       tb.addEventListener('click', function () { showTab(tb.getAttribute('data-tab')); });
     });
-    document.querySelectorAll('[data-symptom]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var problem = $('problem');
-        if (problem) problem.value = btn.getAttribute('data-symptom');
-        if (typeof diagnose === 'function') diagnose();
-      });
+    document.body.addEventListener('click', function (e) {
+      var chip = e.target.closest && e.target.closest('[data-symptom]');
+      if (!chip) return;
+      var text = chip.getAttribute('data-symptom') || '';
+      if (typeof window.askAddSymptomChip === 'function') window.askAddSymptomChip(text);
+      else if ($('problem')) $('problem').value = text;
+      if (typeof diagnose === 'function') diagnose();
     });
     document.querySelectorAll('[data-guide]').forEach(function (btn) {
       btn.addEventListener('click', function () { openGuide(btn.getAttribute('data-guide')); });
@@ -353,6 +380,19 @@
       });
     });
     document.body.addEventListener('click', function (e) {
+      var removeBtn = e.target.closest && e.target.closest('[data-garage-remove]');
+      if (removeBtn) {
+        e.preventDefault();
+        var removeIndex = Number(removeBtn.getAttribute('data-garage-remove'));
+        var current = garage();
+        var doomed = current[removeIndex];
+        if (!doomed) return;
+        save(GARAGE, current.filter(function (row) {
+          return (row.reg || row.name) !== (doomed.reg || doomed.name);
+        }));
+        drawGarage();
+        return;
+      }
       var carBtn = e.target.closest && e.target.closest('[data-garage]');
       if (!carBtn) return;
       var index = Number(carBtn.getAttribute('data-garage'));
@@ -381,6 +421,10 @@
     if ($('ask-home')) $('ask-home').addEventListener('click', function () {
       var home = $('problem-home');
       var problem = $('problem');
+      if (home && !String(home.value || '').trim() && typeof askWarnEmptySymptom === 'function') {
+        askWarnEmptySymptom(home);
+        return;
+      }
       if (home && problem) problem.value = home.value;
       if (typeof diagnose === 'function') diagnose();
     });
@@ -493,6 +537,8 @@
   // app.js wires itself on load. Pocket UI adds the native shell on top.
   wirePocket();
   drawGarage();
+  drawSymptomChips();
+  window.askRefreshSymptomChips = drawSymptomChips;
   refreshOwner().then(function (owner) {
     if (!owner) ensureSession().catch(function () { setCredits(state().searchesLeft || 5); });
   }).catch(function () {

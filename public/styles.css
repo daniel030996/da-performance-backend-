@@ -365,6 +365,32 @@ textarea.symptom-box:focus-visible {
   box-shadow: 0 0 0 1px rgba(255, 107, 107, 0.40), 0 0 22px rgba(255, 77, 77, 0.48);
 }
 
+textarea.symptom-box.is-invalid {
+  border-color: #ff2d2d;
+  box-shadow: 0 0 0 2px rgba(255, 45, 45, 0.45), 0 0 22px rgba(255, 77, 77, 0.55);
+}
+
+textarea.symptom-box.is-shake {
+  animation: symptom-shake 0.35s ease;
+}
+
+@keyframes symptom-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
+.symptom-warning {
+  margin: 8px 0 0;
+  color: #ffb4b4;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  textarea.symptom-box.is-shake { animation: none; }
+}
+
 #reg {
   flex: 1;
   border: 0;
@@ -540,6 +566,22 @@ textarea.symptom-box:focus-visible {
 .gcd, .gcar { padding: 10px 8px; text-align: center; }
 .gcd .a, .gcar .a { display: block; font-weight: 700; font-size: 0.8rem; }
 .gcd .b, .gcar .b { display: block; margin-top: 2px; font-size: 0.68rem; color: var(--muted); }
+
+.gcar-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gcar-remove {
+  min-height: 36px;
+  border: 1px solid rgba(255, 77, 77, 0.45);
+  background: rgba(255, 77, 77, 0.10);
+  color: #ffb4b4;
+  border-radius: 12px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
 
 .manual-toggle, .topup-cue {
   width: 100%;
