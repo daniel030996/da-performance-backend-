@@ -246,3 +246,82 @@ test("server caches hot HTML routes and times out stalled DVLA fetches", () => {
   assert.match(source, /Vehicle lookup timed out/);
   assert.match(fs.readFileSync(path.join(root, "mot.js"), "utf8"), /AbortSignal\.timeout/);
 });
+
+test("OBD lookup resolves a 7-character suffix to the 5-character code", async () => {
+  const H = page();
+  const codes = { P2463: { title: "DPF soot", advice: "Check the filter." }, P246309: { title: "Exact suffix code", advice: "Exact." } };
+  assert.equal(H.run("askResolveObdCode")(" p2463-09 ", { P2463: codes.P2463 }), "P2463");
+  assert.equal(H.run("askResolveObdCode")("P246309", codes), "P246309");
+  assert.equal(H.run("askResolveObdCode")("P2463", { P2463: codes.P2463 }), "P2463");
+  assert.equal(H.run("askResolveObdCode")("P9999ZZ", { P2463: codes.P2463 }), "");
+
+  H.document.getElementById("obd-code").value = " p246309 ";
+  await H.run("lookupOBD()");
+  const html = H.document.getElementById("obd-result").innerHTML;
+  assert.match(html, /P2463/);
+  assert.match(html, /Diesel Particulate Filter|DPF/i);
+  assert.doesNotMatch(html, /don’t have P246309/);
+
+  H.document.getElementById("obd-code").value = "P9999ZZ";
+  await H.run("lookupOBD()");
+  assert.match(H.document.getElementById("obd-result").innerHTML, /don’t have P9999ZZ/);
+});
+
+test("share falls back through Capacitor, Web Share, clipboard, copy, and a prompt", async () => {
+  const H = page();
+  H.ctx.window.daLastReport = { causes: [{ title: "Worn pads", like: 40, fix: "Replace pads", cost: "£80" }], common: true, generatedAt: new Date().toISOString() };
+  H.ctx.location.href = "https://asktoby.co.uk/";
+
+  let native = null;
+  H.ctx.window.Capacitor = { Plugins: { Share: { share: async (payload) => { native = payload; } } } };
+  await H.run("shareResults()");
+  assert.equal(native.title, "Ask Toby");
+  assert.match(native.text, /Worn pads/);
+  assert.equal(native.url, "https://asktoby.co.uk/");
+
+  H.ctx.window.Capacitor = { Plugins: { Share: { share: async () => { throw new Error("plugin failed"); } } } };
+  let shared = null;
+  H.ctx.navigator = { share: async (payload) => { shared = payload; } };
+  await H.run("shareResults()");
+  assert.equal(shared.title, "Ask Toby");
+
+  H.ctx.navigator = { share: async () => { const err = new Error("cancelled"); err.name = "AbortError"; throw err; } };
+  let clipboardCalls = 0;
+  H.ctx.window.isSecureContext = true;
+  H.ctx.navigator.clipboard = { writeText: async () => { clipboardCalls += 1; } };
+  await H.run("shareResults()");
+  assert.equal(clipboardCalls, 0);
+
+  H.ctx.navigator = { share: async () => { throw new Error("share unavailable"); } };
+  let copied = "";
+  H.ctx.navigator.clipboard = { writeText: async (text) => { copied = text; } };
+  await H.run("shareResults()");
+  assert.match(copied, /Worn pads/);
+  const toast = H.document.getElementById("share-toast");
+  assert.equal(toast.hidden, false);
+  assert.equal(toast.style.zIndex, "10000");
+
+  H.ctx.window.isSecureContext = false;
+  H.ctx.navigator = {};
+  let execCopied = false;
+  H.ctx.document.execCommand = (cmd) => { execCopied = cmd === "copy"; return true; };
+  H.ctx.document.createElement = () => ({
+    value: "",
+    style: {},
+    setAttribute() {},
+    focus() {},
+    select() {},
+    parentNode: null,
+  });
+  H.ctx.document.body.appendChild = function (node) { this.children.push(node); node.parentNode = this; };
+  H.ctx.document.body.removeChild = function (node) { this.children = this.children.filter((n) => n !== node); };
+  await H.run("shareResults()");
+  assert.equal(execCopied, true);
+
+  H.ctx.document.execCommand = () => false;
+  let prompted = "";
+  H.ctx.window.prompt = (_label, text) => { prompted = text; };
+  H.ctx.document.body.appendChild = undefined;
+  await H.run("shareResults()");
+  assert.match(prompted, /Worn pads/);
+});
