@@ -2523,15 +2523,102 @@ async function askPrintResults() {
   if (typeof window.print === 'function') window.print();
 }
 function askShowShareToast(message) {
-  const toast = document.getElementById('share-toast');
+  let toast = document.getElementById('share-toast');
+  if (!toast && document.body && typeof document.createElement === 'function') {
+    toast = document.createElement('span');
+    toast.id = 'share-toast';
+    toast.className = 'share-toast';
+    if (typeof document.body.appendChild === 'function') document.body.appendChild(toast);
+  }
   if (!toast) return;
   toast.textContent = message || 'Copied';
   toast.hidden = false;
   if (toast.classList) toast.classList.remove('hidden');
+  if (!toast.style) toast.style = {};
+  if (toast.style) {
+    toast.style.display = 'block';
+    toast.style.position = 'fixed';
+    toast.style.left = '50%';
+    toast.style.bottom = '24px';
+    toast.style.transform = 'translateX(-50%)';
+    toast.style.zIndex = '10000';
+    toast.style.padding = '10px 14px';
+    toast.style.borderRadius = '8px';
+    toast.style.background = '#10151c';
+    toast.style.color = '#d9ffe8';
+    toast.style.fontWeight = '700';
+    toast.style.boxShadow = '0 8px 24px rgba(0,0,0,.35)';
+  }
   setTimeout(function () {
     toast.hidden = true;
     if (toast.classList) toast.classList.add('hidden');
-  }, 1800);
+    if (toast.style) toast.style.display = 'none';
+  }, 3200);
+}
+function askShareCancelled(err) {
+  return !!(err && (err.name === 'AbortError' || /cancel/i.test(String(err && err.message || ''))));
+}
+function askCopyWithTextarea(text) {
+  if (typeof document === 'undefined' || typeof document.createElement !== 'function' || !document.body) return false;
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.setAttribute('readonly', '');
+  if (area.style) {
+    area.style.position = 'fixed';
+    area.style.left = '-9999px';
+    area.style.top = '0';
+  }
+  if (typeof document.body.appendChild === 'function') document.body.appendChild(area);
+  if (typeof area.focus === 'function') area.focus();
+  if (typeof area.select === 'function') area.select();
+  let copied = false;
+  try { copied = typeof document.execCommand === 'function' && document.execCommand('copy'); } catch (e) { copied = false; }
+  if (area.parentNode && typeof area.parentNode.removeChild === 'function') area.parentNode.removeChild(area);
+  else if (document.body && typeof document.body.removeChild === 'function') document.body.removeChild(area);
+  return !!copied;
+}
+function askShowSharePrompt(text) {
+  if (typeof document !== 'undefined' && document.body && typeof document.createElement === 'function' && typeof document.body.appendChild === 'function') {
+    let box = document.getElementById('share-copy-dialog');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'share-copy-dialog';
+      box.setAttribute('role', 'dialog');
+      if (box.style) {
+        box.style.position = 'fixed';
+        box.style.left = '16px';
+        box.style.right = '16px';
+        box.style.bottom = '16px';
+        box.style.zIndex = '10001';
+        box.style.padding = '12px';
+        box.style.borderRadius = '10px';
+        box.style.background = '#10151c';
+        box.style.color = '#eef3f8';
+      }
+      const label = document.createElement('p');
+      label.textContent = 'Copy this share text';
+      const area = document.createElement('textarea');
+      area.id = 'share-copy-text';
+      area.readOnly = true;
+      if (area.style) { area.style.width = '100%'; area.style.minHeight = '96px'; }
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.textContent = 'Close';
+      close.addEventListener('click', function () { box.hidden = true; if (box.style) box.style.display = 'none'; });
+      box.appendChild(label);
+      box.appendChild(area);
+      box.appendChild(close);
+      document.body.appendChild(box);
+    }
+    const field = document.getElementById('share-copy-text');
+    if (field) field.value = text;
+    box.hidden = false;
+    if (box.style) box.style.display = 'block';
+    if (field && typeof field.focus === 'function') field.focus();
+    if (field && typeof field.select === 'function') field.select();
+    return;
+  }
+  if (typeof window !== 'undefined' && typeof window.prompt === 'function') window.prompt('Copy this share text', text);
 }
 function askCapacitorShare() {
   const cap = typeof window !== 'undefined' ? window.Capacitor : null;
@@ -2540,36 +2627,50 @@ function askCapacitorShare() {
 }
 async function shareResults() {
   const text = askShareText();
-  const payload = { title: 'Ask Toby', text: text, dialogTitle: 'Share Ask Toby results' };
+  const payload = {
+    title: 'Ask Toby',
+    text: text,
+    url: (typeof location !== 'undefined' && location.href) ? location.href : '',
+    dialogTitle: 'Share Ask Toby results'
+  };
   try {
     if (typeof window.askNativeShare === 'function') {
       const used = await window.askNativeShare(payload);
       if (used) return;
     }
+  } catch (e) {
+    if (askShareCancelled(e)) return;
+  }
+  try {
     const nativeShare = askCapacitorShare();
     if (nativeShare) {
-      await nativeShare.share(payload);
+      await nativeShare.share({ title: payload.title, text: payload.text, url: payload.url });
       return;
     }
   } catch (e) {
-    if (e && (e.name === 'AbortError' || /cancel/i.test(String(e && e.message || '')))) return;
+    if (askShareCancelled(e)) return;
   }
   try {
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-      await navigator.share({ title: payload.title, text: payload.text });
+      await navigator.share({ title: payload.title, text: payload.text, url: payload.url });
       return;
     }
   } catch (e) {
     if (e && e.name === 'AbortError') return;
   }
   try {
-    if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    const secure = typeof window !== 'undefined' && window.isSecureContext;
+    if (secure && typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
       await navigator.clipboard.writeText(text);
       askShowShareToast('Copied');
       return;
     }
   } catch (e) {}
-  askShowShareToast('Copy this list from the page');
+  if (askCopyWithTextarea(text)) {
+    askShowShareToast('Copied');
+    return;
+  }
+  askShowSharePrompt(text);
 }
 function daRender(causes, info) {
   const out = document.getElementById('output');
@@ -2865,10 +2966,23 @@ async function diagnose(opts) {
   updateNewSearch();
 }
 if (typeof document !== 'undefined') daInitDisclaimer();
+function askNormalizeObdCode(raw) {
+  return String(raw || '').trim().toUpperCase().replace(/[\s-]+/g, '');
+}
+function askResolveObdCode(code, codes) {
+  const normalized = askNormalizeObdCode(code);
+  if (!normalized || !codes) return '';
+  if (Object.prototype.hasOwnProperty.call(codes, normalized)) return normalized;
+  if (/^[PCBU][0-9A-F]{4}[0-9A-Z]{2}$/.test(normalized)) {
+    const base = normalized.slice(0, 5);
+    if (Object.prototype.hasOwnProperty.call(codes, base)) return base;
+  }
+  return '';
+}
 async function lookupOBD() {
   if (obdBusy) return;
   const input = document.getElementById('obd-code');
-  const code = input.value.trim().toUpperCase().replace(/[\s-]+/g, '');
+  const code = askNormalizeObdCode(input.value);
   if (code !== input.value) input.value = code;
   if (!code) {
     askStatus('error', 'Type a code, like P0420, then press Explain the code.');
@@ -2876,8 +2990,8 @@ async function lookupOBD() {
     input.focus();
     return;
   }
-  if (!/^[PCBU][0-9A-F]{4}$/.test(code)) {
-    askStatus('error', 'OBD codes look like P0420: the letter P, B, C or U, then four characters (digits, or A–F). Check it and try again.');
+  if (!/^[PCBU][0-9A-F]{4}([0-9A-Z]{2})?$/.test(code)) {
+    askStatus('error', 'OBD codes look like P0420: the letter P, B, C or U, then four characters (digits, or A–F). A 2-character suffix is also accepted. Check it and try again.');
     input.setAttribute('aria-invalid', 'true');
     input.focus();
     return;
@@ -2907,8 +3021,10 @@ async function lookupOBD() {
   if (obdBtn) { obdBtn.disabled = false; obdBtn.textContent = obdLabel || 'Explain the code'; }
   askStatus('', '');
     const box = document.getElementById('obd-result');
-  const known = Object.prototype.hasOwnProperty.call(codes, code);
-  const d = known ? codes[code] : null;
+  const resolved = askResolveObdCode(code, codes);
+  const known = !!resolved;
+  const d = known ? codes[resolved] : null;
+  const shownCode = resolved || code;
   if (!known) {
     box.innerHTML = '<div class="obd-card"><p class="empty-title">I don’t have ' + askEsc(code) + ' on file.</p><p>Check the letter and four digits. Or describe the symptom and I’ll rank likely faults instead.</p></div>';
     box.classList.remove('hidden');
@@ -2917,9 +3033,9 @@ async function lookupOBD() {
     updateNewSearch();
     return;
   }
-  const obdSafe = typeof daObdSafety === 'function' ? daObdSafety(code, d) : null;
+  const obdSafe = typeof daObdSafety === 'function' ? daObdSafety(shownCode, d) : null;
   const kind = askSafety({ title: d.title, advice: d.advice, category: '' });
-  box.innerHTML = '<div class="obd-card"><p class="kicker">' + askEsc(code) + '</p><h3>' + askEsc(d.title) + '</h3>'
+  box.innerHTML = '<div class="obd-card"><p class="kicker">' + askEsc(shownCode) + '</p><h3>' + askEsc(d.title) + '</h3>'
     + (obdSafe ? '<p class="safety"><strong>See a professional.</strong> ' + daShow(obdSafe.note) + '</p>' : (kind ? askSafetyHtml(kind) : ''))
     + '<p>' + askEsc(d.advice) + '</p>'
     + '<p class="fine">Code meanings are general. They are not a diagnosis for this car.</p></div>';
