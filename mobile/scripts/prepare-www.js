@@ -24,6 +24,7 @@ fs.mkdirSync(www, { recursive: true });
 
 for (const name of [
   "app.js",
+  "parts-shop.js",
   "log.js",
   "catalog.json",
   "legacy-faults.json",

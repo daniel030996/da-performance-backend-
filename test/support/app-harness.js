@@ -41,6 +41,10 @@ function make({ withLog = false } = {}) {
     fetch: async (url, opts) => {
       if (opts && opts.method === 'POST') { sent.push({ url, body: opts.body }); return { ok: true, status: 200, json: async () => ({}) }; }
       const rel = String(url).split('?')[0].replace(/^https?:\/\/[^/]+/, '');
+      if (rel === '/api/config-public') {
+        const parts = require(path.join(ROOT, 'public/parts-shop.js'));
+        return { ok: true, status: 200, json: async () => parts.publicConfig({}) };
+      }
       const file = path.join(ROOT, 'public', rel);
       if (!fs.existsSync(file)) return { ok: false, status: 404, json: async () => ({}) };
       const text = fs.readFileSync(file, 'utf8');
@@ -49,6 +53,7 @@ function make({ withLog = false } = {}) {
   };
   ctx.window = ctx; ctx.globalThis = ctx; ctx.self = ctx;
   vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'public/parts-shop.js'), 'utf8'), ctx, { filename: 'parts-shop.js' });
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'public/app.js'), 'utf8'), ctx, { filename: 'app.js' });
   if (withLog) vm.runInContext(fs.readFileSync(path.join(ROOT, 'public/log.js'), 'utf8'), ctx, { filename: 'log.js' });
   const run = (s) => vm.runInContext(s, ctx);

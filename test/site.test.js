@@ -34,6 +34,7 @@ function siteHashLocal() {
   const listed = [
     "public/index.html",
     "public/app.js",
+    "public/parts-shop.js",
     "public/styles.css",
     "public/log.js",
     "public/privacy.html",
@@ -136,6 +137,7 @@ test("home shell is small and points at the split assets", async () => {
   assert.ok(res.body.length < 40000, "index.html should stay a small shell");
   assert.match(html, /rel="canonical" href="https:\/\/asktoby\.co\.uk\/"/);
   assert.match(html, /application\/ld\+json/);
+  assert.match(html, /src="\/assets\/parts-shop\.[a-f0-9]{10}\.js"/);
   assert.match(html, /src="\/assets\/app\.[a-f0-9]{10}\.js"/);
   assert.match(html, /href="\/assets\/styles\.[a-f0-9]{10}\.css"/);
   assert.match(html, /src="\/assets\/log\.[a-f0-9]{10}\.js"/);

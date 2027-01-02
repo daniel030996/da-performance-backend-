@@ -194,6 +194,15 @@
     return ' <span class="mot-flag" title="' + esc(c.motNote || '') + '">Flagged on recent MOT</span>';
   }
 
+  function partsRow(cause) {
+    return typeof askPartsRowHtml === 'function' ? askPartsRowHtml(cause) : '';
+  }
+  function safetyNote(cause) {
+    if (!cause) return '';
+    if (cause.warning) return '<p class="safety" style="margin-top:8px;font-size:12px">' + esc(cause.warning) + '</p>';
+    return '';
+  }
+
   window.daRender = function (causes, info) {
     var out = $('output');
     if (!out) return;
@@ -221,9 +230,11 @@
       + '<div class="main">' + ring(like, true) + '<div><div class="nm">' + esc(top.title) + (top.safety ? ' <span class="sf">SAFETY</span>' : '') + motBadge(top) + '</div>'
       + segs(like, true)
       + '<div class="cost"><span>Common: <b>' + like + '%</b></span><span>Garage <b>' + esc(top.cost || '—') + '</b></span><span>DIY <b>' + esc(top.diy || '—') + '</b></span></div></div></div>'
+      + safetyNote(top)
       + '<div class="chk"><div class="h"><span>Proven Check</span><span>' + esc((typeof DA_DIFF !== 'undefined' && DA_DIFF[top.difficulty]) || 'DIY · Basic') + '</span></div><div class="st">'
       + steps.map(function (step, i) { return '<div><i>' + (i + 1) + '</i>' + esc(step) + '</div>'; }).join('')
-      + '</div>' + (top.fix ? '<div class="tip"><b>Mechanic’s tip:</b> ' + esc(top.fix) + '</div>' : '') + '</div></div>';
+      + '</div>' + (top.fix ? '<div class="tip"><b>Mechanic’s tip:</b> ' + esc(top.fix) + '</div>' : '') + '</div>'
+      + partsRow(top) + '</div>';
 
     if (causes.length > 1) {
       html += '<div class="sect">Other likely causes <small>From the fault data</small></div><div class="clist">';
@@ -231,10 +242,12 @@
         var p = typeof daShownLike === 'function' ? daShownLike(c) : (c.like || 0);
         html += '<div class="gl tc">' + ring(p, false) + '<div style="flex:1;min-width:0"><div class="row"><span class="rk">' + (i + 2) + '</span><span class="nm">' + esc(c.title) + motBadge(c) + '</span>'
           + (c.safety ? '<span class="sf">SAFETY</span>' : '') + '</div>' + segs(p, false)
-          + '<div class="cost"><span>Garage <b>' + esc(c.cost || '—') + '</b></span><span>DIY <b>' + esc(c.diy || '—') + '</b></span></div></div></div>';
+          + '<div class="cost"><span>Garage <b>' + esc(c.cost || '—') + '</b></span><span>DIY <b>' + esc(c.diy || '—') + '</b></span></div>'
+          + safetyNote(c) + partsRow(c) + '</div></div>';
       });
       html += '</div>';
     }
+    if (typeof askPartsDisclosureHtml === 'function') html += askPartsDisclosureHtml(causes);
     html += '<div class="result-actions" id="result-actions">'
       + '<button type="button" class="btn btn-share" id="share-results">Share</button>'
       + '<button type="button" class="btn btn-print" id="print-results">Print / Save PDF</button>'
