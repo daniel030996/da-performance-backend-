@@ -376,29 +376,12 @@ textarea.symptom-box.is-shake { animation: symptom-shake 0.35s ease; }
 .veh.is-fold { flex-wrap: wrap; }
 .veh.is-fold .fold-bar { width: 100%; }
 .parts-find { margin: 8px 0 0; padding: 0; border: 0; background: none; }
-.parts-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  width: auto;
-  min-height: 28px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
+.parts-heading {
+  margin: 0 0 4px;
   color: var(--muted);
   font-size: 12.5px;
   font-weight: 600;
 }
-.parts-chevron {
-  width: 6px;
-  height: 6px;
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  transform: rotate(45deg) translateY(-1px);
-}
-.parts-find.is-open .parts-chevron { transform: rotate(-135deg) translateY(-1px); }
-.parts-panel { margin-top: 6px; }
 .parts-query { margin: 0 0 6px; color: var(--muted); font-size: 12px; }
 .parts-find-btns { display: flex; flex-wrap: wrap; gap: 6px; }
 .parts-btn {
