@@ -21,6 +21,7 @@ const compression = require("compression");
 const seo = require("./seo");
 const credits = require("./credits");
 const owner = require("./owner");
+const partsShop = require("./public/parts-shop");
 const { createVehicleCache } = require("./vehicle-cache");
 const mot = require("./mot");
 
@@ -42,6 +43,7 @@ const NOT_FOUND_MAX = 2000;
 const SITE_HASH_FILES = [
   "public/index.html",
   "public/app.js",
+  "public/parts-shop.js",
   "public/styles.css",
   "public/log.js",
   "public/privacy.html",
@@ -191,6 +193,7 @@ function assetUrl(kind, fallback) {
 function applyAssetUrls(html) {
   return String(html)
     .replaceAll('href="/styles.css"', `href="${assetUrl("css", "/styles.css")}"`)
+    .replaceAll('src="/parts-shop.js"', `src="${assetUrl("parts", "/parts-shop.js")}"`)
     .replaceAll('src="/app.js"', `src="${assetUrl("app", "/app.js")}"`)
     .replaceAll('src="/log.js"', `src="${assetUrl("log", "/log.js")}"`)
     .replaceAll('src="/pocket-web.js"', `src="${assetUrl("pocket", "/pocket-web.js")}"`)
@@ -255,6 +258,7 @@ async function minifyAsset(name, source) {
 
 async function prepareAssets() {
   const specs = [
+    ["parts", "parts-shop", "public/parts-shop.js", "text/javascript; charset=utf-8"],
     ["app", "app", "public/app.js", "text/javascript; charset=utf-8"],
     ["log", "log", "public/log.js", "text/javascript; charset=utf-8"],
     ["css", "styles", "public/styles.css", "text/css; charset=utf-8"],
@@ -423,7 +427,7 @@ app.use(
     lastModified: true,
     setHeaders(res, filePath) {
       const rel = filePath.split(path.sep).join("/");
-      if (rel.endsWith("/app.js") || rel.endsWith("/styles.css")) {
+      if (rel.endsWith("/app.js") || rel.endsWith("/parts-shop.js") || rel.endsWith("/styles.css")) {
         // Browsers revalidate within 5 minutes. Cloudflare may keep a stale copy for a day.
         res.setHeader("Cache-Control", EDGE_CACHE);
       } else if (
@@ -453,6 +457,12 @@ app.get("/api/site-hash", (_req, res) => {
   if (!meta) return res.status(404).json({ error: "Not found" });
   res.set("Cache-Control", "no-store");
   return res.json(meta);
+});
+
+// Public affiliate tags and retailer search templates. No secrets.
+app.get("/api/config-public", (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json(partsShop.publicConfig(process.env));
 });
 
 // ---------------------------------------------------------------------------

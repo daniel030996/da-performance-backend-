@@ -375,6 +375,47 @@ textarea.symptom-box.is-shake { animation: symptom-shake 0.35s ease; }
 .garage-box { margin-top: 8px; }
 .veh.is-fold { flex-wrap: wrap; }
 .veh.is-fold .fold-bar { width: 100%; }
+.parts-find { margin: 8px 0 0; padding: 0; border: 0; background: none; }
+.parts-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  min-height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.parts-chevron {
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg) translateY(-1px);
+}
+.parts-find.is-open .parts-chevron { transform: rotate(-135deg) translateY(-1px); }
+.parts-panel { margin-top: 6px; }
+.parts-query { margin: 0 0 6px; color: var(--muted); font-size: 12px; }
+.parts-find-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.parts-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: transparent;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 600;
+}
+.parts-disclose { margin: 6px 0 0; color: var(--muted); font-size: 12px; line-height: 1.35; }
 .result-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0 4px; }
 .result-actions .btn { width: auto; min-height: 44px; padding: 8px 14px; }
 .workshop-details { flex: 1 1 100%; margin: 4px 0 0; color: #c5ced8; font-size: 13px; }

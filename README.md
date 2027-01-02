@@ -17,7 +17,8 @@ The live site is the Render web service `da-performance-dvla-api` (https://da-pe
 | `GET /favicon.ico` | Icon built from the existing 32×32 favicon |
 | `GET /log.js` | Anonymous search logging used by the page |
 | `GET /health` | `{"ok":true}` |
-| `GET /api/site-hash` | `{sha256, bytes, files}` of the page shell and the assets split out of it (app script, catalog, legacy faults, safety rules, OBD shards, styles, privacy, robots). `/sitemap.xml` is generated at request time and is not part of the hash. `public/data/` is not part of the hash. |
+| `GET /api/site-hash` | `{sha256, bytes, files}` of the page shell and the assets split out of it (app script, parts shopping script, catalog, legacy faults, safety rules, OBD shards, styles, privacy, robots). `/sitemap.xml` is generated at request time and is not part of the hash. `public/data/` is not part of the hash. |
+| `GET /api/config-public` | Public parts-shop config: retailer search templates and optional affiliate tags from env. Missing IDs are omitted so the page uses plain search links. |
 | `POST /api/vehicle` | `{registration}` → DVLA Vehicle Enquiry (make, year, fuel, engine size, colour, MOT status, MOT expiry, tax status, tax due date, CO₂, Euro status, month of first registration, type approval, revenue weight). DVLA does not return the model, BHP or ECU. A successful result is cached for 6 hours at `dvla:v1:<REG>`. |
 | `POST /api/log` | Anonymous search log `{type, make, model, query, matchedFault, count}` (`count` is the number of results shown, a whole number 0 to 50, optional). Registrations, VINs, NI numbers, postcodes, emails and phone numbers are stripped (see `scrub.js`). Plate lookups store no query text. |
 | `GET /api/log?since=<id>&limit=1000` | Read log entries. Needs `Authorization: Bearer $LOG_READ_TOKEN` |
@@ -39,6 +40,11 @@ The live site is the Render web service `da-performance-dvla-api` (https://da-pe
 - `ALLOWED_ORIGINS` — comma-separated browser origins allowed to call the API (for example `https://da-performance-dvla-api.onrender.com`). Requests with no Origin, such as curl, are still allowed.
 - `PORT` — set by the host
 - `OWNER_EMAIL`, `OWNER_PASSWORD_HASH`, `OWNER_SESSION_SECRET` — owner sign-in. Leave all three unset to keep owner login disabled. See `docs/search-credits.md`.
+- `AFFILIATE_AMAZON_TAG` — optional Amazon UK Associates tag (`tag=` on amazon.co.uk search links)
+- `AFFILIATE_EBAY_CAMPID` — optional eBay Partner Network campaign ID (`campid` / `mkcid` on ebay.co.uk search links)
+- `AFFILIATE_AWIN_ID` — optional Awin publisher ID. When set, Euro Car Parts and GSF Car Parts links go through `awin1.com`.
+- `AFFILIATE_AWIN_ECP_MID` — optional Awin merchant ID for Euro Car Parts. Defaults to `3997`.
+- `AFFILIATE_AWIN_GSF_MID` — optional Awin merchant ID for GSF Car Parts. Defaults to `12707`.
 
 Redis keys stay `da:search-log` and `da:fault-log`. Unknown paths are kept separately in `da:not-found-log` (or memory when Redis is unset). Vehicle lookups use `dvla:v1:<REG>` (6 hours). MOT history uses `mot:v1:<REG>` (24 hours).
 

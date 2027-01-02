@@ -243,6 +243,7 @@ function warmAssets() {
     ensureFaults().catch(function () {});
     ensureSafety().catch(function () {});
     ensureTrims().catch(function () {});
+    ensurePartsConfig().catch(function () {});
   };
   if (typeof requestIdleCallback === 'function') requestIdleCallback(rest, { timeout: 1500 });
   else setTimeout(rest, 400);
@@ -2813,6 +2814,69 @@ async function shareResults() {
   }
   askShowSharePrompt(text);
 }
+let partsConfigPromise = null;
+let ASK_PARTS_CONFIG = (typeof AskTobyParts !== 'undefined' && AskTobyParts.defaultClientConfig)
+  ? AskTobyParts.defaultClientConfig()
+  : null;
+function ensurePartsConfig() {
+  if (partsConfigPromise) return partsConfigPromise;
+  partsConfigPromise = fetch(askApi('/api/config-public'), { cache: 'no-store' }).then(function (res) {
+    if (!res || !res.ok) throw new Error('parts config');
+    return res.json();
+  }).then(function (cfg) {
+    if (cfg && typeof cfg === 'object') ASK_PARTS_CONFIG = cfg;
+    return ASK_PARTS_CONFIG;
+  }).catch(function () {
+    partsConfigPromise = null;
+    return ASK_PARTS_CONFIG;
+  });
+  return partsConfigPromise;
+}
+function askPartsVehicle() {
+  const report = typeof askReportVehicle === 'function' ? askReportVehicle() : {};
+  const enginePick = askFieldValue('engine');
+  return {
+    make: report.make || '',
+    model: report.model || '',
+    year: report.year || '',
+    engine: enginePick || report.engine || ''
+  };
+}
+function askPartsEsc(s) {
+  return typeof daEsc === 'function' ? daEsc(s) : String(s == null ? '' : s);
+}
+let askPartsPanelSeq = 0;
+function askPartsRowHtml(cause) {
+  if (typeof AskTobyParts === 'undefined' || !AskTobyParts.partsOffer) return '';
+  const offer = AskTobyParts.partsOffer(cause, askPartsVehicle(), ASK_PARTS_CONFIG);
+  if (!offer || !offer.links.length) return '';
+  askPartsPanelSeq += 1;
+  const panelId = 'parts-panel-' + askPartsPanelSeq;
+  const buttons = offer.links.map(function (link) {
+    return '<a class="parts-btn" href="' + askPartsEsc(link.url) + '" target="_blank" rel="sponsored noopener">' + askPartsEsc(link.name) + '</a>';
+  }).join('');
+  const text = (ASK_PARTS_CONFIG && ASK_PARTS_CONFIG.disclosure) || AskTobyParts.DISCLOSURE
+    || 'Ad: these are paid links. Ask Toby may earn a small commission if you buy, at no extra cost to you.';
+  return '<div class="parts-find">'
+    + '<button type="button" class="parts-toggle" aria-expanded="false" aria-controls="' + panelId + '">'
+    + 'Find this part · Ad<span class="parts-chevron" aria-hidden="true"></span></button>'
+    + '<div class="parts-panel" id="' + panelId + '" hidden>'
+    + '<p class="parts-query">' + askPartsEsc(offer.query) + '</p>'
+    + '<div class="parts-find-btns">' + buttons + '</div>'
+    + '<p class="parts-disclose">' + askPartsEsc(text) + '</p></div></div>';
+}
+function askToggleParts(btn) {
+  if (!btn) return;
+  const box = btn.closest ? btn.closest('.parts-find') : null;
+  const panel = box && box.querySelector ? box.querySelector('.parts-panel') : null;
+  const open = btn.getAttribute('aria-expanded') === 'true';
+  btn.setAttribute('aria-expanded', open ? 'false' : 'true');
+  if (panel) panel.hidden = open;
+  if (box && box.classList) box.classList.toggle('is-open', !open);
+}
+function askPartsDisclosureHtml() {
+  return '';
+}
 function daRender(causes, info) {
   const out = document.getElementById('output');
   const intro = document.getElementById('intro');
@@ -2869,8 +2933,10 @@ function daRender(causes, info) {
       + '<div><span>DIY</span><strong>' + (hideDiyPrice ? daShow(diyText) : daShow(diyText)) + '</strong></div></div>'
       + '<p class="fine"><span class="diff-meter" aria-hidden="true">' + [1, 2, 3, 4, 5].map(function (n) { return '<i' + (n <= diff ? ' class="on"' : '') + '></i>'; }).join('') + '</span> Difficulty: ' + daShow(DA_DIFF[diff] || '') + (c.difficulty ? '' : ' (estimated)') + '</p>'
       + (src ? '<p class="fine">' + daShow(src) + '</p>' : '')
+      + askPartsRowHtml(c)
       + '</article>';
   });
+  html += askPartsDisclosureHtml(causes);
   if (causes.some(daIsRecall)) html += '<p class="fine">' + daOglHtml() + '</p>';
   html += '<div class="result-actions" id="result-actions">'
     + '<button type="button" class="btn btn-share" id="share-results">Share</button>'
@@ -3013,7 +3079,8 @@ async function showCommonFaults(opts) {
     await Promise.all([
       ensureCatalog().catch(function () {}),
       ensureFaults().catch(function () {}),
-      ensureSafety().catch(function () {})
+      ensureSafety().catch(function () {}),
+      ensurePartsConfig().catch(function () {})
     ]);
     const d = await daLoadVehicleData(veh.make, veh.model);
     const cands = daCandidates(d, veh);
@@ -3133,7 +3200,8 @@ async function diagnose(opts) {
   await Promise.all([
     ensureCatalog().catch(function () {}),
     ensureFaults().catch(function () {}),
-    ensureSafety().catch(function () {})
+    ensureSafety().catch(function () {}),
+    ensurePartsConfig().catch(function () {})
   ]);
   const veh = daCurrentVehicle();
   const cats = daCategories(problem);
@@ -3402,6 +3470,12 @@ function wireUi() {
   askListen('history-btn', 'click', function () { showHistory(); });
   function askHandleResultAction(event) {
     const target = event && event.target;
+    const partsBtn = target && target.closest ? target.closest('.parts-toggle') : null;
+    if (partsBtn) {
+      if (event && event.preventDefault) event.preventDefault();
+      askToggleParts(partsBtn);
+      return;
+    }
     const save = target && target.closest ? target.closest('#workshop-save') : null;
     if (save) { askWorkshopReadForm(); return; }
     const btn = target && target.closest ? target.closest('#share-results, #print-results') : target;
