@@ -2845,34 +2845,20 @@ function askPartsVehicle() {
 function askPartsEsc(s) {
   return typeof daEsc === 'function' ? daEsc(s) : String(s == null ? '' : s);
 }
-let askPartsPanelSeq = 0;
 function askPartsRowHtml(cause) {
   if (typeof AskTobyParts === 'undefined' || !AskTobyParts.partsOffer) return '';
   const offer = AskTobyParts.partsOffer(cause, askPartsVehicle(), ASK_PARTS_CONFIG);
   if (!offer || !offer.links.length) return '';
-  askPartsPanelSeq += 1;
-  const panelId = 'parts-panel-' + askPartsPanelSeq;
   const buttons = offer.links.map(function (link) {
     return '<a class="parts-btn" href="' + askPartsEsc(link.url) + '" target="_blank" rel="sponsored noopener">' + askPartsEsc(link.name) + '</a>';
   }).join('');
   const text = (ASK_PARTS_CONFIG && ASK_PARTS_CONFIG.disclosure) || AskTobyParts.DISCLOSURE
     || 'Ad: these are paid links. Ask Toby may earn a small commission if you buy, at no extra cost to you.';
   return '<div class="parts-find">'
-    + '<button type="button" class="parts-toggle" aria-expanded="false" aria-controls="' + panelId + '">'
-    + 'Find this part · Ad<span class="parts-chevron" aria-hidden="true"></span></button>'
-    + '<div class="parts-panel" id="' + panelId + '" hidden>'
+    + '<p class="parts-heading">Find this part · Ad</p>'
     + '<p class="parts-query">' + askPartsEsc(offer.query) + '</p>'
     + '<div class="parts-find-btns">' + buttons + '</div>'
-    + '<p class="parts-disclose">' + askPartsEsc(text) + '</p></div></div>';
-}
-function askToggleParts(btn) {
-  if (!btn) return;
-  const box = btn.closest ? btn.closest('.parts-find') : null;
-  const panel = box && box.querySelector ? box.querySelector('.parts-panel') : null;
-  const open = btn.getAttribute('aria-expanded') === 'true';
-  btn.setAttribute('aria-expanded', open ? 'false' : 'true');
-  if (panel) panel.hidden = open;
-  if (box && box.classList) box.classList.toggle('is-open', !open);
+    + '<p class="parts-disclose">' + askPartsEsc(text) + '</p></div>';
 }
 function askPartsDisclosureHtml() {
   return '';
@@ -3470,12 +3456,6 @@ function wireUi() {
   askListen('history-btn', 'click', function () { showHistory(); });
   function askHandleResultAction(event) {
     const target = event && event.target;
-    const partsBtn = target && target.closest ? target.closest('.parts-toggle') : null;
-    if (partsBtn) {
-      if (event && event.preventDefault) event.preventDefault();
-      askToggleParts(partsBtn);
-      return;
-    }
     const save = target && target.closest ? target.closest('#workshop-save') : null;
     if (save) { askWorkshopReadForm(); return; }
     const btn = target && target.closest ? target.closest('#share-results, #print-results') : target;
