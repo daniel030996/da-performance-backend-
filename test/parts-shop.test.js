@@ -145,8 +145,9 @@ test("diagnosis results show a Find this part row for worn brake pads", async ()
   H.document.getElementById("make").value = "Ford";
   H.document.getElementById("model").value = "Focus";
   const html = await ask(H, { make: "Ford", model: "Focus", fuel: "Petrol", problem: "squealing brakes", name: "Ford Focus 2018" });
-  assert.match(html, /Find this part/);
-  assert.match(html, /class="parts-ad">Ad</);
+  assert.match(html, /Find this part · Ad/);
+  assert.match(html, /class="parts-toggle"[^>]*aria-expanded="false"/);
+  assert.match(html, /class="parts-panel"[^>]*hidden/);
   assert.match(html, /Euro Car Parts/);
   assert.match(html, /GSF Car Parts/);
   assert.match(html, /eBay UK/);
@@ -178,6 +179,9 @@ test("mobile app shell loads the same parts helper", () => {
   );
   assert.match(fs.readFileSync(path.join(ROOT, "mobile/www/index.html"), "utf8"), /parts-shop\.js/);
   assert.match(fs.readFileSync(path.join(ROOT, "mobile/www/pocket.js"), "utf8"), /askPartsRowHtml/);
+  assert.match(fs.readFileSync(path.join(ROOT, "public/app.js"), "utf8"), /aria-expanded/);
+  assert.match(fs.readFileSync(path.join(ROOT, "public/styles.css"), "utf8"), /\.parts-toggle/);
+  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, "public/styles.css"), "utf8"), /\.parts-btn \{[^}]*#FFB340/);
 });
 
 const port = 3788;
