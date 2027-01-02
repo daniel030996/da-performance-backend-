@@ -12,7 +12,7 @@ const ASSET = {
   trims: "/trims.json?v=dbaf7cedb73e",
   obd: '/obd/'
 };
-const OBD_V = "f5e28e1b774f";
+const OBD_V = "4bd748edb0bd";
 const OBD_ASSET = {};
 const UK_PLATE_PATTERNS = [
   /^[A-Z]{2}[0-9]{2}[A-Z]{3}$/,
